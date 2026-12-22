@@ -13,13 +13,13 @@
   <link rel="apple-touch-icon" href="assets/bubu-idle.png" />
   <link rel="manifest" href="manifest.webmanifest" />
 
-  <link rel="stylesheet" href="style.css?v=4" />
+  <link rel="stylesheet" href="style.css?v=5" />
 </head>
 <body>
   <div class="app-shell">
     <!-- Top Header -->
     <header class="top-bar">
-      <div class="pet-switcher" role="tablist" aria-label="切換寵物">
+      <div class="pet-switcher" id="pet-switcher" role="tablist" aria-label="切換寵物">
         <button id="switch-bubu" class="switch-btn active" data-pet="bubu" role="tab" aria-selected="true">
           🐻 布布
         </button>
@@ -27,6 +27,7 @@
           🐼 一二
         </button>
       </div>
+      <div class="page-title-pill" id="page-title-pill" hidden>💕 布布 × 一二</div>
 
       <div class="top-right">
         <div class="coin-pill" title="法學金幣">
@@ -37,82 +38,221 @@
       </div>
     </header>
 
-    <!-- Main Pet Stage -->
-    <main class="stage-card">
-      <div class="pet-header">
-        <div>
-          <span id="pet-name" class="pet-name">布布</span>
-          <span id="pet-title" class="level-badge">Lv.1 實習小熊</span>
+    <!-- TAB 1: PET CARE -->
+    <div id="tab-pet" class="tab-view active">
+      <main class="stage-card">
+        <div class="pet-header">
+          <div>
+            <span id="pet-name" class="pet-name">布布</span>
+            <span id="pet-title" class="level-badge">Lv.1 實習小熊</span>
+          </div>
+          <div id="streak-badge" class="streak-badge" hidden>🔥 連對 <span id="streak-count">0</span></div>
         </div>
-        <div id="streak-badge" class="streak-badge" hidden>🔥 連對 <span id="streak-count">0</span></div>
+
+        <div class="speech-bubble" id="speech-bubble">
+          答對法條題目，就可以陪我玩喔！
+        </div>
+
+        <div class="pet-stage" id="pet-stage" role="button" tabindex="0" aria-label="摸摸寵物">
+          <span id="activity-badge" class="activity-badge">📖 看書中</span>
+          <img id="pet-img" src="assets/scenes/bubu_study.webp" alt="布布" class="pet-img" />
+          <div id="serve-tray" class="serve-tray" hidden>
+            <span id="serve-emoji" class="serve-emoji">🍜</span>
+            <span id="serve-text" class="serve-text">熱騰騰拉麵上菜囉！</span>
+          </div>
+          <div id="fx-layer" class="fx-layer" aria-hidden="true"></div>
+        </div>
+
+        <!-- Owned Gifts Showcase -->
+        <div class="gifts-strip" id="gifts-strip" aria-label="已收藏禮物">
+          <span class="gifts-empty">尚未送禮物，答題賺金幣去禮物店逛逛吧！</span>
+        </div>
+
+        <!-- Status Bars -->
+        <div class="stats-grid">
+          <div class="stat-row">
+            <span class="stat-label">🍙 飽食</span>
+            <div class="bar-track"><div id="bar-hunger" class="bar-fill hunger" style="width: 70%"></div></div>
+            <span id="val-hunger" class="stat-val">70</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">💛 心情</span>
+            <div class="bar-track"><div id="bar-mood" class="bar-fill mood" style="width: 75%"></div></div>
+            <span id="val-mood" class="stat-val">75</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">💖 親密</span>
+            <div class="bar-track"><div id="bar-xp" class="bar-fill xp" style="width: 0%"></div></div>
+            <span id="val-xp" class="stat-val">0/100</span>
+          </div>
+        </div>
+      </main>
+
+      <!-- Active Subject Indicator -->
+      <div class="subject-bar">
+        <span>目前考科：<strong id="current-subject-label">全部司律考科</strong></span>
+        <button id="quick-subject-btn" class="text-btn">切換考科</button>
       </div>
 
-      <div class="speech-bubble" id="speech-bubble">
-        答對法條題目，就可以陪我玩喔！
+      <!-- Action Dock -->
+      <div class="action-dock" aria-label="寵物互動">
+        <button class="action-btn feed" id="open-meal-menu">
+          <span class="action-emoji">🍜</span>
+          <span class="action-text">餵食</span>
+          <span class="action-sub">選美食</span>
+        </button>
+        <button class="action-btn play" data-action="play">
+          <span class="action-emoji">🎠</span>
+          <span class="action-text">玩樂</span>
+          <span class="action-sub">心情+25</span>
+        </button>
+        <button class="action-btn outing" data-action="gift">
+          <span class="action-emoji">🎒</span>
+          <span class="action-text">出遊</span>
+          <span class="action-sub">金幣+25</span>
+        </button>
+        <button class="action-btn shop" id="open-shop">
+          <span class="action-emoji">🎁</span>
+          <span class="action-text">禮物店</span>
+          <span class="action-sub">買禮物</span>
+        </button>
       </div>
-
-      <div class="pet-stage" id="pet-stage" role="button" tabindex="0" aria-label="摸摸寵物">
-        <span id="activity-badge" class="activity-badge">📖 看書中</span>
-        <img id="pet-img" src="assets/scenes/bubu_study.webp" alt="布布" class="pet-img" />
-        <div id="serve-tray" class="serve-tray" hidden>
-          <span id="serve-emoji" class="serve-emoji">🍜</span>
-          <span id="serve-text" class="serve-text">熱騰騰拉麵上菜囉！</span>
-        </div>
-        <div id="fx-layer" class="fx-layer" aria-hidden="true"></div>
-      </div>
-
-      <!-- Owned Gifts Showcase -->
-      <div class="gifts-strip" id="gifts-strip" aria-label="已收藏禮物">
-        <span class="gifts-empty">尚未送禮物，答題賺金幣去禮物店逛逛吧！</span>
-      </div>
-
-      <!-- Status Bars -->
-      <div class="stats-grid">
-        <div class="stat-row">
-          <span class="stat-label">🍙 飽食</span>
-          <div class="bar-track"><div id="bar-hunger" class="bar-fill hunger" style="width: 70%"></div></div>
-          <span id="val-hunger" class="stat-val">70</span>
-        </div>
-        <div class="stat-row">
-          <span class="stat-label">💛 心情</span>
-          <div class="bar-track"><div id="bar-mood" class="bar-fill mood" style="width: 75%"></div></div>
-          <span id="val-mood" class="stat-val">75</span>
-        </div>
-        <div class="stat-row">
-          <span class="stat-label">💖 親密</span>
-          <div class="bar-track"><div id="bar-xp" class="bar-fill xp" style="width: 0%"></div></div>
-          <span id="val-xp" class="stat-val">0/100</span>
-        </div>
-      </div>
-    </main>
-
-    <!-- Active Subject Indicator -->
-    <div class="subject-bar">
-      <span>目前考科：<strong id="current-subject-label">全部司律考科</strong></span>
-      <button id="quick-subject-btn" class="text-btn">切換考科</button>
     </div>
 
-    <!-- Bottom Action Dock -->
-    <nav class="action-dock" aria-label="寵物互動">
-      <button class="action-btn feed" id="open-meal-menu">
-        <span class="action-emoji">🍜</span>
-        <span class="action-text">餵食</span>
-        <span class="action-sub">選美食</span>
+    <!-- TAB 2: DATE MODE (BUBU x YIER) -->
+    <div id="tab-date" class="tab-view" hidden>
+      <section class="stage-card date-stage-card">
+        <div class="pet-header">
+          <div>
+            <span class="pet-name">雙熊約會小窩</span>
+            <span id="couple-title" class="level-badge couple-badge">💕 Lv.1 司律好戰友</span>
+          </div>
+          <span id="date-count-badge" class="streak-badge">約會 0 次</span>
+        </div>
+
+        <div class="stat-row">
+          <span class="stat-label">💞 甜蜜</span>
+          <div class="bar-track"><div id="bar-couple" class="bar-fill couple" style="width: 0%"></div></div>
+          <span id="val-couple" class="stat-val">0/100</span>
+        </div>
+
+        <!-- Dual Bear Interactive Stage -->
+        <div class="couple-stage" id="couple-stage">
+          <div class="couple-bg-label" id="couple-scene-label">☕ 甜蜜相處中</div>
+          <div class="couple-pair">
+            <div class="couple-bear">
+              <img id="date-bubu-img" src="assets/scenes/bubu_daydream.webp" alt="布布" class="couple-img" />
+              <span class="couple-name-tag">🐻 布布</span>
+            </div>
+            <div class="couple-heart-bridge" id="couple-heart-bridge">💕</div>
+            <div class="couple-bear">
+              <img id="date-yier-img" src="assets/scenes/yier_daydream.webp" alt="一二" class="couple-img" />
+              <span class="couple-name-tag">🐼 一二</span>
+            </div>
+          </div>
+          <div id="date-fx-layer" class="fx-layer" aria-hidden="true"></div>
+        </div>
+
+        <div class="speech-bubble couple-speech" id="couple-speech">
+          點下方選擇約會地點！連答 2 題法條，布布和一二就能一起甜蜜約會囉～
+        </div>
+
+        <!-- 4 Date Spots -->
+        <div class="date-spots-grid">
+          <button class="date-spot-btn" data-spot="park">
+            <span class="spot-emoji">🎡</span>
+            <span class="spot-name">遊樂園盪鞦韆</span>
+            <span class="spot-reward">甜蜜+35・🪙+35</span>
+          </button>
+          <button class="date-spot-btn" data-spot="food">
+            <span class="spot-emoji">🍜</span>
+            <span class="spot-name">美食大餐約會</span>
+            <span class="spot-reward">甜蜜+35・飽食+15</span>
+          </button>
+          <button class="date-spot-btn" data-spot="library">
+            <span class="spot-emoji">📚</span>
+            <span class="spot-name">圖書館共讀</span>
+            <span class="spot-reward">甜蜜+30・🪙+45</span>
+          </button>
+          <button class="date-spot-btn" data-spot="beach">
+            <span class="spot-emoji">🏖️</span>
+            <span class="spot-name">海邊看夕陽</span>
+            <span class="spot-reward">甜蜜+40・心情+15</span>
+          </button>
+        </div>
+
+        <!-- Date Memories -->
+        <div class="memories-box">
+          <div class="memories-title">📸 約會回憶圖鑑</div>
+          <div id="date-memories" class="gifts-strip">
+            <span class="gifts-empty">完成約會就會解鎖專屬甜蜜徽章！</span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- TAB 3: CHALLENGE & FUN HUB -->
+    <div id="tab-hub" class="tab-view" hidden>
+      <div class="hub-stack">
+        <!-- Daily Lucky Draw -->
+        <section class="hub-card lucky-card">
+          <div class="hub-card-head">
+            <div>
+              <h3>🎰 每日法學幸運籤</h3>
+              <p id="lucky-status" class="hub-sub">今天還沒抽籤喔！免費抽運勢領金幣</p>
+            </div>
+            <button id="draw-lucky-btn" class="pill-action-btn">抽今日運勢</button>
+          </div>
+          <div id="lucky-result" class="lucky-result" hidden></div>
+        </section>
+
+        <!-- 60s Blitz Challenge -->
+        <section class="hub-card blitz-card">
+          <div class="hub-card-head">
+            <div>
+              <h3>⚡ 司律 60 秒閃電戰</h3>
+              <p class="hub-sub">限時快問快答！最高紀錄：<strong id="blitz-best">0</strong> 題</p>
+            </div>
+            <button id="start-blitz-btn" class="pill-action-btn accent">開始挑戰</button>
+          </div>
+        </section>
+
+        <!-- Mistake Notebook -->
+        <section class="hub-card mistake-card">
+          <div class="hub-card-head">
+            <div>
+              <h3>📕 錯題複習本</h3>
+              <p class="hub-sub">目前收錄 <strong id="mistake-count">0</strong> 題，答對即雪恥並賺 🪙+20！</p>
+            </div>
+            <button id="practice-mistake-btn" class="pill-action-btn" disabled>專攻錯題</button>
+          </div>
+        </section>
+
+        <!-- Achievements -->
+        <section class="hub-card">
+          <div class="hub-card-head">
+            <h3>🏅 司律成就勳章牆</h3>
+            <span id="ach-progress" class="level-badge">0 / 8</span>
+          </div>
+          <div id="ach-grid" class="ach-grid"></div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Persistent Bottom Tab Bar -->
+    <nav class="bottom-tabs" role="tablist" aria-label="主選單">
+      <button class="tab-btn active" data-tab="pet" role="tab" aria-selected="true">
+        <span class="tab-icon">🏠</span>
+        <span class="tab-label">養成</span>
       </button>
-      <button class="action-btn play" data-action="play">
-        <span class="action-emoji">🎠</span>
-        <span class="action-text">玩樂</span>
-        <span class="action-sub">心情+25</span>
+      <button class="tab-btn" data-tab="date" role="tab" aria-selected="false">
+        <span class="tab-icon">💕</span>
+        <span class="tab-label">約會</span>
       </button>
-      <button class="action-btn outing" data-action="gift">
-        <span class="action-emoji">🎒</span>
-        <span class="action-text">出遊</span>
-        <span class="action-sub">金幣+25</span>
-      </button>
-      <button class="action-btn shop" id="open-shop">
-        <span class="action-emoji">🎁</span>
-        <span class="action-text">禮物店</span>
-        <span class="action-sub">買禮物</span>
+      <button class="tab-btn" data-tab="hub" role="tab" aria-selected="false">
+        <span class="tab-icon">🏆</span>
+        <span class="tab-label">挑戰</span>
+        <span id="hub-dot" class="tab-dot" hidden></span>
       </button>
     </nav>
   </div>
@@ -145,12 +285,13 @@
     </div>
   </div>
 
-  <!-- Quiz Modal -->
+  <!-- Quiz Modal (Shared by Pet Care, Date 2-Q Challenge, Mistake Review, and 60s Blitz) -->
   <div id="quiz-modal" class="modal-backdrop" hidden>
     <div class="modal-card quiz-card" role="dialog" aria-modal="true" aria-labelledby="quiz-question">
       <div class="quiz-top">
         <span id="quiz-subject" class="subject-tag">刑法</span>
         <span id="quiz-goal" class="quiz-goal">答對即可餵食布布！</span>
+        <span id="blitz-timer" class="blitz-timer" hidden>⏱️ 60s</span>
         <button id="close-quiz" class="close-btn" aria-label="關閉">✕</button>
       </div>
 
@@ -161,7 +302,7 @@
       <div id="quiz-feedback" class="quiz-feedback" hidden>
         <div id="feedback-title" class="feedback-title"></div>
         <p id="feedback-note" class="feedback-note"></p>
-        <button id="quiz-continue" class="primary-btn">太棒了！回去看小熊</button>
+        <button id="quiz-continue" class="primary-btn">太棒了！繼續</button>
       </div>
     </div>
   </div>
@@ -216,6 +357,6 @@
     </div>
   </div>
 
-  <script type="module" src="app.js?v=4"></script>
+  <script type="module" src="app.js?v=5"></script>
 </body>
 </html>

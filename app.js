@@ -71,6 +71,92 @@ const MEALS = {
   },
 };
 
+const DATE_SPOTS = {
+  park: {
+    key: "park",
+    emoji: "🎡",
+    name: "遊樂園盪鞦韆",
+    badge: "🎡 遊樂園約會中",
+    bubuImg: "assets/bubu-play.png",
+    yierImg: "assets/yier-play.png",
+    coupleXp: 35,
+    coins: 35,
+    hunger: 0,
+    mood: 12,
+    memory: "🎡 鞦韆雙人照",
+    speech: "布布：「一二你看我盪好高！」一二：「哈哈等等我，一起飛高高～💕」",
+  },
+  food: {
+    key: "food",
+    emoji: "🍜",
+    name: "美食大餐約會",
+    badge: "🍜 美食約會中",
+    bubuImg: "assets/scenes/bubu_ramen.webp",
+    yierImg: "assets/scenes/yier_ramen.webp",
+    coupleXp: 35,
+    coins: 30,
+    hunger: 15,
+    mood: 10,
+    memory: "🍜 雙人拉麵約會",
+    speech: "布布：「這碗拉麵分你一半！」一二：「跟布布一起吃什麼都變超美味！😋」",
+  },
+  library: {
+    key: "library",
+    emoji: "📚",
+    name: "圖書館共讀",
+    badge: "📚 圖書館共讀中",
+    bubuImg: "assets/scenes/bubu_study.webp",
+    yierImg: "assets/scenes/yier_study.webp",
+    coupleXp: 30,
+    coins: 45,
+    hunger: -4,
+    mood: 8,
+    memory: "📚 司律共讀筆記",
+    speech: "布布：「一二這條刑法我考你喔～」一二：「哼哼我早就背熟了，我們一起上榜！📖」",
+  },
+  beach: {
+    key: "beach",
+    emoji: "🏖️",
+    name: "海邊看夕陽",
+    badge: "🏖️ 海邊散步中",
+    bubuImg: "assets/bubu-gift.png",
+    yierImg: "assets/yier-gift.png",
+    coupleXp: 40,
+    coins: 35,
+    hunger: -4,
+    mood: 15,
+    memory: "🏖️ 海邊夕陽牽手",
+    speech: "布布：「海風吹起來好舒服喔～」一二：「牽緊緊，以後還要一起去好多地方！🌅」",
+  },
+};
+
+const COUPLE_TITLES = [
+  "司律好戰友",
+  "默契小夥伴",
+  "曖昧升溫中",
+  "甜蜜小情侶",
+  "靈魂伴侶熊",
+  "金榜神仙眷侶",
+];
+
+const LUCKY_FORTUNES = [
+  { grade: "🌟 上榜大吉", coins: 50, quote: "今天手感發燙！考點法條一眼就看穿，布布與一二替你歡呼！" },
+  { grade: "✨ 法學大吉", coins: 40, quote: "構成要件與實務見解全都清晰無比，適合來場 60 秒閃電戰！" },
+  { grade: "🍀 順心吉", coins: 30, quote: "穩紮穩打就是最強的實力，記得帶布布和一二去約會放鬆喔！" },
+  { grade: "🌸 小確幸吉", coins: 25, quote: "答錯一兩題沒關係，收進錯題本就是多賺一分上榜實力！" },
+];
+
+const ACHIEVEMENTS = [
+  { id: "q10", icon: "🌱", name: "初試啼聲", desc: "累計答對 10 題", reward: 30, check: (s) => s.totalCorrect >= 10 },
+  { id: "q50", icon: "📘", name: "法條熟手", desc: "累計答對 50 題", reward: 60, check: (s) => s.totalCorrect >= 50 },
+  { id: "q100", icon: "⚖️", name: "司律百題斬", desc: "累計答對 100 題", reward: 120, check: (s) => s.totalCorrect >= 100 },
+  { id: "streak5", icon: "🔥", name: "五連勝學霸", desc: "最高連對 5 題", reward: 50, check: (s) => s.bestStreak >= 5 },
+  { id: "feed5", icon: "🍜", name: "五星大廚", desc: "成功餵食 5 次", reward: 40, check: (s) => s.feedCount >= 5 },
+  { id: "date1", icon: "💕", name: "甜蜜初約會", desc: "完成首次雙熊約會", reward: 50, check: (s) => s.couple.dates >= 1 },
+  { id: "date5", icon: "💍", name: "模範情侶熊", desc: "雙熊約會達 5 次", reward: 100, check: (s) => s.couple.dates >= 5 },
+  { id: "blitz8", icon: "⚡", name: "閃電戰神", desc: "閃電戰單局答對 8 題", reward: 80, check: (s) => s.blitzBest >= 8 },
+];
+
 const PET_META = {
   bubu: {
     name: "布布",
@@ -153,10 +239,17 @@ function defaultState() {
     activePet: "bubu",
     coins: 30,
     streak: 0,
+    bestStreak: 0,
+    feedCount: 0,
     totalAnswered: 0,
     totalCorrect: 0,
     subjectFilter: "ALL",
     lastUpdated: Date.now(),
+    lastLuckyDate: "",
+    blitzBest: 0,
+    mistakes: [],
+    claimedAchievements: [],
+    couple: { level: 1, xp: 0, dates: 0, memories: [] },
     pets: {
       bubu: { hunger: 75, mood: 80, xp: 0, level: 1, gifts: [] },
       yier: { hunger: 75, mood: 80, xp: 0, level: 1, gifts: [] },
@@ -169,11 +262,15 @@ let questions = [];
 let currentQuiz = null;
 let poseTimer = null;
 let dailyTimer = null;
+let blitzInterval = null;
 let currentDailyIdx = Math.floor(Math.random() * DAILY_STATES.length);
 let isBusyAction = false;
+let activeTab = "pet";
 
 // DOM refs
 const el = {
+  petSwitcher: document.getElementById("pet-switcher"),
+  pageTitlePill: document.getElementById("page-title-pill"),
   switchBubu: document.getElementById("switch-bubu"),
   switchYier: document.getElementById("switch-yier"),
   coinCount: document.getElementById("coin-count"),
@@ -198,6 +295,32 @@ const el = {
   valXp: document.getElementById("val-xp"),
   currentSubjectLabel: document.getElementById("current-subject-label"),
   quickSubjectBtn: document.getElementById("quick-subject-btn"),
+  // Tabs
+  tabPet: document.getElementById("tab-pet"),
+  tabDate: document.getElementById("tab-date"),
+  tabHub: document.getElementById("tab-hub"),
+  hubDot: document.getElementById("hub-dot"),
+  // Date tab
+  coupleTitle: document.getElementById("couple-title"),
+  dateCountBadge: document.getElementById("date-count-badge"),
+  barCouple: document.getElementById("bar-couple"),
+  valCouple: document.getElementById("val-couple"),
+  coupleSceneLabel: document.getElementById("couple-scene-label"),
+  dateBubuImg: document.getElementById("date-bubu-img"),
+  dateYierImg: document.getElementById("date-yier-img"),
+  coupleSpeech: document.getElementById("couple-speech"),
+  dateFxLayer: document.getElementById("date-fx-layer"),
+  dateMemories: document.getElementById("date-memories"),
+  // Hub tab
+  luckyStatus: document.getElementById("lucky-status"),
+  drawLuckyBtn: document.getElementById("draw-lucky-btn"),
+  luckyResult: document.getElementById("lucky-result"),
+  blitzBest: document.getElementById("blitz-best"),
+  startBlitzBtn: document.getElementById("start-blitz-btn"),
+  mistakeCount: document.getElementById("mistake-count"),
+  practiceMistakeBtn: document.getElementById("practice-mistake-btn"),
+  achProgress: document.getElementById("ach-progress"),
+  achGrid: document.getElementById("ach-grid"),
   // Meal modal
   mealModal: document.getElementById("meal-modal"),
   mealPetName: document.getElementById("meal-pet-name"),
@@ -207,6 +330,7 @@ const el = {
   quizModal: document.getElementById("quiz-modal"),
   quizSubject: document.getElementById("quiz-subject"),
   quizGoal: document.getElementById("quiz-goal"),
+  blitzTimer: document.getElementById("blitz-timer"),
   quizQuestion: document.getElementById("quiz-question"),
   quizOptions: document.getElementById("quiz-options"),
   quizFeedback: document.getElementById("quiz-feedback"),
@@ -241,7 +365,18 @@ function loadState() {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return defaultState();
     const parsed = JSON.parse(raw);
-    return { ...defaultState(), ...parsed };
+    const def = defaultState();
+    return {
+      ...def,
+      ...parsed,
+      couple: { ...def.couple, ...(parsed.couple || {}) },
+      pets: {
+        bubu: { ...def.pets.bubu, ...(parsed.pets?.bubu || {}) },
+        yier: { ...def.pets.yier, ...(parsed.pets?.yier || {}) },
+      },
+      mistakes: Array.isArray(parsed.mistakes) ? parsed.mistakes : [],
+      claimedAchievements: Array.isArray(parsed.claimedAchievements) ? parsed.claimedAchievements : [],
+    };
   } catch {
     return defaultState();
   }
@@ -250,6 +385,11 @@ function loadState() {
 function saveState() {
   state.lastUpdated = Date.now();
   localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+}
+
+function todayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
 function applyTimeDecay() {
@@ -272,12 +412,12 @@ function xpNeeded(level) {
   return level * 100;
 }
 
-function addXp(pet, amount) {
-  pet.xp += amount;
+function addXp(target, amount) {
+  target.xp += amount;
   let leveledUp = false;
-  while (pet.xp >= xpNeeded(pet.level)) {
-    pet.xp -= xpNeeded(pet.level);
-    pet.level += 1;
+  while (target.xp >= xpNeeded(target.level)) {
+    target.xp -= xpNeeded(target.level);
+    target.level += 1;
     leveledUp = true;
   }
   return leveledUp;
@@ -287,15 +427,19 @@ function getLevelTitle(level) {
   return LEVEL_TITLES[Math.min(level - 1, LEVEL_TITLES.length - 1)];
 }
 
-function spawnParticles(emoji = "💖", count = 5) {
+function getCoupleTitle(level) {
+  return COUPLE_TITLES[Math.min(level - 1, COUPLE_TITLES.length - 1)];
+}
+
+function spawnParticles(emoji = "💖", count = 5, layer = el.fxLayer) {
   for (let i = 0; i < count; i++) {
     const span = document.createElement("span");
     span.className = "float-particle";
     span.textContent = emoji;
-    span.style.left = `${20 + Math.random() * 60}%`;
-    span.style.top = `${35 + Math.random() * 35}%`;
+    span.style.left = `${18 + Math.random() * 64}%`;
+    span.style.top = `${30 + Math.random() * 40}%`;
     span.style.animationDelay = `${i * 0.08}s`;
-    el.fxLayer.appendChild(span);
+    layer.appendChild(span);
     setTimeout(() => span.remove(), 1100);
   }
 }
@@ -316,7 +460,7 @@ function showDailyState(idx = currentDailyIdx) {
 function startDailyLoop() {
   if (dailyTimer) clearInterval(dailyTimer);
   dailyTimer = setInterval(() => {
-    if (!isBusyAction && el.quizModal.hidden && el.mealModal.hidden && el.shopModal.hidden) {
+    if (activeTab === "pet" && !isBusyAction && el.quizModal.hidden && el.mealModal.hidden && el.shopModal.hidden) {
       showDailyState(currentDailyIdx + 1);
     }
   }, 18000);
@@ -352,6 +496,97 @@ function playServeMealAnimation(meal) {
     spawnParticles(meal.emoji, 6);
     spawnParticles("✨", 4);
   }, 1150);
+}
+
+function switchTab(tabName) {
+  activeTab = tabName;
+  el.tabPet.hidden = tabName !== "pet";
+  el.tabDate.hidden = tabName !== "date";
+  el.tabHub.hidden = tabName !== "hub";
+
+  el.petSwitcher.hidden = tabName !== "pet";
+  el.pageTitlePill.hidden = tabName === "pet";
+  if (tabName === "date") el.pageTitlePill.textContent = "💕 布布 × 一二";
+  if (tabName === "hub") el.pageTitlePill.textContent = "🏆 挑戰與成就";
+
+  document.querySelectorAll(".tab-btn").forEach((btn) => {
+    const active = btn.dataset.tab === tabName;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-selected", String(active));
+  });
+
+  render();
+}
+
+function renderHub() {
+  const drawnToday = state.lastLuckyDate === todayKey();
+  el.drawLuckyBtn.disabled = drawnToday;
+  el.drawLuckyBtn.textContent = drawnToday ? "今日已抽" : "抽今日運勢";
+  el.luckyStatus.textContent = drawnToday
+    ? "今天已經領過好運金幣囉，明天再來抽！"
+    : "今天還沒抽籤喔！免費抽運勢領金幣";
+
+  el.blitzBest.textContent = state.blitzBest;
+  el.mistakeCount.textContent = state.mistakes.length;
+  el.practiceMistakeBtn.disabled = state.mistakes.length === 0;
+
+  let unlockedCount = 0;
+  let hasClaimable = false;
+  el.achGrid.innerHTML = "";
+
+  for (const ach of ACHIEVEMENTS) {
+    const unlocked = ach.check(state);
+    const claimed = state.claimedAchievements.includes(ach.id);
+    if (unlocked) unlockedCount += 1;
+    if (unlocked && !claimed) hasClaimable = true;
+
+    const card = document.createElement("div");
+    card.className = `ach-item ${unlocked ? "unlocked" : ""}`;
+    card.innerHTML = `
+      <div class="ach-top"><span>${ach.icon} ${ach.name}</span><span>${claimed ? "✅" : `🪙${ach.reward}`}</span></div>
+      <div class="ach-desc">${ach.desc}</div>
+    `;
+    if (unlocked && !claimed) {
+      const btn = document.createElement("button");
+      btn.className = "ach-claim-btn";
+      btn.textContent = `領取 🪙 +${ach.reward}`;
+      btn.addEventListener("click", () => {
+        state.claimedAchievements.push(ach.id);
+        state.coins += ach.reward;
+        saveState();
+        render();
+      });
+      card.appendChild(btn);
+    }
+    el.achGrid.appendChild(card);
+  }
+
+  el.achProgress.textContent = `${unlockedCount} / ${ACHIEVEMENTS.length}`;
+  el.hubDot.hidden = !(hasClaimable || !drawnToday);
+}
+
+function renderDateTab() {
+  const c = state.couple;
+  el.coupleTitle.textContent = `💕 Lv.${c.level} ${getCoupleTitle(c.level)}`;
+  el.dateCountBadge.textContent = `約會 ${c.dates} 次`;
+  const need = xpNeeded(c.level);
+  el.barCouple.style.width = `${Math.min(100, Math.round((c.xp / need) * 100))}%`;
+  el.valCouple.textContent = `${c.xp}/${need}`;
+
+  el.dateMemories.innerHTML = "";
+  if (!c.memories || c.memories.length === 0) {
+    const empty = document.createElement("span");
+    empty.className = "gifts-empty";
+    empty.textContent = "完成約會就會解鎖專屬甜蜜徽章！";
+    el.dateMemories.appendChild(empty);
+  } else {
+    for (const m of c.memories) {
+      const pill = document.createElement("span");
+      pill.className = "gift-pill";
+      pill.textContent = m;
+      el.dateMemories.appendChild(pill);
+    }
+  }
 }
 
 function render() {
@@ -403,6 +638,9 @@ function render() {
 
   el.currentSubjectLabel.textContent =
     state.subjectFilter === "ALL" ? "全部司律考科" : state.subjectFilter;
+
+  renderDateTab();
+  renderHub();
 }
 
 function switchPet(petKey) {
@@ -414,7 +652,12 @@ function switchPet(petKey) {
   render();
 }
 
-function pickQuestion() {
+function pickQuestion(fromMistakes = false) {
+  if (fromMistakes && state.mistakes.length > 0) {
+    const mId = state.mistakes[Math.floor(Math.random() * state.mistakes.length)];
+    const found = questions.find((q) => q.id === mId);
+    if (found) return found;
+  }
   const pool =
     state.subjectFilter === "ALL"
       ? questions
@@ -423,31 +666,20 @@ function pickQuestion() {
   return source[Math.floor(Math.random() * source.length)];
 }
 
-function openQuiz(actionKey, mealKey = null) {
-  if (questions.length === 0) {
-    el.speechBubble.textContent = "題庫載入中，請稍候再試！";
-    return;
-  }
-  const q = pickQuestion();
-  const petName = PET_META[state.activePet].name;
-
+function renderQuestionInModal(q, goalText, isBlitz = false) {
   const indexed = q.options.map((text, idx) => ({ text, isCorrect: idx === q.answer }));
   for (let i = indexed.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [indexed[i], indexed[j]] = [indexed[j], indexed[i]];
   }
 
-  currentQuiz = { actionKey, mealKey, question: q, options: indexed, answered: false, won: false };
+  currentQuiz.question = q;
+  currentQuiz.options = indexed;
+  currentQuiz.answered = false;
 
   el.quizSubject.textContent = q.subject;
-  if (actionKey === "meal" && mealKey && MEALS[mealKey]) {
-    const meal = MEALS[mealKey];
-    el.quizGoal.textContent = `答對即端上 ${meal.emoji} ${meal.name} 給${petName}！`;
-  } else {
-    const cfg = ACTION_CONFIG[actionKey];
-    el.quizGoal.textContent = `${cfg.goalPrefix}${petName}${cfg.goalSuffix}`;
-  }
-
+  el.quizGoal.textContent = goalText;
+  el.blitzTimer.hidden = !isBlitz;
   el.quizQuestion.textContent = q.question;
   el.quizFeedback.hidden = true;
   el.quizOptions.innerHTML = "";
@@ -462,6 +694,89 @@ function openQuiz(actionKey, mealKey = null) {
   });
 
   el.quizModal.hidden = false;
+}
+
+function openQuiz(actionKey, extra = null) {
+  if (questions.length === 0) {
+    el.speechBubble.textContent = "題庫載入中，請稍候再試！";
+    return;
+  }
+  const q = pickQuestion(actionKey === "mistake");
+  const petName = PET_META[state.activePet].name;
+
+  currentQuiz = {
+    actionKey,
+    extra,
+    step: 1,
+    totalSteps: actionKey === "date" ? 2 : 1,
+    won: false,
+    blitzScore: 0,
+    blitzLeft: 60,
+  };
+
+  let goalText = "";
+  if (actionKey === "meal") {
+    const meal = MEALS[extra];
+    goalText = `答對即端上 ${meal.emoji} ${meal.name} 給${petName}！`;
+  } else if (actionKey === "date") {
+    const spot = DATE_SPOTS[extra];
+    goalText = `${spot.emoji} 約會默契挑戰 (1/2)`;
+  } else if (actionKey === "mistake") {
+    goalText = "📕 錯題雪恥！答對即移出並獲 🪙+20";
+  } else if (actionKey === "blitz") {
+    goalText = "⚡ 閃電戰：已答對 0 題";
+    startBlitzTimer();
+  } else {
+    const cfg = ACTION_CONFIG[actionKey];
+    goalText = `${cfg.goalPrefix}${petName}${cfg.goalSuffix}`;
+  }
+
+  renderQuestionInModal(q, goalText, actionKey === "blitz");
+}
+
+function startBlitzTimer() {
+  if (blitzInterval) clearInterval(blitzInterval);
+  el.blitzTimer.textContent = "⏱️ 60s";
+  blitzInterval = setInterval(() => {
+    if (!currentQuiz || currentQuiz.actionKey !== "blitz") {
+      clearInterval(blitzInterval);
+      return;
+    }
+    currentQuiz.blitzLeft -= 1;
+    el.blitzTimer.textContent = `⏱️ ${currentQuiz.blitzLeft}s`;
+    if (currentQuiz.blitzLeft <= 0) {
+      clearInterval(blitzInterval);
+      finishBlitz();
+    }
+  }, 1000);
+}
+
+function finishBlitz() {
+  if (!currentQuiz) return;
+  const score = currentQuiz.blitzScore;
+  const reward = Math.min(150, score * 10);
+  const isNewRecord = score > state.blitzBest;
+  if (isNewRecord) state.blitzBest = score;
+  state.coins += reward;
+  saveState();
+  render();
+
+  currentQuiz.answered = true;
+  currentQuiz.blitzEnded = true;
+  Array.from(el.quizOptions.querySelectorAll(".option-btn")).forEach((b) => (b.disabled = true));
+  el.feedbackTitle.textContent = isNewRecord
+    ? `🏆 時間到！新紀錄 ${score} 題，獲得 🪙 +${reward}！`
+    : `⚡ 時間到！本局答對 ${score} 題，獲得 🪙 +${reward}！`;
+  el.feedbackTitle.style.color = "#1D6E42";
+  el.feedbackNote.textContent = "布布與一二都被你的超快手速嚇到了！";
+  el.quizContinue.textContent = "領取獎勵並返回";
+  el.quizFeedback.hidden = false;
+}
+
+function recordMistake(qId) {
+  if (!state.mistakes.includes(qId)) {
+    state.mistakes.push(qId);
+  }
 }
 
 function handleAnswer(selectedIdx) {
@@ -481,32 +796,98 @@ function handleAnswer(selectedIdx) {
     }
   });
 
+  // Blitz rapid-fire handling
+  if (currentQuiz.actionKey === "blitz") {
+    if (chosen.isCorrect) {
+      currentQuiz.blitzScore += 1;
+      state.totalCorrect += 1;
+      state.streak += 1;
+      state.bestStreak = Math.max(state.bestStreak, state.streak);
+    } else {
+      state.streak = 0;
+      recordMistake(currentQuiz.question.id);
+    }
+    saveState();
+    setTimeout(() => {
+      if (currentQuiz && currentQuiz.actionKey === "blitz" && !currentQuiz.blitzEnded && currentQuiz.blitzLeft > 0) {
+        const nextQ = pickQuestion(false);
+        renderQuestionInModal(nextQ, `⚡ 閃電戰：已答對 ${currentQuiz.blitzScore} 題`, true);
+      }
+    }, 450);
+    return;
+  }
+
   if (chosen.isCorrect) {
-    currentQuiz.won = true;
     state.totalCorrect += 1;
     state.streak += 1;
-    const bonusCoin = state.streak >= 3 ? 5 : 0;
-    const reward =
-      currentQuiz.actionKey === "meal"
-        ? MEALS[currentQuiz.mealKey]
-        : ACTION_CONFIG[currentQuiz.actionKey];
+    state.bestStreak = Math.max(state.bestStreak, state.streak);
 
-    const pet = state.pets[state.activePet];
-    pet.hunger = clamp(pet.hunger + reward.hunger);
-    pet.mood = clamp(pet.mood + reward.mood);
-    const leveledUp = addXp(pet, reward.xp);
-    state.coins += reward.coins + bonusCoin;
+    // Date 2-step challenge
+    if (currentQuiz.actionKey === "date") {
+      if (currentQuiz.step < currentQuiz.totalSteps) {
+        el.feedbackTitle.textContent = "✅ 第 1 題答對！再答對 1 題就約會成功！";
+        el.feedbackTitle.style.color = "#1D6E42";
+        el.feedbackNote.textContent = currentQuiz.question.note || "";
+        el.quizContinue.textContent = "挑戰第 2 題 →";
+        el.quizFeedback.hidden = false;
+        saveState();
+        render();
+        return;
+      } else {
+        currentQuiz.won = true;
+        const spot = DATE_SPOTS[currentQuiz.extra];
+        state.couple.dates += 1;
+        const cUp = addXp(state.couple, spot.coupleXp);
+        if (!state.couple.memories.includes(spot.memory)) {
+          state.couple.memories.push(spot.memory);
+        }
+        state.coins += spot.coins;
+        for (const k of ["bubu", "yier"]) {
+          state.pets[k].hunger = clamp(state.pets[k].hunger + spot.hunger);
+          state.pets[k].mood = clamp(state.pets[k].mood + spot.mood);
+        }
+        el.feedbackTitle.textContent = cUp
+          ? `💕 約會大成功！甜蜜升級＋金幣 +${spot.coins}！`
+          : `💕 約會大成功！甜蜜 +${spot.coupleXp}，金幣 +${spot.coins}！`;
+        el.feedbackTitle.style.color = "#C93B6B";
+        el.quizContinue.textContent = "去看布布與一二約會 💕";
+      }
+    } else if (currentQuiz.actionKey === "mistake") {
+      currentQuiz.won = true;
+      state.mistakes = state.mistakes.filter((id) => id !== currentQuiz.question.id);
+      state.coins += 20;
+      el.feedbackTitle.textContent = "🎉 雪恥成功！已移出錯題本，獲得 🪙 +20！";
+      el.feedbackTitle.style.color = "#1D6E42";
+      el.quizContinue.textContent = "太棒了！返回";
+    } else {
+      currentQuiz.won = true;
+      const bonusCoin = state.streak >= 3 ? 5 : 0;
+      const reward =
+        currentQuiz.actionKey === "meal"
+          ? MEALS[currentQuiz.extra]
+          : ACTION_CONFIG[currentQuiz.actionKey];
 
-    el.feedbackTitle.textContent = leveledUp
-      ? `🎉 答對了！金幣 +${reward.coins + bonusCoin}，而且升級啦！`
-      : `✅ 答對了！獲得金幣 +${reward.coins + bonusCoin}${bonusCoin ? "（連勝加成！）" : ""}`;
-    el.feedbackTitle.style.color = "#1D6E42";
+      if (currentQuiz.actionKey === "meal") state.feedCount += 1;
+      const pet = state.pets[state.activePet];
+      pet.hunger = clamp(pet.hunger + reward.hunger);
+      pet.mood = clamp(pet.mood + reward.mood);
+      const leveledUp = addXp(pet, reward.xp);
+      state.coins += reward.coins + bonusCoin;
+
+      el.feedbackTitle.textContent = leveledUp
+        ? `🎉 答對了！金幣 +${reward.coins + bonusCoin}，而且升級啦！`
+        : `✅ 答對了！獲得金幣 +${reward.coins + bonusCoin}${bonusCoin ? "（連勝加成！）" : ""}`;
+      el.feedbackTitle.style.color = "#1D6E42";
+      el.quizContinue.textContent = "太棒了！回去看小熊";
+    }
   } else {
     currentQuiz.won = false;
     state.streak = 0;
     state.coins += 3;
-    el.feedbackTitle.textContent = "💡 差一點點！學起來送你鼓勵金幣 +3";
+    recordMistake(currentQuiz.question.id);
+    el.feedbackTitle.textContent = "💡 已自動收錄至錯題本！送你鼓勵金幣 +3";
     el.feedbackTitle.style.color = "#A62639";
+    el.quizContinue.textContent = "記起來了，返回";
   }
 
   el.feedbackNote.textContent = currentQuiz.question.note || "繼續加油，下一題一定會對！";
@@ -515,15 +896,43 @@ function handleAnswer(selectedIdx) {
   render();
 }
 
+function handleQuizContinue() {
+  if (!currentQuiz) {
+    el.quizModal.hidden = true;
+    return;
+  }
+
+  // Advance to step 2 in Date Mode
+  if (currentQuiz.actionKey === "date" && currentQuiz.answered && !currentQuiz.won && currentQuiz.step === 1 && el.feedbackTitle.textContent.includes("第 1 題答對")) {
+    currentQuiz.step = 2;
+    const spot = DATE_SPOTS[currentQuiz.extra];
+    const nextQ = pickQuestion(false);
+    renderQuestionInModal(nextQ, `${spot.emoji} 約會默契挑戰 (2/2)`, false);
+    return;
+  }
+
+  closeQuizModal();
+}
+
 function closeQuizModal() {
+  if (blitzInterval) clearInterval(blitzInterval);
   const finished = currentQuiz;
   el.quizModal.hidden = true;
+  el.blitzTimer.hidden = true;
   currentQuiz = null;
 
   if (finished && finished.answered && finished.won) {
-    if (finished.actionKey === "meal" && finished.mealKey && MEALS[finished.mealKey]) {
-      playServeMealAnimation(MEALS[finished.mealKey]);
-    } else {
+    if (finished.actionKey === "meal" && MEALS[finished.extra]) {
+      playServeMealAnimation(MEALS[finished.extra]);
+    } else if (finished.actionKey === "date" && DATE_SPOTS[finished.extra]) {
+      const spot = DATE_SPOTS[finished.extra];
+      el.coupleSceneLabel.textContent = spot.badge;
+      el.dateBubuImg.src = spot.bubuImg;
+      el.dateYierImg.src = spot.yierImg;
+      el.coupleSpeech.textContent = spot.speech;
+      spawnParticles("💕", 7, el.dateFxLayer);
+      spawnParticles(spot.emoji, 4, el.dateFxLayer);
+    } else if (ACTION_CONFIG[finished.actionKey]) {
       const cfg = ACTION_CONFIG[finished.actionKey];
       const name = PET_META[state.activePet].name;
       setPetActionPose(finished.actionKey, cfg.badge, cfg.winLine(name));
@@ -608,10 +1017,13 @@ function openSettingsModal() {
 }
 
 // Event listeners
+document.querySelectorAll(".tab-btn").forEach((btn) => {
+  btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+});
+
 el.switchBubu.addEventListener("click", () => switchPet("bubu"));
 el.switchYier.addEventListener("click", () => switchPet("yier"));
 
-// Tapping the pet switches to the next daily activity + spawns hearts
 el.petStage.addEventListener("click", () => {
   if (isBusyAction) {
     spawnParticles("💖", 3);
@@ -639,10 +1051,28 @@ document.querySelectorAll(".action-btn[data-action]").forEach((btn) => {
   btn.addEventListener("click", () => openQuiz(btn.dataset.action));
 });
 
+document.querySelectorAll(".date-spot-btn").forEach((btn) => {
+  btn.addEventListener("click", () => openQuiz("date", btn.dataset.spot));
+});
+
+el.drawLuckyBtn.addEventListener("click", () => {
+  if (state.lastLuckyDate === todayKey()) return;
+  const f = LUCKY_FORTUNES[Math.floor(Math.random() * LUCKY_FORTUNES.length)];
+  state.lastLuckyDate = todayKey();
+  state.coins += f.coins;
+  saveState();
+  el.luckyResult.innerHTML = `<strong>${f.grade}（免費獲得 🪙 +${f.coins}）</strong><br/>${f.quote}`;
+  el.luckyResult.hidden = false;
+  render();
+});
+
+el.startBlitzBtn.addEventListener("click", () => openQuiz("blitz"));
+el.practiceMistakeBtn.addEventListener("click", () => openQuiz("mistake"));
+
 el.openShop.addEventListener("click", openShopModal);
 el.closeShop.addEventListener("click", () => (el.shopModal.hidden = true));
 el.closeQuiz.addEventListener("click", closeQuizModal);
-el.quizContinue.addEventListener("click", closeQuizModal);
+el.quizContinue.addEventListener("click", handleQuizContinue);
 el.openSettings.addEventListener("click", openSettingsModal);
 el.quickSubjectBtn.addEventListener("click", openSettingsModal);
 el.closeSettings.addEventListener("click", () => (el.settingsModal.hidden = true));
