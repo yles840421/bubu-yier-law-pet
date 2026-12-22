@@ -1,51 +1,111 @@
 const SAVE_KEY = "bubu_yier_law_pet_v1";
 
+const DAILY_STATES = [
+  {
+    key: "sleep",
+    badge: "😴 睡覺中",
+    lines: (name) => [
+      `${name}正在香甜地睡午覺…夢到你司律高分上榜！`,
+      `呼嚕嚕…${name}蓋著小被子流口水中～`,
+    ],
+  },
+  {
+    key: "daydream",
+    badge: "☁️ 發呆中",
+    lines: (name) => [
+      `${name}托腮望著窗外發呆，在想等等要吃什麼好料～`,
+      `${name}放空充電中，摸摸他就會回神喔！`,
+    ],
+  },
+  {
+    key: "study",
+    badge: "📖 看書中",
+    lines: (name) => [
+      `${name}戴上圓眼鏡，正認真幫你劃六法重點！`,
+      `${name}努力啃法條中，一起加油衝司律吧！`,
+    ],
+  },
+  {
+    key: "phone",
+    badge: "📱 滑手機中",
+    lines: (name) => [
+      `${name}趴在地毯上翹腳滑手機，好愜意喔～`,
+      `${name}正在滑手機看可愛影片，答題就可以找他玩！`,
+    ],
+  },
+];
+
+const MEALS = {
+  ramen: {
+    key: "ramen",
+    emoji: "🍜",
+    name: "熱騰騰拉麵",
+    hunger: 28,
+    mood: 6,
+    xp: 12,
+    coins: 15,
+    serveText: "熱騰騰拉麵上菜囉！",
+    eatLine: (name) => `${name}吸溜吸溜吃著拉麵，眼睛都亮起來了！🍜`,
+  },
+  burger: {
+    key: "burger",
+    emoji: "🍔",
+    name: "起司大漢堡",
+    hunger: 25,
+    mood: 10,
+    xp: 12,
+    coins: 15,
+    serveText: "多汁起司漢堡上菜囉！",
+    eatLine: (name) => `${name}雙手捧著大漢堡大口咬下，超級幸福！🍔`,
+  },
+  chicken: {
+    key: "chicken",
+    emoji: "🍗",
+    name: "香脆炸雞腿",
+    hunger: 25,
+    mood: 12,
+    xp: 12,
+    coins: 15,
+    serveText: "香脆黃金炸雞上菜囉！",
+    eatLine: (name) => `${name}卡滋卡滋啃著炸雞腿，開心到轉圈圈！🍗`,
+  },
+};
+
 const PET_META = {
   bubu: {
     name: "布布",
     images: {
-      idle: "assets/bubu-idle.png",
-      eat: "assets/bubu-eat.png",
+      sleep: "assets/scenes/bubu_sleep.gif",
+      daydream: "assets/scenes/bubu_daydream.gif",
+      study: "assets/scenes/bubu_study.gif",
+      phone: "assets/scenes/bubu_phone.gif",
+      ramen: "assets/scenes/bubu_ramen.gif",
+      burger: "assets/scenes/bubu_burger.gif",
+      chicken: "assets/scenes/bubu_chicken.gif",
       play: "assets/bubu-play.png",
       gift: "assets/bubu-gift.png",
     },
-    idleLines: [
-      "布布準備好陪你背法條了！",
-      "答對題目就請布布喝冰涼汽水吧～",
-      "今天司律考科要刷哪一科呢？",
-      "摸摸布布，法條都會記起來喔！",
-    ],
   },
   yier: {
     name: "一二",
     images: {
-      idle: "assets/yier-idle.png",
-      eat: "assets/yier-eat.png",
+      sleep: "assets/scenes/yier_sleep.gif",
+      daydream: "assets/scenes/yier_daydream.gif",
+      study: "assets/scenes/yier_study.gif",
+      phone: "assets/scenes/yier_phone.gif",
+      ramen: "assets/scenes/yier_ramen.gif",
+      burger: "assets/scenes/yier_burger.gif",
+      chicken: "assets/scenes/yier_chicken.gif",
       play: "assets/yier-play.png",
       gift: "assets/yier-gift.png",
     },
-    idleLines: [
-      "一二戴好漁夫帽，準備跟你一起衝司律！",
-      "答對法條題，一二就去盪鞦韆給你看～",
-      "背法條累了嗎？來跟一二玩一下吧！",
-      "一二最喜歡認真唸書的你了！",
-    ],
   },
 };
 
 const ACTION_CONFIG = {
-  eat: {
-    label: "餵食",
-    goalPrefix: "答對即可餵",
-    goalSuffix: "喝冰涼汽水！",
-    hunger: 25,
-    mood: 5,
-    xp: 12,
-    coins: 15,
-    winLine: (name) => `${name}咕嚕咕嚕喝完汽水，超滿足！`,
-  },
   play: {
     label: "玩樂",
+    badge: "🎠 玩樂中",
     goalPrefix: "答對即可陪",
     goalSuffix: "盪鞦韆！",
     hunger: -3,
@@ -56,6 +116,7 @@ const ACTION_CONFIG = {
   },
   gift: {
     label: "出遊",
+    badge: "🎒 出遊中",
     goalPrefix: "答對即可帶",
     goalSuffix: "出門散步！",
     hunger: -6,
@@ -107,6 +168,9 @@ let state = loadState();
 let questions = [];
 let currentQuiz = null;
 let poseTimer = null;
+let dailyTimer = null;
+let currentDailyIdx = Math.floor(Math.random() * DAILY_STATES.length);
+let isBusyAction = false;
 
 // DOM refs
 const el = {
@@ -119,7 +183,11 @@ const el = {
   streakCount: document.getElementById("streak-count"),
   speechBubble: document.getElementById("speech-bubble"),
   petStage: document.getElementById("pet-stage"),
+  activityBadge: document.getElementById("activity-badge"),
   petImg: document.getElementById("pet-img"),
+  serveTray: document.getElementById("serve-tray"),
+  serveEmoji: document.getElementById("serve-emoji"),
+  serveText: document.getElementById("serve-text"),
   fxLayer: document.getElementById("fx-layer"),
   giftsStrip: document.getElementById("gifts-strip"),
   barHunger: document.getElementById("bar-hunger"),
@@ -130,6 +198,11 @@ const el = {
   valXp: document.getElementById("val-xp"),
   currentSubjectLabel: document.getElementById("current-subject-label"),
   quickSubjectBtn: document.getElementById("quick-subject-btn"),
+  // Meal modal
+  mealModal: document.getElementById("meal-modal"),
+  mealPetName: document.getElementById("meal-pet-name"),
+  openMealMenu: document.getElementById("open-meal-menu"),
+  closeMeal: document.getElementById("close-meal"),
   // Quiz modal
   quizModal: document.getElementById("quiz-modal"),
   quizSubject: document.getElementById("quiz-subject"),
@@ -227,23 +300,58 @@ function spawnParticles(emoji = "💖", count = 5) {
   }
 }
 
-function setPetPose(pose, speech, durationMs = 3600) {
+function showDailyState(idx = currentDailyIdx) {
+  isBusyAction = false;
+  currentDailyIdx = idx % DAILY_STATES.length;
+  const daily = DAILY_STATES[currentDailyIdx];
   const meta = PET_META[state.activePet];
-  el.petImg.src = meta.images[pose] || meta.images.idle;
+  const lines = daily.lines(meta.name);
+  const line = lines[Math.floor(Math.random() * lines.length)];
+
+  el.activityBadge.textContent = daily.badge;
+  el.petImg.src = meta.images[daily.key];
+  el.speechBubble.textContent = line;
+}
+
+function startDailyLoop() {
+  if (dailyTimer) clearInterval(dailyTimer);
+  dailyTimer = setInterval(() => {
+    if (!isBusyAction && el.quizModal.hidden && el.mealModal.hidden && el.shopModal.hidden) {
+      showDailyState(currentDailyIdx + 1);
+    }
+  }, 18000);
+}
+
+function setPetActionPose(pose, badge, speech, durationMs = 5200) {
+  isBusyAction = true;
+  const meta = PET_META[state.activePet];
+  el.activityBadge.textContent = badge;
+  el.petImg.src = meta.images[pose];
   el.petImg.classList.remove("pop");
   void el.petImg.offsetWidth;
   el.petImg.classList.add("pop");
-
-  if (speech) {
-    el.speechBubble.textContent = speech;
-  }
+  if (speech) el.speechBubble.textContent = speech;
 
   if (poseTimer) clearTimeout(poseTimer);
-  if (pose !== "idle") {
-    poseTimer = setTimeout(() => {
-      el.petImg.src = PET_META[state.activePet].images.idle;
-    }, durationMs);
-  }
+  poseTimer = setTimeout(() => {
+    showDailyState(currentDailyIdx);
+  }, durationMs);
+}
+
+function playServeMealAnimation(meal) {
+  isBusyAction = true;
+  const name = PET_META[state.activePet].name;
+  el.serveEmoji.textContent = meal.emoji;
+  el.serveText.textContent = meal.serveText;
+  el.serveTray.hidden = false;
+  el.speechBubble.textContent = `哇！是${meal.name}！${name}開心地接過來了！`;
+
+  setTimeout(() => {
+    el.serveTray.hidden = true;
+    setPetActionPose(meal.key, `${meal.emoji} 大口進食中`, meal.eatLine(name), 6000);
+    spawnParticles(meal.emoji, 6);
+    spawnParticles("✨", 4);
+  }, 1150);
 }
 
 function render() {
@@ -276,7 +384,6 @@ function render() {
   el.barXp.style.width = `${Math.min(100, Math.round((pet.xp / need) * 100))}%`;
   el.valXp.textContent = `${pet.xp}/${need}`;
 
-  // Gifts strip
   el.giftsStrip.innerHTML = "";
   if (!pet.gifts || pet.gifts.length === 0) {
     const empty = document.createElement("span");
@@ -302,9 +409,8 @@ function switchPet(petKey) {
   if (state.activePet === petKey) return;
   state.activePet = petKey;
   saveState();
-  const lines = PET_META[petKey].idleLines;
-  const line = lines[Math.floor(Math.random() * lines.length)];
-  setPetPose("idle", line);
+  if (poseTimer) clearTimeout(poseTimer);
+  showDailyState(currentDailyIdx);
   render();
 }
 
@@ -317,26 +423,31 @@ function pickQuestion() {
   return source[Math.floor(Math.random() * source.length)];
 }
 
-function openQuiz(actionKey) {
+function openQuiz(actionKey, mealKey = null) {
   if (questions.length === 0) {
     el.speechBubble.textContent = "題庫載入中，請稍候再試！";
     return;
   }
   const q = pickQuestion();
-  const cfg = ACTION_CONFIG[actionKey];
   const petName = PET_META[state.activePet].name;
 
-  // Shuffle options while tracking correct index
   const indexed = q.options.map((text, idx) => ({ text, isCorrect: idx === q.answer }));
   for (let i = indexed.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [indexed[i], indexed[j]] = [indexed[j], indexed[i]];
   }
 
-  currentQuiz = { actionKey, question: q, options: indexed, answered: false, won: false };
+  currentQuiz = { actionKey, mealKey, question: q, options: indexed, answered: false, won: false };
 
   el.quizSubject.textContent = q.subject;
-  el.quizGoal.textContent = `${cfg.goalPrefix}${petName}${cfg.goalSuffix}`;
+  if (actionKey === "meal" && mealKey && MEALS[mealKey]) {
+    const meal = MEALS[mealKey];
+    el.quizGoal.textContent = `答對即端上 ${meal.emoji} ${meal.name} 給${petName}！`;
+  } else {
+    const cfg = ACTION_CONFIG[actionKey];
+    el.quizGoal.textContent = `${cfg.goalPrefix}${petName}${cfg.goalSuffix}`;
+  }
+
   el.quizQuestion.textContent = q.question;
   el.quizFeedback.hidden = true;
   el.quizOptions.innerHTML = "";
@@ -375,16 +486,20 @@ function handleAnswer(selectedIdx) {
     state.totalCorrect += 1;
     state.streak += 1;
     const bonusCoin = state.streak >= 3 ? 5 : 0;
-    const cfg = ACTION_CONFIG[currentQuiz.actionKey];
+    const reward =
+      currentQuiz.actionKey === "meal"
+        ? MEALS[currentQuiz.mealKey]
+        : ACTION_CONFIG[currentQuiz.actionKey];
+
     const pet = state.pets[state.activePet];
-    pet.hunger = clamp(pet.hunger + cfg.hunger);
-    pet.mood = clamp(pet.mood + cfg.mood);
-    const leveledUp = addXp(pet, cfg.xp);
-    state.coins += cfg.coins + bonusCoin;
+    pet.hunger = clamp(pet.hunger + reward.hunger);
+    pet.mood = clamp(pet.mood + reward.mood);
+    const leveledUp = addXp(pet, reward.xp);
+    state.coins += reward.coins + bonusCoin;
 
     el.feedbackTitle.textContent = leveledUp
-      ? `🎉 答對了！金幣 +${cfg.coins + bonusCoin}，而且升級啦！`
-      : `✅ 答對了！獲得金幣 +${cfg.coins + bonusCoin}${bonusCoin ? "（連勝加成！）" : ""}`;
+      ? `🎉 答對了！金幣 +${reward.coins + bonusCoin}，而且升級啦！`
+      : `✅ 答對了！獲得金幣 +${reward.coins + bonusCoin}${bonusCoin ? "（連勝加成！）" : ""}`;
     el.feedbackTitle.style.color = "#1D6E42";
   } else {
     currentQuiz.won = false;
@@ -406,10 +521,14 @@ function closeQuizModal() {
   currentQuiz = null;
 
   if (finished && finished.answered && finished.won) {
-    const cfg = ACTION_CONFIG[finished.actionKey];
-    const name = PET_META[state.activePet].name;
-    setPetPose(finished.actionKey, cfg.winLine(name));
-    spawnParticles(finished.actionKey === "eat" ? "🥤" : finished.actionKey === "play" ? "✨" : "💖", 6);
+    if (finished.actionKey === "meal" && finished.mealKey && MEALS[finished.mealKey]) {
+      playServeMealAnimation(MEALS[finished.mealKey]);
+    } else {
+      const cfg = ACTION_CONFIG[finished.actionKey];
+      const name = PET_META[state.activePet].name;
+      setPetActionPose(finished.actionKey, cfg.badge, cfg.winLine(name));
+      spawnParticles(finished.actionKey === "play" ? "✨" : "💖", 6);
+    }
   }
 }
 
@@ -453,8 +572,9 @@ function buyGift(gift) {
   el.shopModal.hidden = true;
 
   const name = PET_META[state.activePet].name;
-  setPetPose(
+  setPetActionPose(
     "gift",
+    `${gift.emoji} 收到禮物`,
     leveledUp
       ? `${name}收到「${gift.name}」開心到升級了！🎉`
       : `${name}超喜歡你送的「${gift.name}」！💖`
@@ -491,11 +611,28 @@ function openSettingsModal() {
 el.switchBubu.addEventListener("click", () => switchPet("bubu"));
 el.switchYier.addEventListener("click", () => switchPet("yier"));
 
+// Tapping the pet switches to the next daily activity + spawns hearts
 el.petStage.addEventListener("click", () => {
-  const lines = PET_META[state.activePet].idleLines;
-  const line = lines[Math.floor(Math.random() * lines.length)];
-  setPetPose("idle", line);
+  if (isBusyAction) {
+    spawnParticles("💖", 3);
+    return;
+  }
+  showDailyState(currentDailyIdx + 1);
   spawnParticles("💖", 3);
+});
+
+el.openMealMenu.addEventListener("click", () => {
+  el.mealPetName.textContent = PET_META[state.activePet].name;
+  el.mealModal.hidden = false;
+});
+el.closeMeal.addEventListener("click", () => (el.mealModal.hidden = true));
+
+document.querySelectorAll(".meal-option").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const mealKey = btn.dataset.meal;
+    el.mealModal.hidden = true;
+    openQuiz("meal", mealKey);
+  });
 });
 
 document.querySelectorAll(".action-btn[data-action]").forEach((btn) => {
@@ -532,7 +669,7 @@ el.importSave.addEventListener("click", () => {
     state = { ...defaultState(), ...decoded };
     saveState();
     render();
-    setPetPose("idle", "存檔還原成功！歡迎回來～");
+    showDailyState(currentDailyIdx);
     el.backupMsg.textContent = "匯入成功！";
   } catch {
     el.backupMsg.textContent = "存檔碼格式不正確，請確認是否完整複製。";
@@ -544,12 +681,11 @@ el.resetSave.addEventListener("click", () => {
   state = defaultState();
   saveState();
   render();
-  setPetPose("idle", "重新開始！我們一起加油吧！");
+  showDailyState(0);
   el.settingsModal.hidden = true;
 });
 
-// Close modals on backdrop tap
-[el.quizModal, el.shopModal, el.settingsModal].forEach((modal) => {
+[el.mealModal, el.quizModal, el.shopModal, el.settingsModal].forEach((modal) => {
   modal.addEventListener("click", (e) => {
     if (e.target === modal) {
       if (modal === el.quizModal) closeQuizModal();
@@ -558,10 +694,11 @@ el.resetSave.addEventListener("click", () => {
   });
 });
 
-// Init
 async function init() {
   applyTimeDecay();
   render();
+  showDailyState(currentDailyIdx);
+  startDailyLoop();
   try {
     const res = await fetch("data/questions.json");
     questions = await res.json();

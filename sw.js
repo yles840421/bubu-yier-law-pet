@@ -1,4 +1,4 @@
-const CACHE_NAME = "bubu-yier-law-v1";
+const CACHE_NAME = "bubu-yier-law-v2";
 const PRECACHE_ASSETS = [
   "./",
   "./index.html",

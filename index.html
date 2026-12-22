@@ -52,7 +52,12 @@
       </div>
 
       <div class="pet-stage" id="pet-stage" role="button" tabindex="0" aria-label="摸摸寵物">
-        <img id="pet-img" src="assets/bubu-idle.png" alt="布布" class="pet-img" />
+        <span id="activity-badge" class="activity-badge">📖 看書中</span>
+        <img id="pet-img" src="assets/scenes/bubu_study.gif" alt="布布" class="pet-img" />
+        <div id="serve-tray" class="serve-tray" hidden>
+          <span id="serve-emoji" class="serve-emoji">🍜</span>
+          <span id="serve-text" class="serve-text">熱騰騰拉麵上菜囉！</span>
+        </div>
         <div id="fx-layer" class="fx-layer" aria-hidden="true"></div>
       </div>
 
@@ -89,10 +94,10 @@
 
     <!-- Bottom Action Dock -->
     <nav class="action-dock" aria-label="寵物互動">
-      <button class="action-btn feed" data-action="eat">
-        <span class="action-emoji">🥤</span>
+      <button class="action-btn feed" id="open-meal-menu">
+        <span class="action-emoji">🍜</span>
         <span class="action-text">餵食</span>
-        <span class="action-sub">飽食+25</span>
+        <span class="action-sub">選美食</span>
       </button>
       <button class="action-btn play" data-action="play">
         <span class="action-emoji">🎠</span>
@@ -110,6 +115,34 @@
         <span class="action-sub">買禮物</span>
       </button>
     </nav>
+  </div>
+
+  <!-- Meal Picker Modal -->
+  <div id="meal-modal" class="modal-backdrop" hidden>
+    <div class="modal-card meal-card" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3>🍽️ 要端什麼給 <span id="meal-pet-name">布布</span> 吃？</h3>
+        <button id="close-meal" class="close-btn" aria-label="關閉">✕</button>
+      </div>
+      <p class="modal-hint">選好餐點後答對 1 題司律法條，就會立刻上菜開吃！</p>
+      <div class="meal-grid">
+        <button class="meal-option" data-meal="ramen">
+          <span class="meal-emoji">🍜</span>
+          <span class="meal-name">熱騰騰拉麵</span>
+          <span class="meal-desc">飽食+28・心情+6</span>
+        </button>
+        <button class="meal-option" data-meal="burger">
+          <span class="meal-emoji">🍔</span>
+          <span class="meal-name">起司大漢堡</span>
+          <span class="meal-desc">飽食+25・心情+10</span>
+        </button>
+        <button class="meal-option" data-meal="chicken">
+          <span class="meal-emoji">🍗</span>
+          <span class="meal-name">香脆炸雞腿</span>
+          <span class="meal-desc">飽食+25・心情+12</span>
+        </button>
+      </div>
+    </div>
   </div>
 
   <!-- Quiz Modal -->
