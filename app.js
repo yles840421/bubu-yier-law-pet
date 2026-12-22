@@ -1,3 +1,5 @@
+import { PixelTheater, SCENARIOS } from "./pixel_theater.js?v=6";
+
 const SAVE_KEY = "bubu_yier_law_pet_v1";
 
 const DAILY_STATES = [
@@ -266,6 +268,9 @@ let blitzInterval = null;
 let currentDailyIdx = Math.floor(Math.random() * DAILY_STATES.length);
 let isBusyAction = false;
 let activeTab = "pet";
+let theaterMode = "date";
+let activeScenario = SCENARIOS.find((s) => s.mode === "date") || SCENARIOS[0];
+let theater = null;
 
 // DOM refs
 const el = {
@@ -300,14 +305,18 @@ const el = {
   tabDate: document.getElementById("tab-date"),
   tabHub: document.getElementById("tab-hub"),
   hubDot: document.getElementById("hub-dot"),
-  // Date tab
+  // Date / Pixel Theater tab
   coupleTitle: document.getElementById("couple-title"),
   dateCountBadge: document.getElementById("date-count-badge"),
   barCouple: document.getElementById("bar-couple"),
   valCouple: document.getElementById("val-couple"),
   coupleSceneLabel: document.getElementById("couple-scene-label"),
-  dateBubuImg: document.getElementById("date-bubu-img"),
-  dateYierImg: document.getElementById("date-yier-img"),
+  pixelCanvas: document.getElementById("pixel-theater-canvas"),
+  modeDateBtn: document.getElementById("mode-date-btn"),
+  modeHomeBtn: document.getElementById("mode-home-btn"),
+  randomSceneBtn: document.getElementById("random-scene-btn"),
+  unlockSceneBtn: document.getElementById("unlock-scene-btn"),
+  albumModeLabel: document.getElementById("album-mode-label"),
   coupleSpeech: document.getElementById("couple-speech"),
   dateFxLayer: document.getElementById("date-fx-layer"),
   dateMemories: document.getElementById("date-memories"),
@@ -498,6 +507,16 @@ function playServeMealAnimation(meal) {
   }, 1150);
 }
 
+function playScenario(sc) {
+  activeScenario = sc;
+  if (theater) {
+    theater.setScenario(sc);
+  }
+  el.coupleSceneLabel.textContent = `${sc.mode === "date" ? "💕" : "🏡"} ${sc.title}`;
+  el.coupleSpeech.textContent = sc.dialogue;
+  renderDateTab();
+}
+
 function switchTab(tabName) {
   activeTab = tabName;
   el.tabPet.hidden = tabName !== "pet";
@@ -508,6 +527,11 @@ function switchTab(tabName) {
   el.pageTitlePill.hidden = tabName === "pet";
   if (tabName === "date") el.pageTitlePill.textContent = "💕 布布 × 一二";
   if (tabName === "hub") el.pageTitlePill.textContent = "🏆 挑戰與成就";
+
+  if (theater) {
+    if (tabName === "date") theater.start();
+    else theater.stop();
+  }
 
   document.querySelectorAll(".tab-btn").forEach((btn) => {
     const active = btn.dataset.tab === tabName;
@@ -567,25 +591,30 @@ function renderHub() {
 
 function renderDateTab() {
   const c = state.couple;
+  const unlockedIds = c.memories || [];
   el.coupleTitle.textContent = `💕 Lv.${c.level} ${getCoupleTitle(c.level)}`;
-  el.dateCountBadge.textContent = `約會 ${c.dates} 次`;
+  el.dateCountBadge.textContent = `已解鎖 ${unlockedIds.length}/${SCENARIOS.length}`;
   const need = xpNeeded(c.level);
   el.barCouple.style.width = `${Math.min(100, Math.round((c.xp / need) * 100))}%`;
   el.valCouple.textContent = `${c.xp}/${need}`;
 
+  el.modeDateBtn.classList.toggle("active", theaterMode === "date");
+  el.modeHomeBtn.classList.toggle("active", theaterMode === "home");
+  el.albumModeLabel.textContent = theaterMode === "date" ? "外出約會" : "回家同居";
+
+  const list = SCENARIOS.filter((s) => s.mode === theaterMode);
   el.dateMemories.innerHTML = "";
-  if (!c.memories || c.memories.length === 0) {
-    const empty = document.createElement("span");
-    empty.className = "gifts-empty";
-    empty.textContent = "完成約會就會解鎖專屬甜蜜徽章！";
-    el.dateMemories.appendChild(empty);
-  } else {
-    for (const m of c.memories) {
-      const pill = document.createElement("span");
-      pill.className = "gift-pill";
-      pill.textContent = m;
-      el.dateMemories.appendChild(pill);
-    }
+  for (const sc of list) {
+    const isUnlocked = unlockedIds.includes(sc.id);
+    const isActive = activeScenario && activeScenario.id === sc.id;
+    const chip = document.createElement("button");
+    chip.className = `sc-chip ${isUnlocked ? "unlocked" : ""} ${isActive ? "active" : ""}`;
+    chip.textContent = `${isUnlocked ? "★ " : ""}${sc.title}`;
+    chip.addEventListener("click", () => {
+      playScenario(sc);
+      spawnParticles(sc.mode === "date" ? "💕" : "✨", 4, el.dateFxLayer);
+    });
+    el.dateMemories.appendChild(chip);
   }
 }
 
@@ -708,7 +737,7 @@ function openQuiz(actionKey, extra = null) {
     actionKey,
     extra,
     step: 1,
-    totalSteps: actionKey === "date" ? 2 : 1,
+    totalSteps: 1,
     won: false,
     blitzScore: 0,
     blitzLeft: 60,
@@ -719,8 +748,7 @@ function openQuiz(actionKey, extra = null) {
     const meal = MEALS[extra];
     goalText = `答對即端上 ${meal.emoji} ${meal.name} 給${petName}！`;
   } else if (actionKey === "date") {
-    const spot = DATE_SPOTS[extra];
-    goalText = `${spot.emoji} 約會默契挑戰 (1/2)`;
+    goalText = theaterMode === "date" ? "💕 答對即可解鎖甜蜜約會情境！" : "🏡 答對即可解鎖同居日常情境！";
   } else if (actionKey === "mistake") {
     goalText = "📕 錯題雪恥！答對即移出並獲 🪙+20";
   } else if (actionKey === "blitz") {
@@ -822,36 +850,29 @@ function handleAnswer(selectedIdx) {
     state.streak += 1;
     state.bestStreak = Math.max(state.bestStreak, state.streak);
 
-    // Date 2-step challenge
     if (currentQuiz.actionKey === "date") {
-      if (currentQuiz.step < currentQuiz.totalSteps) {
-        el.feedbackTitle.textContent = "✅ 第 1 題答對！再答對 1 題就約會成功！";
-        el.feedbackTitle.style.color = "#1D6E42";
-        el.feedbackNote.textContent = currentQuiz.question.note || "";
-        el.quizContinue.textContent = "挑戰第 2 題 →";
-        el.quizFeedback.hidden = false;
-        saveState();
-        render();
-        return;
-      } else {
-        currentQuiz.won = true;
-        const spot = DATE_SPOTS[currentQuiz.extra];
-        state.couple.dates += 1;
-        const cUp = addXp(state.couple, spot.coupleXp);
-        if (!state.couple.memories.includes(spot.memory)) {
-          state.couple.memories.push(spot.memory);
-        }
-        state.coins += spot.coins;
-        for (const k of ["bubu", "yier"]) {
-          state.pets[k].hunger = clamp(state.pets[k].hunger + spot.hunger);
-          state.pets[k].mood = clamp(state.pets[k].mood + spot.mood);
-        }
-        el.feedbackTitle.textContent = cUp
-          ? `💕 約會大成功！甜蜜升級＋金幣 +${spot.coins}！`
-          : `💕 約會大成功！甜蜜 +${spot.coupleXp}，金幣 +${spot.coins}！`;
-        el.feedbackTitle.style.color = "#C93B6B";
-        el.quizContinue.textContent = "去看布布與一二約會 💕";
+      currentQuiz.won = true;
+      const modePool = SCENARIOS.filter((s) => s.mode === theaterMode);
+      const locked = modePool.filter((s) => !state.couple.memories.includes(s.id));
+      const picked = locked.length > 0
+        ? locked[Math.floor(Math.random() * locked.length)]
+        : modePool[Math.floor(Math.random() * modePool.length)];
+      currentQuiz.unlockedScenario = picked;
+
+      state.couple.dates += 1;
+      const cUp = addXp(state.couple, 35);
+      if (!state.couple.memories.includes(picked.id)) {
+        state.couple.memories.push(picked.id);
       }
+      state.coins += 30;
+      for (const k of ["bubu", "yier"]) {
+        state.pets[k].mood = clamp(state.pets[k].mood + 10);
+      }
+      el.feedbackTitle.textContent = cUp
+        ? `💕 解鎖「${picked.title}」！甜蜜升級＋🪙+30！`
+        : `💕 互動成功！解鎖「${picked.title}」＋🪙+30！`;
+      el.feedbackTitle.style.color = "#C93B6B";
+      el.quizContinue.textContent = "去看布布與一二互動 💕";
     } else if (currentQuiz.actionKey === "mistake") {
       currentQuiz.won = true;
       state.mistakes = state.mistakes.filter((id) => id !== currentQuiz.question.id);
@@ -897,20 +918,6 @@ function handleAnswer(selectedIdx) {
 }
 
 function handleQuizContinue() {
-  if (!currentQuiz) {
-    el.quizModal.hidden = true;
-    return;
-  }
-
-  // Advance to step 2 in Date Mode
-  if (currentQuiz.actionKey === "date" && currentQuiz.answered && !currentQuiz.won && currentQuiz.step === 1 && el.feedbackTitle.textContent.includes("第 1 題答對")) {
-    currentQuiz.step = 2;
-    const spot = DATE_SPOTS[currentQuiz.extra];
-    const nextQ = pickQuestion(false);
-    renderQuestionInModal(nextQ, `${spot.emoji} 約會默契挑戰 (2/2)`, false);
-    return;
-  }
-
   closeQuizModal();
 }
 
@@ -924,14 +931,10 @@ function closeQuizModal() {
   if (finished && finished.answered && finished.won) {
     if (finished.actionKey === "meal" && MEALS[finished.extra]) {
       playServeMealAnimation(MEALS[finished.extra]);
-    } else if (finished.actionKey === "date" && DATE_SPOTS[finished.extra]) {
-      const spot = DATE_SPOTS[finished.extra];
-      el.coupleSceneLabel.textContent = spot.badge;
-      el.dateBubuImg.src = spot.bubuImg;
-      el.dateYierImg.src = spot.yierImg;
-      el.coupleSpeech.textContent = spot.speech;
-      spawnParticles("💕", 7, el.dateFxLayer);
-      spawnParticles(spot.emoji, 4, el.dateFxLayer);
+    } else if (finished.actionKey === "date" && finished.unlockedScenario) {
+      playScenario(finished.unlockedScenario);
+      spawnParticles("💕", 8, el.dateFxLayer);
+      spawnParticles("✨", 5, el.dateFxLayer);
     } else if (ACTION_CONFIG[finished.actionKey]) {
       const cfg = ACTION_CONFIG[finished.actionKey];
       const name = PET_META[state.activePet].name;
@@ -1051,9 +1054,23 @@ document.querySelectorAll(".action-btn[data-action]").forEach((btn) => {
   btn.addEventListener("click", () => openQuiz(btn.dataset.action));
 });
 
-document.querySelectorAll(".date-spot-btn").forEach((btn) => {
-  btn.addEventListener("click", () => openQuiz("date", btn.dataset.spot));
+function switchTheaterMode(mode) {
+  theaterMode = mode;
+  const list = SCENARIOS.filter((s) => s.mode === mode);
+  playScenario(list[Math.floor(Math.random() * list.length)]);
+}
+
+el.modeDateBtn.addEventListener("click", () => switchTheaterMode("date"));
+el.modeHomeBtn.addEventListener("click", () => switchTheaterMode("home"));
+
+el.randomSceneBtn.addEventListener("click", () => {
+  const list = SCENARIOS.filter((s) => s.mode === theaterMode && s.id !== activeScenario?.id);
+  const pick = list[Math.floor(Math.random() * list.length)] || SCENARIOS[0];
+  playScenario(pick);
+  spawnParticles(theaterMode === "date" ? "💕" : "✨", 4, el.dateFxLayer);
 });
+
+el.unlockSceneBtn.addEventListener("click", () => openQuiz("date"));
 
 el.drawLuckyBtn.addEventListener("click", () => {
   if (state.lastLuckyDate === todayKey()) return;
@@ -1126,6 +1143,10 @@ el.resetSave.addEventListener("click", () => {
 
 async function init() {
   applyTimeDecay();
+  if (el.pixelCanvas) {
+    theater = new PixelTheater(el.pixelCanvas);
+    playScenario(activeScenario);
+  }
   render();
   showDailyState(currentDailyIdx);
   startDailyLoop();

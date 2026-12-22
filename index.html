@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" href="assets/bubu-idle.png" />
   <link rel="manifest" href="manifest.webmanifest" />
 
-  <link rel="stylesheet" href="style.css?v=5" />
+  <link rel="stylesheet" href="style.css?v=6" />
 </head>
 <body>
   <div class="app-shell">
@@ -119,15 +119,15 @@
       </div>
     </div>
 
-    <!-- TAB 2: DATE MODE (BUBU x YIER) -->
+    <!-- TAB 2: PIXEL THEATER (DATE & HOME, 60 SCENARIOS) -->
     <div id="tab-date" class="tab-view" hidden>
       <section class="stage-card date-stage-card">
         <div class="pet-header">
           <div>
-            <span class="pet-name">雙熊約會小窩</span>
+            <span class="pet-name">雙熊像素劇場</span>
             <span id="couple-title" class="level-badge couple-badge">💕 Lv.1 司律好戰友</span>
           </div>
-          <span id="date-count-badge" class="streak-badge">約會 0 次</span>
+          <span id="date-count-badge" class="streak-badge">已解鎖 1/60</span>
         </div>
 
         <div class="stat-row">
@@ -136,57 +136,33 @@
           <span id="val-couple" class="stat-val">0/100</span>
         </div>
 
-        <!-- Dual Bear Interactive Stage -->
-        <div class="couple-stage" id="couple-stage">
-          <div class="couple-bg-label" id="couple-scene-label">☕ 甜蜜相處中</div>
-          <div class="couple-pair">
-            <div class="couple-bear">
-              <img id="date-bubu-img" src="assets/scenes/bubu_daydream.webp" alt="布布" class="couple-img" />
-              <span class="couple-name-tag">🐻 布布</span>
-            </div>
-            <div class="couple-heart-bridge" id="couple-heart-bridge">💕</div>
-            <div class="couple-bear">
-              <img id="date-yier-img" src="assets/scenes/yier_daydream.webp" alt="一二" class="couple-img" />
-              <span class="couple-name-tag">🐼 一二</span>
-            </div>
-          </div>
+        <!-- Mode Switcher: Outing Date vs Home Daily -->
+        <div class="theater-mode-bar">
+          <button id="mode-date-btn" class="mode-pill active" data-mode="date">💕 外出約會 (30)</button>
+          <button id="mode-home-btn" class="mode-pill" data-mode="home">🏡 回家同居 (30)</button>
+        </div>
+
+        <!-- Live Pixel-Art Canvas Theater -->
+        <div class="pixel-theater-wrap">
+          <div class="couple-bg-label" id="couple-scene-label">🎡 遊樂園並肩盪鞦韆</div>
+          <canvas id="pixel-theater-canvas" class="pixel-canvas" aria-label="布布與一二像素互動劇場"></canvas>
           <div id="date-fx-layer" class="fx-layer" aria-hidden="true"></div>
         </div>
 
         <div class="speech-bubble couple-speech" id="couple-speech">
-          點下方選擇約會地點！連答 2 題法條，布布和一二就能一起甜蜜約會囉～
+          布布與一二正在像素小窩裡互動中！點下方按鈕隨機切換或答題解鎖全部 60 種情境～
         </div>
 
-        <!-- 4 Date Spots -->
-        <div class="date-spots-grid">
-          <button class="date-spot-btn" data-spot="park">
-            <span class="spot-emoji">🎡</span>
-            <span class="spot-name">遊樂園盪鞦韆</span>
-            <span class="spot-reward">甜蜜+35・🪙+35</span>
-          </button>
-          <button class="date-spot-btn" data-spot="food">
-            <span class="spot-emoji">🍜</span>
-            <span class="spot-name">美食大餐約會</span>
-            <span class="spot-reward">甜蜜+35・飽食+15</span>
-          </button>
-          <button class="date-spot-btn" data-spot="library">
-            <span class="spot-emoji">📚</span>
-            <span class="spot-name">圖書館共讀</span>
-            <span class="spot-reward">甜蜜+30・🪙+45</span>
-          </button>
-          <button class="date-spot-btn" data-spot="beach">
-            <span class="spot-emoji">🏖️</span>
-            <span class="spot-name">海邊看夕陽</span>
-            <span class="spot-reward">甜蜜+40・心情+15</span>
-          </button>
+        <!-- Theater Controls -->
+        <div class="theater-actions">
+          <button id="random-scene-btn" class="secondary-btn">🎲 隨機換情境</button>
+          <button id="unlock-scene-btn" class="primary-btn">✨ 答題甜蜜互動 (+🪙30)</button>
         </div>
 
-        <!-- Date Memories -->
+        <!-- 60-Scenario Interactive Album -->
         <div class="memories-box">
-          <div class="memories-title">📸 約會回憶圖鑑</div>
-          <div id="date-memories" class="gifts-strip">
-            <span class="gifts-empty">完成約會就會解鎖專屬甜蜜徽章！</span>
-          </div>
+          <div class="memories-title">📖 點擊重播情境（<span id="album-mode-label">外出約會</span> 30 種）</div>
+          <div id="date-memories" class="scenario-chips"></div>
         </div>
       </section>
     </div>
@@ -357,6 +333,6 @@
     </div>
   </div>
 
-  <script type="module" src="app.js?v=5"></script>
+  <script type="module" src="app.js?v=6"></script>
 </body>
 </html>
