@@ -1,4 +1,4 @@
-import { PixelTheater, SCENARIOS } from "./pixel_theater.js?v=7";
+import { PixelTheater, SCENARIOS } from "./pixel_theater.js?v=8";
 
 const SAVE_KEY = "bubu_yier_law_pet_v1";
 
