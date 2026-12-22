@@ -261,6 +261,7 @@ function defaultState() {
 
 let state = loadState();
 let questions = [];
+let dialogues = { bubu: [], yier: [], couple: [] };
 let currentQuiz = null;
 let poseTimer = null;
 let dailyTimer = null;
@@ -453,17 +454,25 @@ function spawnParticles(emoji = "💖", count = 5, layer = el.fxLayer) {
   }
 }
 
+function pickDialogue(key, fallback) {
+  const pool = dialogues[key];
+  if (Array.isArray(pool) && pool.length > 0) {
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+  return fallback;
+}
+
 function showDailyState(idx = currentDailyIdx) {
   isBusyAction = false;
   currentDailyIdx = idx % DAILY_STATES.length;
   const daily = DAILY_STATES[currentDailyIdx];
   const meta = PET_META[state.activePet];
   const lines = daily.lines(meta.name);
-  const line = lines[Math.floor(Math.random() * lines.length)];
+  const fallbackLine = lines[Math.floor(Math.random() * lines.length)];
 
   el.activityBadge.textContent = daily.badge;
   el.petImg.src = meta.images[daily.key];
-  el.speechBubble.textContent = line;
+  el.speechBubble.textContent = pickDialogue(state.activePet, fallbackLine);
 }
 
 function startDailyLoop() {
@@ -507,13 +516,15 @@ function playServeMealAnimation(meal) {
   }, 1150);
 }
 
-function playScenario(sc) {
+function playScenario(sc, useRandomCoupleLine = false) {
   activeScenario = sc;
   if (theater) {
     theater.setScenario(sc);
   }
   el.coupleSceneLabel.textContent = `${sc.mode === "date" ? "💕" : "🏡"} ${sc.title}`;
-  el.coupleSpeech.textContent = sc.dialogue;
+  el.coupleSpeech.textContent = useRandomCoupleLine
+    ? pickDialogue("couple", sc.dialogue)
+    : sc.dialogue;
   renderDateTab();
 }
 
@@ -1141,6 +1152,23 @@ el.resetSave.addEventListener("click", () => {
   });
 });
 
+el.speechBubble.addEventListener("click", () => {
+  el.speechBubble.textContent = pickDialogue(state.activePet, el.speechBubble.textContent);
+  spawnParticles("💬", 2);
+});
+
+el.coupleSpeech.addEventListener("click", () => {
+  el.coupleSpeech.textContent = pickDialogue("couple", el.coupleSpeech.textContent);
+  spawnParticles("💕", 3, el.dateFxLayer);
+});
+
+if (el.pixelCanvas) {
+  el.pixelCanvas.addEventListener("click", () => {
+    el.coupleSpeech.textContent = pickDialogue("couple", el.coupleSpeech.textContent);
+    spawnParticles("💕", 4, el.dateFxLayer);
+  });
+}
+
 async function init() {
   applyTimeDecay();
   if (el.pixelCanvas) {
@@ -1151,10 +1179,17 @@ async function init() {
   showDailyState(currentDailyIdx);
   startDailyLoop();
   try {
-    const res = await fetch("data/questions.json");
-    questions = await res.json();
+    const [qRes, dRes] = await Promise.all([
+      fetch("data/questions.json"),
+      fetch("data/dialogues.json"),
+    ]);
+    questions = await qRes.json();
+    if (dRes.ok) {
+      dialogues = await dRes.json();
+      el.speechBubble.textContent = pickDialogue(state.activePet, el.speechBubble.textContent);
+    }
   } catch (err) {
-    console.error("Failed to load questions:", err);
+    console.error("Failed to load data:", err);
     el.speechBubble.textContent = "無法載入題庫，請確認以網站模式開啟。";
   }
 
