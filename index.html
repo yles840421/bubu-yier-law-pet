@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>布布與一二・司律法條養成</title>
+
+  <!-- iOS PWA Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="布布一二法條" />
+  <meta name="theme-color" content="#FFF8F0" />
+  <link rel="apple-touch-icon" href="assets/bubu-idle.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="top-bar">
+      <div class="pet-switcher" role="tablist" aria-label="切換寵物">
+        <button id="switch-bubu" class="switch-btn active" data-pet="bubu" role="tab" aria-selected="true">
+          🐻 布布
+        </button>
+        <button id="switch-yier" class="switch-btn" data-pet="yier" role="tab" aria-selected="false">
+          🐼 一二
+        </button>
+      </div>
+
+      <div class="top-right">
+        <div class="coin-pill" title="法學金幣">
+          <span class="coin-icon">🪙</span>
+          <span id="coin-count">0</span>
+        </div>
+        <button id="open-settings" class="icon-btn" aria-label="設定與考科篩選">⚙️</button>
+      </div>
+    </header>
+
+    <!-- Main Pet Stage -->
+    <main class="stage-card">
+      <div class="pet-header">
+        <div>
+          <span id="pet-name" class="pet-name">布布</span>
+          <span id="pet-title" class="level-badge">Lv.1 實習小熊</span>
+        </div>
+        <div id="streak-badge" class="streak-badge" hidden>🔥 連對 <span id="streak-count">0</span></div>
+      </div>
+
+      <div class="speech-bubble" id="speech-bubble">
+        答對法條題目，就可以陪我玩喔！
+      </div>
+
+      <div class="pet-stage" id="pet-stage" role="button" tabindex="0" aria-label="摸摸寵物">
+        <img id="pet-img" src="assets/bubu-idle.png" alt="布布" class="pet-img" />
+        <div id="fx-layer" class="fx-layer" aria-hidden="true"></div>
+      </div>
+
+      <!-- Owned Gifts Showcase -->
+      <div class="gifts-strip" id="gifts-strip" aria-label="已收藏禮物">
+        <span class="gifts-empty">尚未送禮物，答題賺金幣去禮物店逛逛吧！</span>
+      </div>
+
+      <!-- Status Bars -->
+      <div class="stats-grid">
+        <div class="stat-row">
+          <span class="stat-label">🍙 飽食</span>
+          <div class="bar-track"><div id="bar-hunger" class="bar-fill hunger" style="width: 70%"></div></div>
+          <span id="val-hunger" class="stat-val">70</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">💛 心情</span>
+          <div class="bar-track"><div id="bar-mood" class="bar-fill mood" style="width: 75%"></div></div>
+          <span id="val-mood" class="stat-val">75</span>
+        </div>
+        <div class="stat-row">
+          <span class="stat-label">💖 親密</span>
+          <div class="bar-track"><div id="bar-xp" class="bar-fill xp" style="width: 0%"></div></div>
+          <span id="val-xp" class="stat-val">0/100</span>
+        </div>
+      </div>
+    </main>
+
+    <!-- Active Subject Indicator -->
+    <div class="subject-bar">
+      <span>目前考科：<strong id="current-subject-label">全部司律考科</strong></span>
+      <button id="quick-subject-btn" class="text-btn">切換考科</button>
+    </div>
+
+    <!-- Bottom Action Dock -->
+    <nav class="action-dock" aria-label="寵物互動">
+      <button class="action-btn feed" data-action="eat">
+        <span class="action-emoji">🥤</span>
+        <span class="action-text">餵食</span>
+        <span class="action-sub">飽食+25</span>
+      </button>
+      <button class="action-btn play" data-action="play">
+        <span class="action-emoji">🎠</span>
+        <span class="action-text">玩樂</span>
+        <span class="action-sub">心情+25</span>
+      </button>
+      <button class="action-btn outing" data-action="gift">
+        <span class="action-emoji">🎒</span>
+        <span class="action-text">出遊</span>
+        <span class="action-sub">金幣+25</span>
+      </button>
+      <button class="action-btn shop" id="open-shop">
+        <span class="action-emoji">🎁</span>
+        <span class="action-text">禮物店</span>
+        <span class="action-sub">買禮物</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Quiz Modal -->
+  <div id="quiz-modal" class="modal-backdrop" hidden>
+    <div class="modal-card quiz-card" role="dialog" aria-modal="true" aria-labelledby="quiz-question">
+      <div class="quiz-top">
+        <span id="quiz-subject" class="subject-tag">刑法</span>
+        <span id="quiz-goal" class="quiz-goal">答對即可餵食布布！</span>
+        <button id="close-quiz" class="close-btn" aria-label="關閉">✕</button>
+      </div>
+
+      <h2 id="quiz-question" class="quiz-question">載入題目中...</h2>
+
+      <div id="quiz-options" class="quiz-options"></div>
+
+      <div id="quiz-feedback" class="quiz-feedback" hidden>
+        <div id="feedback-title" class="feedback-title"></div>
+        <p id="feedback-note" class="feedback-note"></p>
+        <button id="quiz-continue" class="primary-btn">太棒了！回去看小熊</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Gift Shop Modal -->
+  <div id="shop-modal" class="modal-backdrop" hidden>
+    <div class="modal-card shop-card" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3>🎁 送禮物給 <span id="shop-pet-name">布布</span></h3>
+        <button id="close-shop" class="close-btn" aria-label="關閉">✕</button>
+      </div>
+      <p class="modal-hint">目前持有 <strong>🪙 <span id="shop-coins">0</span></strong>，送禮可大幅提升親密度！</p>
+      <div id="shop-grid" class="shop-grid"></div>
+    </div>
+  </div>
+
+  <!-- Settings & Backup Modal -->
+  <div id="settings-modal" class="modal-backdrop" hidden>
+    <div class="modal-card settings-card" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3>⚙️ 考科與存檔設定</h3>
+        <button id="close-settings" class="close-btn" aria-label="關閉">✕</button>
+      </div>
+
+      <section class="settings-section">
+        <h4>司律考科篩選</h4>
+        <div id="subject-chips" class="chip-group"></div>
+      </section>
+
+      <section class="settings-section">
+        <h4>答題紀錄</h4>
+        <div class="record-box">
+          <div>總題庫：<strong id="stat-total-q">0</strong> 題</div>
+          <div>已答對：<strong id="stat-correct">0</strong> 題</div>
+          <div>正確率：<strong id="stat-rate">0%</strong></div>
+        </div>
+      </section>
+
+      <section class="settings-section">
+        <h4>存檔備份（換手機或防清快取用）</h4>
+        <div class="backup-actions">
+          <button id="export-save" class="secondary-btn">複製存檔碼</button>
+          <button id="import-save" class="secondary-btn">匯入存檔碼</button>
+        </div>
+        <textarea id="save-code-input" class="save-textarea" rows="2" placeholder="貼上存檔碼後點「匯入存檔碼」"></textarea>
+        <p id="backup-msg" class="backup-msg"></p>
+      </section>
+
+      <section class="settings-section danger-zone">
+        <button id="reset-save" class="danger-btn">重置所有進度</button>
+      </section>
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "name": "布布與一二・司律法條養成",
+  "short_name": "布布一二法條",
+  "description": "透過回答司律考試法條選擇題，餵食、陪玩並照顧可愛的布布與一二！",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FFF8F0",
+  "theme_color": "#FFF8F0",
+  "icons": [
+    {
+      "src": "assets/bubu-idle.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
