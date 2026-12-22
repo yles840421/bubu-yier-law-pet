@@ -1,4 +1,5 @@
-// Pure-code Pixel Art Dual-Bear Theater Engine (60 Scenarios: 30 Date + 30 Home)
+// High-Detail Pixel Art Dual-Bear Theater Engine (60 Scenarios: 30 Date + 30 Home)
+// Crisp 1px stair-stepped outlines matching the reference pixel-art aesthetic
 
 export const SCENARIOS = [
   // ======================== 🏡 回家同居：一起互動 (15) ========================
@@ -72,8 +73,8 @@ export class PixelTheater {
   constructor(canvas) {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
-    this.W = 160;
-    this.H = 96;
+    this.W = 200;
+    this.H = 124;
     canvas.width = this.W;
     canvas.height = this.H;
     this.scenario = SCENARIOS[0];
@@ -85,11 +86,11 @@ export class PixelTheater {
   setScenario(scenario) {
     this.scenario = scenario || SCENARIOS[0];
     this.particles = [];
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 7; i++) {
       this.particles.push({
-        x: 30 + Math.random() * 100,
-        y: 20 + Math.random() * 40,
-        vy: 0.12 + Math.random() * 0.15,
+        x: 24 + Math.random() * 152,
+        y: 16 + Math.random() * 55,
+        vy: 0.14 + Math.random() * 0.16,
         phase: Math.random() * Math.PI * 2,
       });
     }
@@ -117,104 +118,138 @@ export class PixelTheater {
     this.ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
   }
 
+  // Crisp pixel-art filled ellipse (no anti-aliasing, stair-stepped like reference)
+  fillEllipse(cx, cy, rx, ry, color) {
+    this.ctx.fillStyle = color;
+    const x0 = Math.floor(cx - rx);
+    const x1 = Math.ceil(cx + rx);
+    const y0 = Math.floor(cy - ry);
+    const y1 = Math.ceil(cy + ry);
+    for (let y = y0; y <= y1; y++) {
+      const dy = (y - cy) / ry;
+      const dy2 = dy * dy;
+      if (dy2 > 1) continue;
+      const span = Math.floor(rx * Math.sqrt(1 - dy2));
+      this.ctx.fillRect(Math.round(cx - span), y, span * 2 + 1, 1);
+    }
+  }
+
+  // Crisp 1px outlined pixel ellipse
+  outlinedEllipse(cx, cy, rx, ry, fill, outline = "#4A2B22") {
+    this.fillEllipse(cx, cy, rx + 1, ry + 1, outline);
+    this.fillEllipse(cx, cy, rx, ry, fill);
+  }
+
   drawBackground(bg) {
     const W = this.W;
     const H = this.H;
     const t = this.frame;
 
     if (bg === "living" || bg === "study" || bg === "kitchen" || bg === "cafe") {
-      // Warm cozy indoor room
-      const wall = bg === "kitchen" ? "#FFF3E0" : bg === "cafe" ? "#F7E7D5" : "#FFF6E9";
-      const floor = bg === "kitchen" ? "#E8D5C4" : "#E6C7A8";
-      this.px(0, 0, W, 64, wall);
-      this.px(0, 64, W, H - 64, floor);
-      this.px(0, 63, W, 2, "#D2B295");
-      // Window
-      this.px(14, 10, 28, 24, "#D7F0FF");
-      this.px(14, 10, 28, 2, "#C29B7B");
-      this.px(14, 32, 28, 2, "#C29B7B");
-      this.px(14, 10, 2, 24, "#C29B7B");
-      this.px(40, 10, 2, 24, "#C29B7B");
-      this.px(27, 10, 2, 24, "#C29B7B");
-      this.px(14, 21, 28, 2, "#C29B7B");
-      // Cute rug
-      this.px(32, 72, 96, 18, "#FFE6EC");
-      this.px(35, 74, 90, 14, "#FFF0F4");
+      const wall = bg === "kitchen" ? "#FFF4E4" : bg === "cafe" ? "#F8E8D6" : "#FFF7EC";
+      const floor = bg === "kitchen" ? "#EAD7C5" : "#E8C9AA";
+      this.px(0, 0, W, 82, wall);
+      // Subtle wallpaper stripes
+      for (let x = 0; x < W; x += 12) {
+        this.px(x, 0, 2, 82, "rgba(215, 180, 150, 0.14)");
+      }
+      this.px(0, 82, W, H - 82, floor);
+      this.px(0, 81, W, 2, "#C9A584");
+      // Window with sky & curtain
+      this.px(16, 12, 38, 30, "#C9EEFF");
+      this.px(16, 12, 38, 2, "#B88E6E");
+      this.px(16, 40, 38, 2, "#B88E6E");
+      this.px(16, 12, 2, 30, "#B88E6E");
+      this.px(52, 12, 2, 30, "#B88E6E");
+      this.px(34, 12, 2, 30, "#B88E6E");
+      this.px(16, 26, 38, 2, "#B88E6E");
+      // Curtain
+      this.px(14, 10, 8, 34, "#FFE0E8");
+      this.px(48, 10, 8, 34, "#FFE0E8");
+      // Cozy pastel oval rug
+      this.fillEllipse(100, 102, 66, 14, "#FFE3EC");
+      this.fillEllipse(100, 102, 60, 10, "#FFF0F5");
     } else if (bg === "bedroom") {
-      this.px(0, 0, W, 64, "#EAE6FA");
-      this.px(0, 64, W, H - 64, "#D9CEE8");
-      // Moon window
-      this.px(118, 10, 26, 22, "#3E3C6E");
-      this.px(126, 14, 6, 6, "#FFE88A");
-      this.px(128, 14, 5, 5, "#3E3C6E");
-      // Bed frame
-      this.px(24, 56, 112, 32, "#FFF8E7");
-      this.px(24, 52, 112, 6, "#C9B6E4");
-      this.px(28, 66, 104, 22, "#FFE29A");
+      this.px(0, 0, W, 80, "#ECE7FB");
+      this.px(0, 80, W, H - 80, "#DBD0EC");
+      // Night window + crescent moon
+      this.px(148, 12, 34, 28, "#3B396B");
+      this.px(148, 12, 34, 2, "#B5A5D6");
+      this.px(148, 38, 34, 2, "#B5A5D6");
+      this.fillEllipse(166, 24, 5, 5, "#FFE88A");
+      this.fillEllipse(168, 23, 4, 4, "#3B396B");
+      // Cozy big bed
+      this.px(24, 64, 152, 48, "#FFF8EA");
+      this.px(24, 58, 152, 8, "#C7B4E3");
+      this.px(24, 58, 152, 2, "#9F89C2");
+      // Pillows
+      this.outlinedEllipse(68, 70, 22, 7, "#FFFFFF", "#B8A5D4");
+      this.outlinedEllipse(132, 70, 22, 7, "#FFFFFF", "#B8A5D4");
+      // Blanket
+      this.px(26, 84, 148, 28, "#FFE399");
+      this.px(26, 84, 148, 3, "#FFF3CC");
     } else if (bg === "balcony" || bg === "camp" || bg === "nightmarket" || bg === "cinema") {
-      this.px(0, 0, W, 64, bg === "cinema" ? "#26233B" : "#2B325C");
-      this.px(0, 64, W, H - 64, bg === "camp" ? "#3C5E47" : "#4A4E69");
-      // Twinkling stars
-      for (let i = 0; i < 12; i++) {
-        const sx = (i * 19 + 7) % (W - 10);
-        const sy = (i * 11 + 5) % 44;
-        const bright = (t + i * 7) % 40 < 24;
+      this.px(0, 0, W, 82, bg === "cinema" ? "#252238" : "#272F59");
+      this.px(0, 82, W, H - 82, bg === "camp" ? "#3B6148" : "#454966");
+      for (let i = 0; i < 16; i++) {
+        const sx = (i * 23 + 9) % (W - 10);
+        const sy = (i * 13 + 6) % 56;
+        const bright = (t + i * 7) % 44 < 26;
         this.px(sx, sy, bright ? 2 : 1, bright ? 2 : 1, bright ? "#FFF3B0" : "#9BA8D9");
       }
       if (bg === "nightmarket") {
-        // Hanging lanterns
-        for (let x = 16; x < W; x += 28) {
-          this.px(x, 8, 8, 10, "#FF6B6B");
-          this.px(x + 2, 10, 4, 6, "#FFD93D");
+        this.px(0, 12, W, 1, "#4A2B22");
+        for (let x = 14; x < W; x += 30) {
+          this.outlinedEllipse(x, 18, 6, 7, "#FF6B6B", "#4A2B22");
+          this.px(x - 2, 16, 4, 4, "#FFD93D");
         }
       }
       if (bg === "camp") {
-        // Campfire
-        const flick = t % 12 < 6 ? 0 : 1;
-        this.px(75, 76, 10, 4, "#7A4B2A");
-        this.px(77, 68 - flick, 6, 8 + flick, "#FF8C42");
-        this.px(79, 70, 2, 5, "#FFE66D");
+        const flick = t % 12 < 6 ? 0 : 2;
+        this.px(92, 98, 16, 5, "#7A4B2A");
+        this.fillEllipse(100, 92 - flick / 2, 6, 8 + flick, "#FF8C42");
+        this.fillEllipse(100, 94, 3, 5, "#FFE66D");
       }
     } else if (bg === "beach") {
-      this.px(0, 0, W, 42, "#FFD2A6");
-      this.px(0, 42, W, 22, "#6EC6FF");
-      this.px(0, 64, W, H - 64, "#FCE1A6");
-      // Sun
-      this.px(122, 12, 16, 16, "#FF9E6D");
-      this.px(124, 14, 12, 12, "#FFE28A");
-      // Wave shimmer
-      const wx = (t >> 3) % 16;
-      this.px(10 + wx, 52, 18, 2, "#B5E6FF");
-      this.px(88 - wx, 56, 22, 2, "#B5E6FF");
+      // Exact reference-style beach palette!
+      this.px(0, 0, W, 38, "#9DE4FF");
+      this.px(0, 38, W, 34, "#72C0FF");
+      this.px(0, 72, W, 22, "#FFE3B3");
+      this.px(0, 94, W, H - 94, "#EFEAE6");
+      this.px(0, 93, W, 2, "#D2C5BE");
+      // Soft sun
+      this.fillEllipse(164, 20, 10, 10, "#FFF1A8");
+      // Gentle wave lines
+      const wx = (t >> 3) % 20;
+      this.px(14 + wx, 52, 24, 2, "#B5E6FF");
+      this.px(110 - wx, 60, 28, 2, "#B5E6FF");
     } else if (bg === "sakura" || bg === "park" || bg === "library") {
-      this.px(0, 0, W, 62, bg === "library" ? "#F7EFE5" : "#C9EEFF");
-      this.px(0, 62, W, H - 62, bg === "library" ? "#DFC7AD" : "#A8E09A");
+      this.px(0, 0, W, 78, bg === "library" ? "#F7EFE5" : "#BDEAFF");
+      this.px(0, 78, W, H - 78, bg === "library" ? "#E0C8AE" : "#A6DF96");
       if (bg === "sakura") {
-        // Cherry blossom canopy
-        this.px(0, 0, 56, 24, "#FFB7CE");
-        this.px(104, 0, 56, 22, "#FFC8DA");
-        for (let i = 0; i < 8; i++) {
-          const px = (i * 23 + (t >> 1)) % W;
-          const py = (i * 15 + (t >> 2)) % 84;
-          this.px(px, py, 2, 2, "#FF9EBB");
+        this.fillEllipse(24, 14, 34, 18, "#FFB7CE");
+        this.fillEllipse(176, 14, 34, 18, "#FFC8DA");
+        for (let i = 0; i < 10; i++) {
+          const px = (i * 25 + (t >> 1)) % W;
+          const py = (i * 17 + (t >> 2)) % 108;
+          this.px(px, py, 3, 2, "#FF9EBB");
         }
       }
       if (bg === "library") {
-        // Bookshelves
-        for (let x = 8; x < W - 12; x += 36) {
-          this.px(x, 12, 28, 44, "#B68964");
-          this.px(x + 2, 16, 24, 8, "#E07A5F");
-          this.px(x + 2, 28, 24, 8, "#81B29A");
-          this.px(x + 2, 40, 24, 8, "#F2CC8F");
+        for (let x = 10; x < W - 16; x += 46) {
+          this.px(x, 12, 36, 56, "#B68964");
+          this.px(x + 2, 16, 32, 10, "#E07A5F");
+          this.px(x + 2, 32, 32, 10, "#81B29A");
+          this.px(x + 2, 48, 32, 10, "#F2CC8F");
         }
       }
     } else if (bg === "rain") {
-      this.px(0, 0, W, 64, "#9EB4CC");
-      this.px(0, 64, W, H - 64, "#7C93AD");
-      for (let i = 0; i < 18; i++) {
-        const rx = (i * 13 + (t >> 1)) % W;
-        const ry = (i * 17 + t * 2) % H;
-        this.px(rx, ry, 1, 5, "#D9EEFF");
+      this.px(0, 0, W, 80, "#9EB4CC");
+      this.px(0, 80, W, H - 80, "#7C93AD");
+      for (let i = 0; i < 22; i++) {
+        const rx = (i * 15 + (t >> 1)) % W;
+        const ry = (i * 19 + t * 2) % H;
+        this.px(rx, ry, 1, 6, "#D9EEFF");
       }
     }
   }
@@ -222,153 +257,169 @@ export class PixelTheater {
   drawProp(prop) {
     const t = this.frame;
     if (prop === "tv") {
-      this.px(56, 22, 48, 28, "#3B3547");
-      this.px(59, 25, 42, 22, (t % 30 < 15) ? "#9BE7FF" : "#BDEEFF");
-      this.px(74, 50, 12, 4, "#3B3547");
+      this.px(70, 22, 60, 34, "#4A2B22");
+      this.px(73, 25, 54, 28, (t % 30 < 15) ? "#9BE7FF" : "#C5F1FF");
+      this.px(92, 56, 16, 4, "#4A2B22");
     } else if (prop === "desk") {
-      this.px(32, 66, 96, 6, "#B68055");
-      this.px(36, 72, 4, 16, "#96653E");
-      this.px(120, 72, 4, 16, "#96653E");
+      this.px(36, 86, 128, 7, "#B68055");
+      this.px(36, 85, 128, 1, "#4A2B22");
+      this.px(42, 93, 5, 20, "#96653E");
+      this.px(153, 93, 5, 20, "#96653E");
     } else if (prop === "sink") {
-      this.px(108, 60, 36, 18, "#D9E4EC");
-      this.px(112, 56, 28, 5, "#9FD8FF");
-      const b = (t >> 3) % 6;
-      this.px(118, 50 - b, 4, 4, "#FFFFFF");
-      this.px(128, 46 - b, 3, 3, "#FFFFFF");
+      this.px(138, 76, 44, 22, "#D9E4EC");
+      this.px(142, 72, 36, 6, "#9FD8FF");
+      const b = (t >> 3) % 8;
+      this.outlinedEllipse(152, 64 - b, 3, 3, "#FFFFFF", "#9FD8FF");
+      this.outlinedEllipse(166, 58 - b, 2, 2, "#FFFFFF", "#9FD8FF");
     } else if (prop === "stove") {
-      this.px(16, 60, 36, 18, "#E8D7C8");
-      this.px(22, 54, 24, 6, "#5C4742");
-      const s = (t >> 3) % 8;
-      this.px(28, 46 - s, 2, 5, "#FFFFFF");
-      this.px(36, 44 - s, 2, 5, "#FFFFFF");
+      this.px(18, 76, 44, 22, "#E8D7C8");
+      this.px(24, 68, 32, 8, "#5C4742");
+      const s = (t >> 3) % 10;
+      this.px(32, 58 - s, 2, 6, "#FFFFFF");
+      this.px(44, 54 - s, 2, 6, "#FFFFFF");
     } else if (prop === "ramen" || prop === "chicken") {
-      this.px(66, 74, 28, 10, "#FF6B6B");
-      this.px(66, 72, 28, 4, "#FFE082");
-      const s = (t >> 3) % 6;
-      this.px(74, 64 - s, 2, 5, "#FFFFFF");
-      this.px(84, 62 - s, 2, 5, "#FFFFFF");
+      this.outlinedEllipse(100, 96, 16, 8, "#FF6B6B", "#4A2B22");
+      this.fillEllipse(100, 93, 14, 4, "#FFE082");
+      const s = (t >> 3) % 8;
+      this.px(94, 82 - s, 2, 6, "#FFFFFF");
+      this.px(106, 80 - s, 2, 6, "#FFFFFF");
     } else if (prop === "rain") {
       // Shared blue umbrella above both bears
-      this.px(52, 24, 56, 4, "#4EA8DE");
-      this.px(56, 20, 48, 4, "#64B5F6");
-      this.px(64, 16, 32, 4, "#90CAF9");
-      this.px(79, 28, 2, 34, "#5C3D2E");
+      this.outlinedEllipse(100, 28, 38, 10, "#64B5F6", "#4A2B22");
+      this.px(60, 29, 80, 12, "#9EB4CC");
+      this.px(99, 28, 2, 46, "#4A2B22");
     } else if (prop === "fireworks") {
-      const r = (t >> 2) % 10;
+      const r = (t >> 2) % 14;
       const col = (t % 40 < 20) ? "#FFD166" : "#FF7597";
-      this.px(80 + r, 22, 2, 2, col);
-      this.px(80 - r, 22, 2, 2, col);
-      this.px(80, 22 + r, 2, 2, col);
-      this.px(80, 22 - r, 2, 2, col);
+      this.px(100 + r, 24, 3, 3, col);
+      this.px(100 - r, 24, 3, 3, col);
+      this.px(100, 24 + r, 3, 3, col);
+      this.px(100, 24 - r, 3, 3, col);
     }
   }
 
-  drawBear(x, y, isBubu, action) {
+  // High-detail pixel-art bear matching the user's reference image!
+  drawBear(cx, baseY, isBubu, action) {
     const t = this.frame;
-    const fur = isBubu ? "#C6926F" : "#FFFFFF";
-    const outline = "#4A2E24";
-    const earInner = isBubu ? "#7A4B3A" : "#4A2E24";
-    const blush = isBubu ? "#FFBE88" : "#FFA8B8";
+    const fur = isBubu ? "#D4A184" : "#FFFFFF";
+    const outline = "#4A2B22";
+    const earInner = isBubu ? "#593226" : "#4A2B22";
+    const blush = isBubu ? "#FFC685" : "#FFB3C1";
 
     let bob = 0;
+    let step = 0;
     if (action === "walk" || action === "dance" || action === "swing") {
-      bob = Math.round(Math.sin(t * 0.22) * 3);
+      bob = Math.round(Math.sin(t * 0.2) * 3);
+      step = Math.round(Math.sin(t * 0.2) * 2);
     } else if (action === "eat" || action === "happy") {
-      bob = Math.round(Math.abs(Math.sin(t * 0.25)) * -2);
+      bob = Math.round(Math.abs(Math.sin(t * 0.24)) * -2);
     } else if (action === "sleep") {
       bob = Math.round(Math.sin(t * 0.08));
     }
 
-    const bx = Math.round(x);
-    const by = Math.round(y + bob);
+    const x = Math.round(cx);
+    const y = Math.round(baseY + bob);
 
-    // Shadow
-    this.px(bx + 4, y + 32, 22, 3, "rgba(74,46,36,0.18)");
+    // Soft oval ground shadow (matching reference)
+    this.fillEllipse(x, baseY + 26, 14, 3, "rgba(110, 82, 74, 0.35)");
 
-    // Ears
-    this.px(bx + 2, by, 7, 7, outline);
-    this.px(bx + 3, by + 1, 5, 5, isBubu ? fur : outline);
-    if (isBubu) this.px(bx + 4, by + 2, 3, 3, earInner);
+    // Cute chubby feet
+    const footCol = isBubu ? fur : outline;
+    this.outlinedEllipse(x - 7, y + 21 - Math.max(0, step), 5, 4, footCol, outline);
+    this.outlinedEllipse(x + 7, y + 21 + Math.min(0, step), 5, 4, footCol, outline);
 
-    this.px(bx + 21, by, 7, 7, outline);
-    this.px(bx + 22, by + 1, 5, 5, isBubu ? fur : outline);
-    if (isBubu) this.px(bx + 23, by + 2, 3, 3, earInner);
+    // Chubby body
+    this.outlinedEllipse(x, y + 11, 13, 12, fur, outline);
 
-    // Head (chubby rounded pixel box)
-    this.px(bx + 3, by + 3, 24, 20, outline);
-    this.px(bx + 2, by + 6, 26, 14, outline);
-    this.px(bx + 4, by + 4, 22, 18, fur);
-    this.px(bx + 3, by + 7, 24, 12, fur);
+    // Little raised paws
+    this.outlinedEllipse(x - 14, y + 8, 5, 4, fur, outline);
+    this.outlinedEllipse(x + 14, y + 8, 5, 4, fur, outline);
 
-    // Body
-    this.px(bx + 6, by + 22, 18, 11, outline);
-    this.px(bx + 7, by + 23, 16, 9, fur);
+    // Round ears (drawn before head so head overlaps cleanly)
+    this.outlinedEllipse(x - 14, y - 20, 6, 6, isBubu ? fur : outline, outline);
+    if (isBubu) this.fillEllipse(x - 14, y - 20, 3, 3, earInner);
+    this.outlinedEllipse(x + 14, y - 20, 6, 6, isBubu ? fur : outline, outline);
+    if (isBubu) this.fillEllipse(x + 14, y - 20, 3, 3, earInner);
+
+    // Big chubby round head (exact proportions of reference image!)
+    this.outlinedEllipse(x, y - 9, 19, 16, fur, outline);
+
+    // Smoothly blend neck into body (erase inner outline between head & body)
+    this.px(x - 10, y + 5, 20, 4, fur);
 
     // Yier's signature dark brown neck bow
     if (!isBubu) {
-      this.px(bx + 10, by + 22, 10, 2, outline);
-      this.px(bx + 12, by + 24, 2, 2, outline);
-      this.px(bx + 16, by + 24, 2, 2, outline);
+      this.px(x - 8, y + 6, 16, 2, outline);
+      this.fillEllipse(x - 2, y + 9, 2, 2, outline);
+      this.fillEllipse(x + 2, y + 9, 2, 2, outline);
     }
 
-    // Cheeks
-    this.px(bx + 5, by + 14, 4, 3, blush);
-    this.px(bx + 21, by + 14, 4, 3, blush);
+    // Big round pastel cheeks (matching reference!)
+    this.fillEllipse(x - 12, y - 3, 4, 4, blush);
+    this.fillEllipse(x + 12, y - 3, 4, 4, blush);
 
-    // Eyes (blinking or sleeping)
-    const blink = (t % 110) > 104;
+    // Eyes (rounded '+' pixel dots like reference!)
+    const blink = (t % 115) > 109;
     if (action === "sleep") {
-      this.px(bx + 8, by + 12, 4, 1, outline);
-      this.px(bx + 18, by + 12, 4, 1, outline);
-      // Sleep bubble
+      this.px(x - 9, y - 7, 5, 1, outline);
+      this.px(x + 5, y - 7, 5, 1, outline);
       const bSize = (t % 30 < 15) ? 3 : 4;
-      this.px(bx + 16, by + 15, bSize, bSize, "#B8E7FF");
+      this.outlinedEllipse(x + 5, y - 3, bSize, bSize, "#C8EEFF", "#7BB8E0");
     } else if (blink) {
-      this.px(bx + 9, by + 12, 3, 1, outline);
-      this.px(bx + 18, by + 12, 3, 1, outline);
+      this.px(x - 9, y - 7, 4, 1, outline);
+      this.px(x + 6, y - 7, 4, 1, outline);
     } else {
-      this.px(bx + 9, by + 11, 3, 3, outline);
-      this.px(bx + 18, by + 11, 3, 3, outline);
+      // Plus-shaped rounded 3x3 pixel eyes
+      this.px(x - 8, y - 9, 2, 4, outline);
+      this.px(x - 9, y - 8, 4, 2, outline);
+      this.px(x + 7, y - 9, 2, 4, outline);
+      this.px(x + 6, y - 8, 4, 2, outline);
       if (action === "happy" || action === "eat" || action === "star") {
-        this.px(bx + 9, by + 11, 1, 1, "#FFFFFF");
-        this.px(bx + 18, by + 11, 1, 1, "#FFFFFF");
+        this.px(x - 8, y - 9, 1, 1, "#FFFFFF");
+        this.px(x + 7, y - 9, 1, 1, "#FFFFFF");
       }
     }
 
-    // Mouth
+    // Crisp 'w' mouth (matching reference!)
     if (action === "eat" && t % 16 < 8) {
-      this.px(bx + 13, by + 14, 4, 4, "#FF758F");
+      this.outlinedEllipse(x, y - 5, 3, 3, "#FF758F", outline);
     } else {
-      this.px(bx + 13, by + 14, 4, 1, outline);
-      this.px(bx + 14, by + 15, 2, 1, outline);
+      this.px(x - 3, y - 6, 1, 2, outline);
+      this.px(x - 2, y - 5, 2, 1, outline);
+      this.px(x, y - 6, 1, 1, outline);
+      this.px(x + 1, y - 5, 2, 1, outline);
+      this.px(x + 3, y - 6, 1, 2, outline);
     }
 
-    // Action props held by bear
+    // Action props
     if (action === "study") {
-      // Round glasses + book
-      this.px(bx + 7, by + 10, 6, 5, "rgba(74,46,36,0.22)");
-      this.px(bx + 17, by + 10, 6, 5, "rgba(74,46,36,0.22)");
-      this.px(bx + 9, by + 24, 12, 7, isBubu ? "#E05A5A" : "#4A8FE7");
-      this.px(bx + 14, by + 24, 2, 7, "#FFF8E7");
+      // Round glasses + law book
+      this.outlinedEllipse(x - 7, y - 7, 4, 4, "rgba(255,255,255,0.25)", outline);
+      this.outlinedEllipse(x + 8, y - 7, 4, 4, "rgba(255,255,255,0.25)", outline);
+      this.px(x - 3, y - 7, 7, 1, outline);
+      this.px(x - 8, y + 10, 16, 9, isBubu ? "#E05A5A" : "#4A8FE7");
+      this.px(x - 8, y + 10, 16, 1, outline);
+      this.px(x - 1, y + 10, 2, 9, "#FFF8E7");
     } else if (action === "phone") {
-      this.px(bx + 11, by + 24, 7, 9, "#FF9EBB");
-      this.px(bx + 12, by + 25, 5, 6, "#D7F3FF");
+      this.px(x - 4, y + 9, 9, 12, outline);
+      this.px(x - 3, y + 10, 7, 10, "#FF9EBB");
+      this.px(x - 2, y + 11, 5, 7, "#D7F3FF");
     } else if (action === "drink") {
-      this.px(bx + 22, by + 20, 6, 9, isBubu ? "#5AA9E6" : "#FF6B6B");
-      this.px(bx + 24, by + 16, 1, 4, "#FFFFFF");
+      this.px(x + 12, y + 2, 8, 12, outline);
+      this.px(x + 13, y + 3, 6, 10, isBubu ? "#5AA9E6" : "#FF6B6B");
+      this.px(x + 15, y - 3, 2, 5, "#FFFFFF");
     } else if (action === "cook") {
-      // Chef hat!
-      this.px(bx + 9, by - 5, 12, 6, "#FFFFFF");
-      this.px(bx + 11, by - 7, 8, 3, "#FFFFFF");
+      this.outlinedEllipse(x, y - 28, 8, 5, "#FFFFFF", outline);
+      this.px(x - 6, y - 25, 12, 4, "#FFFFFF");
     } else if (action === "mask") {
-      this.px(bx + 6, by + 7, 18, 12, "rgba(255,255,255,0.75)");
+      this.fillEllipse(x, y - 7, 13, 10, "rgba(255,255,255,0.72)");
     } else if (action === "game") {
-      this.px(bx + 9, by + 25, 12, 5, "#4A4E69");
-      this.px(bx + 11, by + 27, 2, 2, "#FF6B6B");
-      this.px(bx + 17, by + 27, 2, 2, "#6BCB77");
+      this.px(x - 7, y + 12, 14, 6, "#4A4E69");
+      this.px(x - 5, y + 14, 2, 2, "#FF6B6B");
+      this.px(x + 3, y + 14, 2, 2, "#6BCB77");
     } else if (action === "music") {
-      this.px(bx + 21, by + 19, 8, 6, "#D48C46");
-      this.px(bx + 24, by + 14, 2, 6, "#7A4B2A");
+      this.outlinedEllipse(x + 13, y + 8, 5, 4, "#D48C46", outline);
+      this.px(x + 15, y - 2, 2, 9, "#7A4B2A");
     }
   }
 
@@ -388,25 +439,23 @@ export class PixelTheater {
     this.drawBackground(sc.bg);
     if (sc.prop) this.drawProp(sc.prop);
 
-    const bubuX = sc.together ? 46 : 30;
-    const yierX = sc.together ? 84 : 100;
-    const baseY = sc.bg === "bedroom" ? 42 : 48;
+    const bubuX = sc.together ? 76 : 56;
+    const yierX = sc.together ? 124 : 144;
+    const baseY = sc.bg === "bedroom" ? 78 : 84;
 
     this.drawBear(bubuX, baseY, true, sc.bubu);
     this.drawBear(yierX, baseY, false, sc.yier);
 
-    // Floating hearts between them when together
     if (sc.together) {
-      const hy = 30 + Math.round(Math.sin(this.frame * 0.12) * 3);
-      this.drawHeart(76, hy);
+      const hy = 40 + Math.round(Math.sin(this.frame * 0.12) * 3);
+      this.drawHeart(96, hy);
     }
 
-    // Floating ambient sparkles/hearts
     for (const p of this.particles) {
       p.y -= p.vy;
-      if (p.y < 6) {
-        p.y = 58;
-        p.x = 24 + Math.random() * 112;
+      if (p.y < 8) {
+        p.y = 70;
+        p.x = 24 + Math.random() * 152;
       }
       const px = p.x + Math.sin(this.frame * 0.08 + p.phase) * 3;
       this.px(px, p.y, 2, 2, sc.mode === "date" ? "#FF85A1" : "#FFD166");
