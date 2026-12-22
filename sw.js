@@ -1,25 +1,6 @@
-const CACHE_NAME = "bubu-yier-law-v3";
-const PRECACHE_ASSETS = [
-  "./",
-  "./index.html",
-  "./style.css",
-  "./app.js",
-  "./manifest.webmanifest",
-  "./data/questions.json",
-  "./assets/bubu-idle.png",
-  "./assets/bubu-eat.png",
-  "./assets/bubu-play.png",
-  "./assets/bubu-gift.png",
-  "./assets/yier-idle.png",
-  "./assets/yier-eat.png",
-  "./assets/yier-play.png",
-  "./assets/yier-gift.png"
-];
+const CACHE_NAME = "bubu-yier-law-v4";
 
-self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE_ASSETS))
-  );
+self.addEventListener("install", () => {
   self.skipWaiting();
 });
 
@@ -35,23 +16,18 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin) return;
 
-  // Network-first for questions.json so newly pushed question banks update immediately
-  if (url.pathname.endsWith("/data/questions.json")) {
-    event.respondWith(
-      fetch(event.request)
-        .then((res) => {
+  // Network-first for everything so updates always apply immediately, with offline cache fallback
+  event.respondWith(
+    fetch(event.request)
+      .then((res) => {
+        if (res && res.ok) {
           const copy = res.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-          return res;
-        })
-        .catch(() => caches.match(event.request))
-    );
-    return;
-  }
-
-  // Cache-first for static assets
-  event.respondWith(
-    caches.match(event.request).then((cached) => cached || fetch(event.request))
+        }
+        return res;
+      })
+      .catch(() => caches.match(event.request))
   );
 });
