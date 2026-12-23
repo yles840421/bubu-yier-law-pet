@@ -9,7 +9,7 @@ import {
   READY_GACHA_ART,
   GACHA_CARDS,
   GACHA_SET_MILESTONES,
-} from "./gacha_data.js?v=17";
+} from "./gacha_data.js?v=18";
 
 const SAVE_KEY = "bubu_yier_law_pet_v1";
 

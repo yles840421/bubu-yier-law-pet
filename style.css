@@ -2328,7 +2328,12 @@ button,
 
 .detail-showcase {
   width: 100%;
-  max-width: 220px;
+  max-width: 264px;
+}
+
+.detail-showcase .gc-art-box:has(img) {
+  border: none;
+  background: transparent;
 }
 
 .detail-showcase .gc-art-emoji {
