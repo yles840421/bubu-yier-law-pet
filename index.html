@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon" href="assets/bubu-idle.png" />
   <link rel="manifest" href="manifest.webmanifest" />
 
-  <link rel="stylesheet" href="style.css?v=22" />
+  <link rel="stylesheet" href="style.css?v=23" />
 </head>
 <body ontouchstart="">
   <div class="app-shell">
@@ -35,6 +35,7 @@
           <span class="coin-icon">🪙</span>
           <span id="coin-count">0</span>
         </div>
+        <button type="button" id="open-friends" class="icon-btn icon-btn-rel" aria-label="好友與競賽">🤝<span id="friends-badge-dot" class="care-dot" hidden></span></button>
         <button type="button" id="open-settings" class="icon-btn" aria-label="設定與考科篩選">⚙️</button>
       </div>
     </header>
@@ -528,8 +529,126 @@
     </div>
   </div>
 
+  <!-- Friends, Chat, PK & Leaderboard Modal -->
+  <div id="friends-modal" class="modal-backdrop" hidden>
+    <div class="modal-card friends-card" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3>🤝 司律好友小窩</h3>
+        <button type="button" id="close-friends" class="close-btn" aria-label="關閉">✕</button>
+      </div>
+
+      <div id="friends-login-gate" class="friend-login-prompt">
+        <p class="cloud-auth-hint">登入 Google 帳號後，即可加好友、互傳小紙條、挑戰 10 題司律 PK 賽、看好友排行榜與每日打氣！</p>
+        <button type="button" id="friends-google-signin" class="google-signin-btn">
+          <span>🔑</span>
+          <span>使用 Google 帳號登入</span>
+        </button>
+      </div>
+
+      <div id="friends-main-area" hidden>
+        <div class="friends-tabs" role="tablist">
+          <button type="button" class="friends-tab-btn active" data-ftab="list">👥 好友</button>
+          <button type="button" class="friends-tab-btn" data-ftab="pk">⚔️ PK 賽</button>
+          <button type="button" class="friends-tab-btn" data-ftab="rank">🏆 排行</button>
+        </div>
+
+        <!-- Sub-tab 1: Friends & Daily Cheers -->
+        <div id="ftab-list">
+          <div class="my-code-card">
+            <div class="my-code-row">
+              <div>
+                <div style="font-size:0.75rem;color:#7c6252;">我的專屬好友碼</div>
+                <div id="my-friend-code" class="my-code-value">------</div>
+              </div>
+              <button type="button" id="copy-friend-code" class="friend-mini-btn">複製代碼</button>
+            </div>
+            <div class="friend-inline-form">
+              <input type="text" id="my-nickname-input" class="friend-input" maxlength="16" placeholder="自訂顯示暱稱" />
+              <button type="button" id="save-nickname-btn" class="friend-mini-btn ghost">改暱稱</button>
+            </div>
+            <div class="friend-inline-form">
+              <input type="text" id="add-friend-code-input" class="friend-input" maxlength="12" placeholder="輸入好友 6 碼代碼（如 A7K9M2）" />
+              <button type="button" id="send-friend-req-btn" class="friend-mini-btn">加好友</button>
+            </div>
+          </div>
+
+          <div id="cheers-inbox-area"></div>
+          <div id="friend-requests-area"></div>
+          <div id="friends-list-area" class="friend-list-stack"></div>
+        </div>
+
+        <!-- Sub-tab 2: 10Q Async Law PK -->
+        <div id="ftab-pk" hidden>
+          <div class="pk-setup-box">
+            <div style="font-weight:700;font-size:0.88rem;color:#3a271c;">⚔️ 發起 10 題司律同題 PK</div>
+            <select id="pk-opponent-select" class="pk-select">
+              <option value="">選擇挑戰好友…</option>
+            </select>
+            <select id="pk-subject-select" class="pk-select">
+              <option value="ALL">全部司律考科（隨機 10 題）</option>
+              <option value="民法">民法</option>
+              <option value="刑法">刑法</option>
+              <option value="憲法">憲法</option>
+              <option value="行政法">行政法</option>
+              <option value="商法">商法</option>
+              <option value="刑事訴訟法">刑事訴訟法</option>
+              <option value="民事訴訟法">民事訴訟法</option>
+            </select>
+            <button type="button" id="start-pk-btn" class="primary-btn">開始 10 題挑戰並下戰書！</button>
+          </div>
+          <div id="pk-challenges-area" class="friend-list-stack"></div>
+        </div>
+
+        <!-- Sub-tab 3: Friends Leaderboard -->
+        <div id="ftab-rank" hidden>
+          <div class="chip-group" id="lb-metric-chips" style="margin-bottom:10px;">
+            <button type="button" class="chip active" data-metric="totalCorrect">累計答對</button>
+            <button type="button" class="chip" data-metric="bestStreak">最高連勝</button>
+            <button type="button" class="chip" data-metric="gachaCount">圖鑑張數</button>
+            <button type="button" class="chip" data-metric="pkWins">PK 勝場</button>
+          </div>
+          <div id="leaderboard-area" class="friend-list-stack"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Friend Realtime Chat Modal -->
+  <div id="friend-chat-modal" class="modal-backdrop" hidden>
+    <div class="modal-card chat-card" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3 id="chat-peer-title">💬 好友小紙條</h3>
+        <button type="button" id="close-friend-chat" class="close-btn" aria-label="關閉">✕</button>
+      </div>
+      <div id="chat-messages-box" class="chat-messages"></div>
+      <div id="chat-stickers-row" class="chat-stickers"></div>
+      <div class="friend-inline-form">
+        <input type="text" id="chat-text-input" class="friend-input" maxlength="160" placeholder="寫張小紙條幫好友加油…" />
+        <button type="button" id="chat-send-btn" class="friend-mini-btn">送出</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 10-Question PK Quiz Modal -->
+  <div id="pk-quiz-modal" class="modal-backdrop" hidden>
+    <div class="modal-card pk-card" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3 id="pk-quiz-title">⚔️ 司律 10 題 PK 賽</h3>
+        <button type="button" id="close-pk-quiz" class="close-btn" aria-label="放棄">✕</button>
+      </div>
+      <div class="pk-header-meta">
+        <span id="pk-progress-text">第 1 / 10 題</span>
+        <span id="pk-score-text">答對 0 題</span>
+        <span id="pk-timer-text">⏱️ 0.0 秒</span>
+      </div>
+      <div id="pk-question-subject" class="quiz-subject-pill">民法</div>
+      <p id="pk-question-text" class="quiz-question"></p>
+      <div id="pk-options-box" class="quiz-options"></div>
+    </div>
+  </div>
+
   <div id="app-toast" class="app-toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="app.js?v=22"></script>
+  <script type="module" src="app.js?v=23"></script>
 </body>
 </html>

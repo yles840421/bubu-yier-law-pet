@@ -2667,3 +2667,277 @@ button,
   padding: 8px 10px;
   font-size: 0.82rem;
 }
+
+/* ===== Friends, Chat, PK & Leaderboard ===== */
+.icon-btn-rel {
+  position: relative;
+}
+
+.friends-card,
+.chat-card,
+.pk-card {
+  max-height: 86vh;
+  overflow-y: auto;
+}
+
+.friends-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.friends-tab-btn {
+  padding: 8px 6px;
+  border-radius: 12px;
+  border: 1.5px solid #e6d5c5;
+  background: var(--cream);
+  color: #6b5344;
+  font-weight: 700;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.friends-tab-btn.active {
+  background: #ff8c61;
+  border-color: #ff8c61;
+  color: #fff;
+}
+
+.friend-login-prompt {
+  text-align: center;
+  padding: 18px 12px;
+  background: var(--cream);
+  border-radius: 14px;
+}
+
+.my-code-card {
+  background: linear-gradient(135deg, #fff5eb, #ffebd6);
+  border: 1.5px solid #f0cfa8;
+  border-radius: 14px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+}
+
+.my-code-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.my-code-value {
+  font-size: 1.15rem;
+  font-weight: 900;
+  letter-spacing: 2px;
+  color: #b84a20;
+}
+
+.friend-inline-form {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.friend-input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1.5px solid #dfd0c0;
+  background: #fff;
+  font-size: 0.86rem;
+  color: #3a271c;
+}
+
+.friend-mini-btn {
+  padding: 7px 11px;
+  border-radius: 10px;
+  border: none;
+  background: #ff8c61;
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.8rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.friend-mini-btn.ghost {
+  background: #f2e5d7;
+  color: #5a4032;
+}
+
+.friend-mini-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.friend-list-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.friend-item-card {
+  background: var(--cream);
+  border: 1.5px solid #ead8c7;
+  border-radius: 14px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.friend-item-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.friend-item-stats {
+  font-size: 0.76rem;
+  color: #7c6252;
+  margin-top: 2px;
+}
+
+.friend-item-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.friend-item-actions .friend-mini-btn {
+  flex: 1;
+  text-align: center;
+}
+
+.cheer-banner {
+  background: #fff3d6;
+  border: 1.5px solid #f2cf7e;
+  border-radius: 12px;
+  padding: 8px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.82rem;
+  margin-bottom: 8px;
+}
+
+/* Chat modal */
+.chat-messages {
+  height: 260px;
+  overflow-y: auto;
+  background: #fdf8f2;
+  border: 1.5px solid #ead8c7;
+  border-radius: 14px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.chat-bubble {
+  max-width: 82%;
+  padding: 8px 11px;
+  border-radius: 14px;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+.chat-bubble.mine {
+  align-self: flex-end;
+  background: #ff8c61;
+  color: #fff;
+  border-bottom-right-radius: 4px;
+}
+
+.chat-bubble.theirs {
+  align-self: flex-start;
+  background: #fff;
+  color: #3a271c;
+  border: 1px solid #e6d5c5;
+  border-bottom-left-radius: 4px;
+}
+
+.chat-stickers {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  margin-bottom: 6px;
+}
+
+.sticker-chip {
+  flex-shrink: 0;
+  padding: 5px 9px;
+  border-radius: 999px;
+  border: 1px solid #e6d5c5;
+  background: #fff8f0;
+  font-size: 0.76rem;
+  color: #5a4032;
+  cursor: pointer;
+}
+
+/* PK & Leaderboard */
+.pk-setup-box {
+  background: var(--cream);
+  border: 1.5px solid #ead8c7;
+  border-radius: 14px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.pk-select {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1.5px solid #dfd0c0;
+  background: #fff;
+  font-size: 0.86rem;
+  color: #3a271c;
+}
+
+.pk-header-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #8c4a27;
+  margin-bottom: 8px;
+}
+
+.lb-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--cream);
+  border: 1.5px solid #ead8c7;
+  border-radius: 12px;
+  padding: 8px 12px;
+}
+
+.lb-row.is-me {
+  background: #fff1e3;
+  border-color: #ff8c61;
+}
+
+.lb-rank {
+  width: 26px;
+  text-align: center;
+  font-weight: 900;
+  font-size: 0.95rem;
+  color: #b84a20;
+}
+
+.lb-score {
+  margin-left: auto;
+  font-weight: 800;
+  color: #3a271c;
+  font-size: 0.9rem;
+}
