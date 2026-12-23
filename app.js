@@ -4,12 +4,15 @@ import {
   GACHA_COST,
   GACHA_TEN_COST,
   GACHA_PITY_LIMIT,
+  MAX_CARD_RANK,
+  getCardRank,
+  getRankInfo,
   RARITY_META,
   QUIZ_PROPS,
   READY_GACHA_ART,
   GACHA_CARDS,
   GACHA_SET_MILESTONES,
-} from "./gacha_data.js?v=18";
+} from "./gacha_data.js?v=19";
 
 const SAVE_KEY = "bubu_yier_law_pet_v1";
 
@@ -483,6 +486,7 @@ let activeTogetherId = TOGETHER_SCENES[0].id;
 let togetherLineIdx = 0;
 let hasNewTogetherUnlock = false;
 let activeAchCat = "all";
+let gachaCardDialogues = {};
 let activeGachaFilter = "all";
 let lastGachaPullCount = 1;
 let gachaSpinTimer = null;
@@ -618,6 +622,7 @@ const el = {
   gachaCapsuleStage: document.getElementById("gacha-capsule-stage"),
   gachaRevealBody: document.getElementById("gacha-reveal-body"),
   gachaRevealGrid: document.getElementById("gacha-reveal-grid"),
+  gachaRankupPreview: document.getElementById("gacha-rankup-preview"),
   gachaRevealSummary: document.getElementById("gacha-reveal-summary"),
   gachaAgainBtn: document.getElementById("gacha-again-btn"),
   gachaGotoAlbumBtn: document.getElementById("gacha-goto-album-btn"),
@@ -2106,12 +2111,51 @@ function rollSingleGachaRarity(pityCount) {
   return "N";
 }
 
+async function loadGachaCardDialogues() {
+  try {
+    const res = await fetch("data/gacha_dialogues.json?v=19");
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data && typeof data === "object") {
+      gachaCardDialogues = data;
+    }
+  } catch (err) {
+    console.warn("Failed to load gacha_dialogues.json:", err);
+  }
+}
+
+function getCardRankDialogue(card, rankTier) {
+  const list = gachaCardDialogues?.[card.id];
+  if (Array.isArray(list) && list[rankTier - 1]) {
+    return list[rankTier - 1];
+  }
+  const info = getRankInfo(rankTier);
+  return `${card.who}（${info.label}）：「和你在『${card.name}』的羈絆升階了，司律之路一起加油！✨」`;
+}
+
+function renderRankBarHtml(rank) {
+  const info = getRankInfo(rank);
+  if (info.stage === "base") {
+    return `<div class="gc-rank-bar stage-base">☆ 待升星</div>`;
+  }
+  return `<div class="gc-rank-bar stage-${info.stage} ${info.isMax ? "is-max" : ""}" title="${info.label}">${info.icons}</div>`;
+}
+
 function buildGachaCardElement(card, opts = {}) {
-  const { owned = true, statusBadge = "", showExchangeHint = false } = opts;
+  const {
+    owned = true,
+    rank = 0,
+    showRank = false,
+    statusBadge = "",
+    showExchangeHint = false,
+    interactive = true,
+  } = opts;
   const div = document.createElement("div");
   div.className = `gc-card rarity-${card.rarity} ${owned ? "" : "locked"}`;
-  div.setAttribute("role", "button");
-  div.setAttribute("tabindex", "0");
+  if (interactive) {
+    div.setAttribute("role", "button");
+    div.setAttribute("tabindex", "0");
+  }
 
   const hasArt = READY_GACHA_ART.has(card.id);
   const artHtml = owned && hasArt
@@ -2123,7 +2167,9 @@ function buildGachaCardElement(card, opts = {}) {
     : `<span class="gc-num">#${String(card.num).padStart(2, "0")}</span>`;
 
   const exCost = RARITY_META[card.rarity].exchangeCost;
-  const exHtml = !owned && showExchangeHint
+  const bottomHtml = owned && showRank
+    ? renderRankBarHtml(rank)
+    : !owned && showExchangeHint
     ? `<span class="gc-ex-hint">✨ ${exCost} 點可換</span>`
     : "";
 
@@ -2134,9 +2180,11 @@ function buildGachaCardElement(card, opts = {}) {
     </div>
     <div class="gc-art-box">${artHtml}</div>
     <div class="gc-name">${owned ? card.name : `未解鎖 #${String(card.num).padStart(2, "0")}`}</div>
-    ${exHtml}
+    ${bottomHtml}
   `;
-  onActivate(div, () => openGachaDetailModal(card.id));
+  if (interactive) {
+    onActivate(div, () => openGachaDetailModal(card.id));
+  }
   return div;
 }
 
@@ -2152,6 +2200,7 @@ function pullGacha(count = 1) {
 
   const results = [];
   let newCount = 0;
+  let rankUpCount = 0;
   let totalDupPts = 0;
   let hasHighRarity = false;
 
@@ -2168,11 +2217,16 @@ function pullGacha(count = 1) {
       state.gacha.pity = 0;
     }
 
+    // Uniform independent probability across all cards in the tier (owned status NEVER alters draw odds)
     const pool = GACHA_CARDS.filter((c) => c.rarity === rarity);
     const card = pool[Math.floor(Math.random() * pool.length)];
     const prevOwned = Number(state.gacha.owned[card.id] || 0);
     const isNew = prevOwned === 0;
-    state.gacha.owned[card.id] = prevOwned + 1;
+    const oldRank = getCardRank(prevOwned);
+    const newOwned = prevOwned + 1;
+    const newRank = getCardRank(newOwned);
+    const rankedUp = !isNew && newRank > oldRank;
+    state.gacha.owned[card.id] = newOwned;
 
     let gainedPts = 0;
     if (isNew) {
@@ -2181,8 +2235,9 @@ function pullGacha(count = 1) {
       gainedPts = RARITY_META[card.rarity].dupPoints;
       state.gacha.points += gainedPts;
       totalDupPts += gainedPts;
+      if (rankedUp) rankUpCount += 1;
     }
-    results.push({ card, isNew, gainedPts });
+    results.push({ card, isNew, oldRank, newRank, rankedUp, gainedPts });
   }
 
   saveState();
@@ -2200,10 +2255,15 @@ function pullGacha(count = 1) {
     el.gachaRevealBody.hidden = false;
     const hitSSR = results.some((r) => r.card.rarity === "SSR");
     const hitSR = results.some((r) => r.card.rarity === "SR");
+    const hitStageEvolve = results.some((r) => r.rankedUp && (r.newRank === 6 || r.newRank === 11 || r.newRank === 15));
     el.gachaResultTitle.textContent = hitSSR
       ? "👑 金光爆發！抽到 SSR 傳說紀念卡！！"
+      : hitStageEvolve
+      ? "🌟 華麗進階！卡牌星級突破並解鎖新對話！"
       : hitSR
       ? "💜 紫光閃耀！抽到 SR 超稀有紀念卡！"
+      : rankUpCount > 0 && count === 1
+      ? `⭐ 卡牌升星至 ${getRankInfo(results[0].newRank).label}！`
       : count === 10
       ? "🎉 十連扭蛋結果出爐！"
       : "🎉 恭喜獲得布布與一二紀念卡！";
@@ -2212,16 +2272,48 @@ function pullGacha(count = 1) {
     el.gachaRevealGrid.innerHTML = "";
 
     for (const res of results) {
-      const badgeHtml = res.isNew
-        ? `<span class="gc-status-tag new">NEW!</span>`
-        : `<span class="gc-status-tag dup">+${res.gainedPts}✨</span>`;
-      const cardEl = buildGachaCardElement(res.card, { owned: true, statusBadge: badgeHtml });
+      let badgeHtml = `<span class="gc-status-tag new">NEW!</span>`;
+      if (!res.isNew) {
+        if (res.rankedUp) {
+          const rInfo = getRankInfo(res.newRank);
+          const tagTxt = res.newRank === 6 || res.newRank === 11 ? `${rInfo.shortLabel}進階!` : `${rInfo.shortLabel} UP!`;
+          badgeHtml = `<span class="gc-status-tag rankup">${tagTxt}</span>`;
+        } else {
+          badgeHtml = `<span class="gc-status-tag dup">MAX +${res.gainedPts}✨</span>`;
+        }
+      }
+      const cardEl = buildGachaCardElement(res.card, {
+        owned: true,
+        rank: res.newRank,
+        showRank: true,
+        statusBadge: badgeHtml,
+      });
       el.gachaRevealGrid.appendChild(cardEl);
     }
 
-    const parts = [`新卡 ${newCount} 張`];
-    if (totalDupPts > 0) parts.push(`重複轉化 +${totalDupPts} ✨扭蛋點數`);
-    parts.push(`累計收集 ${getOwnedGachaIds().length}/${GACHA_CARDS.length}`);
+    // Highlight newly unlocked rank dialogue right in the reveal modal
+    if (el.gachaRankupPreview) {
+      const rankUps = results.filter((r) => r.rankedUp);
+      if (rankUps.length > 0) {
+        // Show the highest-rank / latest rank-up unlocked dialogue
+        const featured = rankUps.sort((a, b) => b.newRank - a.newRank)[0];
+        const rInfo = getRankInfo(featured.newRank);
+        const unlockedLine = getCardRankDialogue(featured.card, featured.newRank);
+        el.gachaRankupPreview.innerHTML = `
+          <div class="gacha-rankup-preview-head">💬 解鎖「${featured.card.name}」${rInfo.label} 專屬對話${rankUps.length > 1 ? `（共解鎖 ${rankUps.length} 則，點卡片看全部）` : ""}：</div>
+          <div>${unlockedLine}</div>
+        `;
+        el.gachaRankupPreview.hidden = false;
+      } else {
+        el.gachaRankupPreview.hidden = true;
+      }
+    }
+
+    const parts = [];
+    if (newCount > 0) parts.push(`新卡 ${newCount} 張`);
+    if (rankUpCount > 0) parts.push(`升星 ${rankUpCount} 次（解鎖新對話！）`);
+    if (totalDupPts > 0) parts.push(`重複 +${totalDupPts} ✨點數`);
+    parts.push(`圖鑑 ${getOwnedGachaIds().length}/${GACHA_CARDS.length}`);
     el.gachaRevealSummary.textContent = parts.join("・");
 
     if (el.gachaAgainBtn) {
@@ -2246,8 +2338,10 @@ function claimGachaMilestone(milestone) {
 function exchangeCardWithPoints(cardId) {
   const card = GACHA_CARDS.find((c) => c.id === cardId);
   if (!card) return;
-  if ((state.gacha.owned[card.id] || 0) > 0) {
-    showToast("這張紀念卡你已經擁有囉！");
+  const prevOwned = Number(state.gacha.owned[card.id] || 0);
+  const prevRank = getCardRank(prevOwned);
+  if (prevOwned > 0 && prevRank >= MAX_CARD_RANK) {
+    showToast("這張卡片已經達到最高滿階 💖💖💖💖💖 囉！");
     return;
   }
   const cost = RARITY_META[card.rarity].exchangeCost;
@@ -2256,12 +2350,17 @@ function exchangeCardWithPoints(cardId) {
     return;
   }
   state.gacha.points -= cost;
-  state.gacha.owned[card.id] = 1;
+  state.gacha.owned[card.id] = prevOwned + 1;
+  const nextRank = getCardRank(state.gacha.owned[card.id]);
   saveState();
   render();
-  openGachaAlbumModal();
+  if (!el.gachaAlbumModal.hidden) openGachaAlbumModal();
   openGachaDetailModal(card.id);
-  showToast(`✨ 兌換成功！獲得「${card.name}」！`);
+  if (prevOwned === 0) {
+    showToast(`✨ 兌換成功！解鎖「${card.name}」！`);
+  } else {
+    showToast(`✨ 升星成功！「${card.name}」升至 ${getRankInfo(nextRank).label}，已解鎖專屬對話！`);
+  }
 }
 
 function openGachaAlbumModal() {
@@ -2295,14 +2394,16 @@ function openGachaAlbumModal() {
     }
   }
 
-  // Render rarity filters
+  // Render rarity & star filters
+  const starredCount = GACHA_CARDS.filter((c) => getCardRank(state.gacha.owned[c.id] || 0) > 0).length;
   const filters = [
     { key: "all", label: `全部(${GACHA_CARDS.length})` },
     { key: "SSR", label: "👑 SSR(5)" },
     { key: "SR", label: "💜 SR(10)" },
     { key: "R", label: "📘 R(15)" },
     { key: "N", label: "📕 N(20)" },
-    { key: "exchange", label: "✨ 未擁有/兌換" },
+    { key: "starred", label: `⭐ 已升星(${starredCount})` },
+    { key: "exchange", label: "✨ 未擁有" },
   ];
   if (el.gachaFilters) {
     el.gachaFilters.innerHTML = "";
@@ -2323,8 +2424,10 @@ function openGachaAlbumModal() {
   if (el.gachaAlbumGrid) {
     el.gachaAlbumGrid.innerHTML = "";
     const list = GACHA_CARDS.filter((c) => {
+      const cnt = Number(state.gacha.owned[c.id] || 0);
       if (activeGachaFilter === "all") return true;
-      if (activeGachaFilter === "exchange") return !(state.gacha.owned[c.id] > 0);
+      if (activeGachaFilter === "starred") return getCardRank(cnt) > 0;
+      if (activeGachaFilter === "exchange") return cnt === 0;
       return c.rarity === activeGachaFilter;
     });
     if (list.length === 0) {
@@ -2333,12 +2436,21 @@ function openGachaAlbumModal() {
       empty.style.gridColumn = "1 / -1";
       empty.style.padding = "18px 0";
       empty.style.textAlign = "center";
-      empty.textContent = "👑 太強了！全部 50 張司律紀念卡都已收集完成！";
+      empty.textContent =
+        activeGachaFilter === "starred"
+          ? "尚無已升星卡片，重複抽中同張紀念卡即可升星（⭐→💎→💖）喔！"
+          : "👑 太強了！全部 50 張司律紀念卡都已收集完成！";
       el.gachaAlbumGrid.appendChild(empty);
     } else {
       for (const card of list) {
-        const isOwned = (state.gacha.owned[card.id] || 0) > 0;
-        const cardEl = buildGachaCardElement(card, { owned: isOwned, showExchangeHint: true });
+        const cnt = Number(state.gacha.owned[card.id] || 0);
+        const isOwned = cnt > 0;
+        const cardEl = buildGachaCardElement(card, {
+          owned: isOwned,
+          rank: getCardRank(cnt),
+          showRank: true,
+          showExchangeHint: true,
+        });
         el.gachaAlbumGrid.appendChild(cardEl);
       }
     }
@@ -2350,16 +2462,30 @@ function openGachaAlbumModal() {
 function openGachaDetailModal(cardId) {
   const card = GACHA_CARDS.find((c) => c.id === cardId);
   if (!card || !el.gachaDetailModal || !el.gachaDetailBody) return;
+  if (Object.keys(gachaCardDialogues).length === 0) {
+    loadGachaCardDialogues().then(() => {
+      if (!el.gachaDetailModal.hidden) openGachaDetailModal(cardId);
+    });
+  }
   const count = Number(state.gacha.owned[card.id] || 0);
   const owned = count > 0;
+  const rank = getCardRank(count);
+  const rankInfo = getRankInfo(rank);
   const meta = RARITY_META[card.rarity];
 
-  el.detailCardHead.textContent = `#${String(card.num).padStart(2, "0")}・${meta.label}`;
+  el.detailCardHead.textContent = owned
+    ? `#${String(card.num).padStart(2, "0")}・${meta.label}・${rankInfo.label}`
+    : `#${String(card.num).padStart(2, "0")}・${meta.label}`;
   el.gachaDetailBody.innerHTML = "";
 
   const showcaseWrap = document.createElement("div");
   showcaseWrap.className = "detail-showcase";
-  const cardEl = buildGachaCardElement(card, { owned });
+  const cardEl = buildGachaCardElement(card, {
+    owned,
+    rank,
+    showRank: owned,
+    interactive: false,
+  });
   cardEl.style.cursor = "default";
   showcaseWrap.appendChild(cardEl);
   el.gachaDetailBody.appendChild(showcaseWrap);
@@ -2369,22 +2495,80 @@ function openGachaDetailModal(cardId) {
   quote.textContent = owned ? card.quote : `🔒 尚未解鎖「${card.name}」— 可抽扭蛋或直接用點數兌換！`;
   el.gachaDetailBody.appendChild(quote);
 
-  const info = document.createElement("div");
-  info.className = "detail-meta";
-  info.textContent = owned
-    ? `登場角色：${card.who}・累計獲得 ×${count}（重複轉換 +${meta.dupPoints} ✨點數）`
-    : `登場角色：${card.who}・目前持有扭蛋點數：✨ ${state.gacha.points}`;
-  el.gachaDetailBody.appendChild(info);
+  // Rank Progress Card (⭐1~5 -> 💎1~5 -> 💖1~5 MAX)
+  if (owned) {
+    const rankCard = document.createElement("div");
+    rankCard.className = "detail-rank-card";
+    const pct = Math.round((rank / MAX_CARD_RANK) * 100);
+    const nextInfo = rank < MAX_CARD_RANK ? getRankInfo(rank + 1) : null;
+    const nextText = nextInfo
+      ? `再重複獲得 1 張即可升至 ${nextInfo.label} 並解鎖新對話！（累計持有 ×${count}）`
+      : `👑 已達最高滿階 💖💖💖💖💖！全部 15 則星級對話已完整解鎖（累計持有 ×${count}）`;
+    rankCard.innerHTML = `
+      <div class="detail-rank-top">
+        <span>卡牌星階（${rank} / ${MAX_CARD_RANK}）</span>
+        <span class="detail-rank-icons">${rankInfo.icons || "☆ 初解鎖"}</span>
+      </div>
+      <div class="detail-rank-prog-track"><div class="detail-rank-prog-fill" style="width:${pct}%"></div></div>
+      <div class="detail-rank-sub">${nextText}</div>
+    `;
+    el.gachaDetailBody.appendChild(rankCard);
 
-  if (!owned) {
+    // 15-Tier Unlockable Card-Specific Dialogues Panel
+    const dlgBox = document.createElement("div");
+    dlgBox.className = "rank-dialogues-box";
+    dlgBox.innerHTML = `
+      <div class="rank-dialogues-head">
+        <span>💬 星級專屬對話（⭐→💎→💖）</span>
+        <span>已解鎖 ${rank} / ${MAX_CARD_RANK}</span>
+      </div>
+    `;
+    const dlgList = document.createElement("div");
+    dlgList.className = "rank-dialogues-list";
+    for (let tier = 1; tier <= MAX_CARD_RANK; tier++) {
+      const tInfo = getRankInfo(tier);
+      const isUnlocked = tier <= rank;
+      const row = document.createElement("div");
+      row.className = `rd-row stage-${tInfo.stage} ${isUnlocked ? "unlocked" : "locked"}`;
+      const badge = document.createElement("div");
+      badge.className = "rd-badge";
+      badge.textContent = isUnlocked ? `${tInfo.icons} ${tInfo.label}` : `🔒 ${tInfo.label}`;
+      const txt = document.createElement("div");
+      txt.className = "rd-text";
+      txt.textContent = isUnlocked
+        ? getCardRankDialogue(card, tier)
+        : `累計獲得 ${tInfo.neededCopies} 張即可升階解鎖此專屬對話`;
+      row.appendChild(badge);
+      row.appendChild(txt);
+      dlgList.appendChild(row);
+    }
+    dlgBox.appendChild(dlgList);
+    el.gachaDetailBody.appendChild(dlgBox);
+  } else {
+    const info = document.createElement("div");
+    info.className = "detail-meta";
+    info.textContent = `登場角色：${card.who}・目前持有扭蛋點數：✨ ${state.gacha.points}`;
+    el.gachaDetailBody.appendChild(info);
+  }
+
+  if (!owned || rank < MAX_CARD_RANK) {
+    const nextInfo = owned ? getRankInfo(rank + 1) : null;
     const exBtn = document.createElement("button");
     exBtn.type = "button";
-    exBtn.className = "primary-btn";
+    exBtn.className = owned ? "secondary-btn" : "primary-btn";
+    exBtn.style.width = "100%";
     exBtn.disabled = state.gacha.points < meta.exchangeCost;
-    exBtn.textContent =
-      state.gacha.points >= meta.exchangeCost
-        ? `✨ 使用 ${meta.exchangeCost} 點數直接兌換這張卡`
-        : `需要 ✨ ${meta.exchangeCost} 扭蛋點數才能兌換`;
+    if (!owned) {
+      exBtn.textContent =
+        state.gacha.points >= meta.exchangeCost
+          ? `✨ 使用 ${meta.exchangeCost} 點數直接兌換這張卡`
+          : `需要 ✨ ${meta.exchangeCost} 扭蛋點數才能兌換`;
+    } else {
+      exBtn.textContent =
+        state.gacha.points >= meta.exchangeCost
+          ? `✨ 用 ${meta.exchangeCost} 扭蛋點數升至 ${nextInfo.label}（目前 ✨${state.gacha.points}）`
+          : `用點數升至 ${nextInfo.label}（需 ✨${meta.exchangeCost}・目前 ✨${state.gacha.points}）`;
+    }
     exBtn.addEventListener("click", () => exchangeCardWithPoints(card.id));
     el.gachaDetailBody.appendChild(exBtn);
   }
@@ -2714,6 +2898,7 @@ async function init() {
   // Load questions independently from dialogues so slow/failed dialogues never block quizzes
   ensureQuestionsLoaded();
   loadDialogues();
+  loadGachaCardDialogues();
 
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js").catch(() => {});

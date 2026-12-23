@@ -2358,3 +2358,211 @@ button,
   font-weight: 700;
 }
 
+/* ================= Card Star / Diamond / Heart Rank System (15 Tiers) ================= */
+.gc-rank-bar {
+  width: 100%;
+  min-height: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 2px 4px;
+  border-radius: 999px;
+  font-size: 10px;
+  line-height: 1.1;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  white-space: nowrap;
+}
+
+.gc-rank-bar.stage-base {
+  background: rgba(138, 117, 120, 0.1);
+  color: var(--muted);
+  font-size: 9.5px;
+  letter-spacing: 0;
+}
+
+.gc-rank-bar.stage-star {
+  background: linear-gradient(90deg, #FFF7D6, #FFE8A3);
+  border: 1px solid #F6C957;
+  color: #9A5B00;
+}
+
+.gc-rank-bar.stage-diamond {
+  background: linear-gradient(90deg, #E6F6FF, #C7ECFF);
+  border: 1px solid #63B3ED;
+  color: #1A5699;
+  box-shadow: 0 0 8px rgba(56, 178, 255, 0.25);
+}
+
+.gc-rank-bar.stage-heart {
+  background: linear-gradient(90deg, #FFE4F0, #FFD0E6);
+  border: 1px solid #F687B3;
+  color: #B8235A;
+  box-shadow: 0 0 10px rgba(244, 63, 134, 0.28);
+}
+
+.gc-rank-bar.stage-heart.is-max {
+  background: linear-gradient(90deg, #FFE0EC, #FFF2B2, #FFE0EC);
+  border-color: #F59E0B;
+  box-shadow: 0 0 12px rgba(245, 158, 11, 0.42);
+}
+
+.gc-status-tag.rankup {
+  background: linear-gradient(90deg, #F59E0B, #EC4899);
+  color: #FFFFFF;
+}
+
+.gacha-rankup-preview {
+  margin: 0 0 10px;
+  padding: 9px 11px;
+  border-radius: 13px;
+  background: linear-gradient(135deg, #FFF9EB, #FFF0F7);
+  border: 1.5px solid #F7B6CE;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink);
+  text-align: left;
+}
+
+.gacha-rankup-preview-head {
+  font-weight: 800;
+  color: #C93B6B;
+  margin-bottom: 3px;
+  font-size: 11.5px;
+}
+
+/* Detail Modal Rank Progress & 15-Tier Dialogue List */
+.detail-rank-card {
+  width: 100%;
+  background: #FFFDFB;
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.detail-rank-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.detail-rank-icons {
+  font-size: 14px;
+  letter-spacing: 1px;
+}
+
+.detail-rank-prog-track {
+  width: 100%;
+  height: 7px;
+  background: #F3E9DF;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.detail-rank-prog-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #F6AD55, #63B3ED, #F472B6);
+  transition: width 0.3s ease;
+}
+
+.detail-rank-sub {
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.rank-dialogues-box {
+  width: 100%;
+  text-align: left;
+  background: #FFF9F2;
+  border: 1.5px solid var(--border);
+  border-radius: 15px;
+  padding: 10px;
+}
+
+.rank-dialogues-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink);
+  margin-bottom: 8px;
+}
+
+.rank-dialogues-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.rd-row {
+  border-radius: 11px;
+  padding: 7px 9px;
+  border: 1.5px solid var(--border);
+  background: #FFFFFF;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.rd-row.unlocked.stage-star {
+  background: #FFFDF2;
+  border-color: #F6D887;
+}
+
+.rd-row.unlocked.stage-diamond {
+  background: #F2FAFF;
+  border-color: #90CDF4;
+}
+
+.rd-row.unlocked.stage-heart {
+  background: #FFF2F8;
+  border-color: #FBB6CE;
+}
+
+.rd-row.locked {
+  background: #F6F1EC;
+  border-style: dashed;
+  border-color: #E2D8CE;
+  opacity: 0.72;
+}
+
+.rd-badge {
+  font-size: 10.5px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.rd-row.stage-star .rd-badge { color: #9A5B00; }
+.rd-row.stage-diamond .rd-badge { color: #1E5A99; }
+.rd-row.stage-heart .rd-badge { color: #B8235A; }
+.rd-row.locked .rd-badge { color: var(--muted); }
+
+.rd-text {
+  font-size: 12px;
+  line-height: 1.42;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.rd-row.locked .rd-text {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+

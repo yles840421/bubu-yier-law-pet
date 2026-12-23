@@ -3,6 +3,70 @@
 export const GACHA_COST = 200;
 export const GACHA_TEN_COST = 1800;
 export const GACHA_PITY_LIMIT = 10;
+export const MAX_CARD_RANK = 15; // 1..5: ⭐1~5, 6..10: 💎1~5, 11..15: 💖1~5
+
+// Total copies -> Rank tier (1 copy = base unlock rank 0; each duplicate promotes 1 tier up to rank 15)
+export function getCardRank(count) {
+  const n = Math.max(0, Number(count) || 0);
+  if (n <= 1) return 0;
+  return Math.min(MAX_CARD_RANK, n - 1);
+}
+
+export function getRankInfo(rank) {
+  const r = Math.max(0, Math.min(MAX_CARD_RANK, Number(rank) || 0));
+  if (r === 0) {
+    return {
+      rank: 0,
+      stage: "base",
+      level: 0,
+      symbol: "☆",
+      icons: "",
+      label: "初解鎖",
+      shortLabel: "初解鎖",
+      isMax: false,
+      neededCopies: 1,
+    };
+  }
+  if (r <= 5) {
+    return {
+      rank: r,
+      stage: "star",
+      level: r,
+      symbol: "⭐",
+      icons: "⭐".repeat(r),
+      label: `⭐ ${r}星`,
+      shortLabel: `⭐${r}`,
+      isMax: false,
+      neededCopies: r + 1,
+    };
+  }
+  if (r <= 10) {
+    const lv = r - 5;
+    return {
+      rank: r,
+      stage: "diamond",
+      level: lv,
+      symbol: "💎",
+      icons: "💎".repeat(lv),
+      label: `💎 ${lv}鑽`,
+      shortLabel: `💎${lv}`,
+      isMax: false,
+      neededCopies: r + 1,
+    };
+  }
+  const lv = r - 10;
+  return {
+    rank: r,
+    stage: "heart",
+    level: lv,
+    symbol: "💖",
+    icons: "💖".repeat(lv),
+    label: `💖 ${lv}心${lv === 5 ? " MAX" : ""}`,
+    shortLabel: `💖${lv}`,
+    isMax: lv === 5,
+    neededCopies: r + 1,
+  };
+}
 
 export const RARITY_META = {
   N: {

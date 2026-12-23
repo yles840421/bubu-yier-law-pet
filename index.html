@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon" href="assets/bubu-idle.png" />
   <link rel="manifest" href="manifest.webmanifest" />
 
-  <link rel="stylesheet" href="style.css?v=18" />
+  <link rel="stylesheet" href="style.css?v=19" />
 </head>
 <body ontouchstart="">
   <div class="app-shell">
@@ -222,7 +222,7 @@
           <div class="hub-card-head">
             <div>
               <h3>🎰 司律幸運扭蛋機</h3>
-              <p class="hub-sub">200 熊幣轉 1 次・50 張布布一二司律紀念卡（距 SR+ 保底 <strong id="gacha-pity-left">10</strong> 抽）</p>
+              <p class="hub-sub">200 熊幣／抽・重複抽中自動升星（⭐→💎→💖）解鎖對話（距保底 <strong id="gacha-pity-left">10</strong> 抽）</p>
             </div>
             <span id="gacha-count-badge" class="level-badge couple-badge">0 / 50</span>
           </div>
@@ -424,6 +424,7 @@
       </div>
       <div id="gacha-reveal-body" class="gacha-reveal-body" hidden>
         <div id="gacha-reveal-grid" class="gacha-reveal-grid"></div>
+        <div id="gacha-rankup-preview" class="gacha-rankup-preview" hidden></div>
         <div id="gacha-reveal-summary" class="gacha-reveal-summary"></div>
         <div class="gacha-result-btns">
           <button type="button" id="gacha-again-btn" class="primary-btn">🎡 再抽 1 次 (🪙200)</button>
@@ -442,7 +443,7 @@
       </div>
       <div class="album-top-bar">
         <span>✨ 扭蛋點數：<strong id="album-points">0</strong></span>
-        <span class="album-rate-hint">重複卡自動換點・可直接兌換未擁有卡</span>
+        <span class="album-rate-hint">重複卡自動升星 ⭐→💎→💖 並換點</span>
       </div>
       <div id="gacha-milestones" class="gacha-milestones"></div>
       <div id="gacha-filters" class="ach-filters"></div>
@@ -501,6 +502,6 @@
 
   <div id="app-toast" class="app-toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="app.js?v=18"></script>
+  <script type="module" src="app.js?v=19"></script>
 </body>
 </html>
