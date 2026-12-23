@@ -205,12 +205,10 @@ export const QUIZ_PROPS = [
   },
 ];
 
-// Set of card IDs whose generated art files exist in assets/gacha/<id>.webp
-// Once the user supplies the 50 generated images, we convert them to assets/gacha/g01.webp..g50.webp and populate this Set.
-export const READY_GACHA_ART = new Set([
-  "g01", "g02", "g03", "g04", "g05", "g06",
-  "g46", "g47", "g48", "g49", "g50",
-]);
+// All 50 generated HD collectible card artworks (assets/gacha/g01.webp .. g50.webp)
+export const READY_GACHA_ART = new Set(
+  Array.from({ length: 50 }, (_, i) => `g${String(i + 1).padStart(2, "0")}`)
+);
 
 // Character fidelity anchor phrases (matching user's exact reference sheet: NO nose, NO vertical nose line, Bubu uniform brown face with NO light muzzle patch)
 const BUBU_SPEC =

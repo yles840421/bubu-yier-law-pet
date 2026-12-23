@@ -12,7 +12,7 @@ import {
   READY_GACHA_ART,
   GACHA_CARDS,
   GACHA_SET_MILESTONES,
-} from "./gacha_data.js?v=19";
+} from "./gacha_data.js?v=20";
 
 const SAVE_KEY = "bubu_yier_law_pet_v1";
 
@@ -2532,7 +2532,13 @@ function openGachaDetailModal(cardId) {
       row.className = `rd-row stage-${tInfo.stage} ${isUnlocked ? "unlocked" : "locked"}`;
       const badge = document.createElement("div");
       badge.className = "rd-badge";
-      badge.textContent = isUnlocked ? `${tInfo.icons} ${tInfo.label}` : `🔒 ${tInfo.label}`;
+      const tierText =
+        tInfo.stage === "star"
+          ? `${tInfo.level}星`
+          : tInfo.stage === "diamond"
+          ? `${tInfo.level}鑽`
+          : `${tInfo.level}心${tInfo.isMax ? " MAX" : ""}`;
+      badge.textContent = isUnlocked ? `${tInfo.icons}（${tierText}）` : `🔒 ${tInfo.label}`;
       const txt = document.createElement("div");
       txt.className = "rd-text";
       txt.textContent = isUnlocked
