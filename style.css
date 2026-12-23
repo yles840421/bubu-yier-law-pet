@@ -1540,8 +1540,169 @@ html, body {
   white-space: nowrap;
 }
 
+/* Mobile Touch Responsiveness & Tactile Press Feedback */
+button,
+[role="button"],
+.date-lock-overlay,
+.speech-bubble {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: pointer;
+}
 
+.action-btn,
+.tab-btn,
+.primary-btn,
+.secondary-btn,
+.switch-btn,
+.icon-btn,
+.mode-pill,
+.pill-action-btn,
+.mini-pill-btn,
+.meal-option,
+.option-btn,
+.buy-btn,
+.chip,
+.ach-filter-pill,
+.ach-claim-btn,
+.ach-claim-all-btn,
+.tg-card,
+.close-btn,
+.date-lock-overlay {
+  transition: transform 0.1s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+}
 
+.action-btn:active,
+.action-btn.is-pressed {
+  transform: scale(0.93);
+  background: var(--cream);
+  border-color: var(--accent);
+  box-shadow: 0 1px 4px rgba(229, 110, 75, 0.22);
+}
 
+.tab-btn:active,
+.tab-btn.is-pressed {
+  transform: scale(0.92);
+  background: var(--cream);
+}
 
+.primary-btn:active,
+.primary-btn.is-pressed {
+  transform: scale(0.96);
+  background: var(--accent-dark);
+  box-shadow: 0 2px 8px rgba(229, 110, 75, 0.28);
+}
 
+.secondary-btn:active,
+.secondary-btn.is-pressed,
+.mode-pill:active,
+.mode-pill.is-pressed,
+.pill-action-btn:active,
+.pill-action-btn.is-pressed,
+.mini-pill-btn:active,
+.mini-pill-btn.is-pressed,
+.switch-btn:active,
+.switch-btn.is-pressed,
+.icon-btn:active,
+.icon-btn.is-pressed,
+.close-btn:active,
+.close-btn.is-pressed,
+.option-btn:active:not(:disabled),
+.option-btn.is-pressed:not(:disabled),
+.meal-option:active,
+.meal-option.is-pressed,
+.tg-card:active,
+.tg-card.is-pressed,
+.buy-btn:active:not(:disabled),
+.buy-btn.is-pressed:not(:disabled),
+.ach-claim-btn:active,
+.ach-claim-btn.is-pressed,
+.ach-claim-all-btn:active,
+.ach-claim-all-btn.is-pressed {
+  transform: scale(0.95);
+  filter: brightness(0.96);
+}
+
+.date-lock-overlay {
+  cursor: pointer;
+}
+
+.date-lock-overlay:active,
+.date-lock-overlay.is-pressed {
+  transform: scale(0.985);
+  background: linear-gradient(135deg, rgba(255, 228, 240, 0.98), rgba(255, 240, 224, 0.98));
+}
+
+.lock-tap-pill {
+  margin-top: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1.5px solid #F7B6CE;
+  color: #C93B6B;
+  font-size: 11px;
+  font-weight: 800;
+  box-shadow: 0 3px 10px rgba(201, 59, 107, 0.12);
+}
+
+.dialogue-line.wrap-fallback {
+  white-space: normal;
+  word-break: break-word;
+}
+
+/* Quiz Loading Indicator */
+.quiz-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px 12px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.quiz-spinner {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 3px solid var(--cream);
+  border-top-color: var(--accent);
+  animation: quizSpin 0.75s linear infinite;
+}
+
+@keyframes quizSpin {
+  to { transform: rotate(360deg); }
+}
+
+/* Floating Toast Notification */
+.app-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom, 14px) + 86px);
+  transform: translateX(-50%);
+  z-index: 220;
+  max-width: min(360px, calc(100vw - 32px));
+  background: rgba(61, 44, 46, 0.94);
+  color: #FFFFFF;
+  padding: 10px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+  box-shadow: 0 10px 26px rgba(45, 30, 28, 0.25);
+  pointer-events: none;
+  animation: toastPop 0.2s ease-out;
+}
+
+@keyframes toastPop {
+  0% { opacity: 0; transform: translate(-50%, 10px) scale(0.95); }
+  100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}

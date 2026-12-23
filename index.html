@@ -10,12 +10,13 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="布布一二法條" />
   <meta name="theme-color" content="#FFF8F0" />
+  <link rel="icon" type="image/png" href="assets/bubu-idle.png" />
   <link rel="apple-touch-icon" href="assets/bubu-idle.png" />
   <link rel="manifest" href="manifest.webmanifest" />
 
-  <link rel="stylesheet" href="style.css?v=15" />
+  <link rel="stylesheet" href="style.css?v=16" />
 </head>
-<body>
+<body ontouchstart="">
   <div class="app-shell">
     <!-- Top Header -->
     <header class="top-bar">
@@ -103,22 +104,22 @@
 
       <!-- Action Dock -->
       <div class="action-dock" aria-label="寵物互動">
-        <button class="action-btn feed" id="open-meal-menu">
+        <button type="button" class="action-btn feed" id="open-meal-menu">
           <span class="action-emoji">🍜</span>
           <span class="action-text">餵食</span>
           <span class="action-sub">選美食</span>
         </button>
-        <button class="action-btn play" data-action="play">
+        <button type="button" class="action-btn play" data-action="play">
           <span class="action-emoji">🎠</span>
           <span class="action-text">玩樂</span>
           <span class="action-sub">心情+25</span>
         </button>
-        <button class="action-btn outing" data-action="gift">
+        <button type="button" class="action-btn outing" data-action="gift">
           <span class="action-emoji">🎒</span>
           <span class="action-text">出遊</span>
           <span class="action-sub">金幣+25</span>
         </button>
-        <button class="action-btn shop" id="open-shop">
+        <button type="button" class="action-btn shop" id="open-shop">
           <span class="action-emoji">🎁</span>
           <span class="action-text">禮物店</span>
           <span class="action-sub">買禮物</span>
@@ -145,18 +146,19 @@
 
         <!-- Mode Switcher: Outing Date vs Home Daily -->
         <div class="theater-mode-bar">
-          <button id="mode-date-btn" class="mode-pill active" data-mode="date">💕 外出約會 (30)</button>
-          <button id="mode-home-btn" class="mode-pill" data-mode="home">🏡 回家同居 (30)</button>
+          <button type="button" id="mode-date-btn" class="mode-pill active" data-mode="date">💕 外出約會 (30)</button>
+          <button type="button" id="mode-home-btn" class="mode-pill" data-mode="home">🏡 回家同居 (30)</button>
         </div>
 
         <!-- Live Pixel-Art Canvas Theater (Locked behind curtain until quiz answered!) -->
         <div class="pixel-theater-wrap">
           <div class="couple-bg-label" id="couple-scene-label" hidden>🎡 遊樂園並肩盪鞦韆</div>
           <canvas id="pixel-theater-canvas" class="pixel-canvas" aria-label="布布與一二像素互動劇場"></canvas>
-          <div id="date-lock-overlay" class="date-lock-overlay">
+          <div id="date-lock-overlay" class="date-lock-overlay" role="button" tabindex="0" aria-label="回答司律題目開啟約會互動">
             <div id="lock-emoji" class="lock-emoji">💕</div>
             <div id="lock-title" class="lock-title">布布與一二正在等你安排約會！</div>
             <div id="lock-sub" class="lock-sub">答對 1 題司律法條，即可開啟專屬像素約會動畫</div>
+            <div class="lock-tap-pill">👆 點此立即答題解鎖</div>
           </div>
           <div id="date-fx-layer" class="fx-layer" aria-hidden="true"></div>
         </div>
@@ -167,7 +169,7 @@
 
         <!-- Single Quiz-Gated Action Button -->
         <div class="theater-actions single">
-          <button id="unlock-scene-btn" class="primary-btn">✨ 回答司律題目・開啟約會互動 (+🪙30)</button>
+          <button type="button" id="unlock-scene-btn" class="primary-btn">✨ 回答司律題目・開啟約會互動 (+🪙30)</button>
         </div>
 
         <!-- 60-Scenario Discovery Collection (Read-Only Badges) -->
@@ -266,20 +268,20 @@
 
     <!-- Persistent Bottom Tab Bar (4 Tabs) -->
     <nav class="bottom-tabs" role="tablist" aria-label="主選單">
-      <button class="tab-btn active" data-tab="pet" role="tab" aria-selected="true">
+      <button type="button" class="tab-btn active" data-tab="pet" role="tab" aria-selected="true">
         <span class="tab-icon">🏠</span>
         <span class="tab-label">養成</span>
       </button>
-      <button class="tab-btn" data-tab="date" role="tab" aria-selected="false">
+      <button type="button" class="tab-btn" data-tab="date" role="tab" aria-selected="false">
         <span class="tab-icon">💕</span>
         <span class="tab-label">約會</span>
       </button>
-      <button class="tab-btn" data-tab="together" role="tab" aria-selected="false">
+      <button type="button" class="tab-btn" data-tab="together" role="tab" aria-selected="false">
         <span class="tab-icon">🏡</span>
         <span class="tab-label">相處</span>
         <span id="together-dot" class="tab-dot" hidden></span>
       </button>
-      <button class="tab-btn" data-tab="hub" role="tab" aria-selected="false">
+      <button type="button" class="tab-btn" data-tab="hub" role="tab" aria-selected="false">
         <span class="tab-icon">🏆</span>
         <span class="tab-label">挑戰</span>
         <span id="hub-dot" class="tab-dot" hidden></span>
@@ -292,21 +294,21 @@
     <div class="modal-card meal-card" role="dialog" aria-modal="true">
       <div class="modal-header">
         <h3>🍽️ 要端什麼給 <span id="meal-pet-name">布布</span> 吃？</h3>
-        <button id="close-meal" class="close-btn" aria-label="關閉">✕</button>
+        <button type="button" id="close-meal" class="close-btn" aria-label="關閉">✕</button>
       </div>
       <p class="modal-hint">選好餐點後答對 1 題司律法條，就會立刻上菜開吃！</p>
       <div class="meal-grid">
-        <button class="meal-option" data-meal="ramen">
+        <button type="button" class="meal-option" data-meal="ramen">
           <span class="meal-emoji">🍜</span>
           <span class="meal-name">熱騰騰拉麵</span>
           <span class="meal-desc">飽食+28・心情+6</span>
         </button>
-        <button class="meal-option" data-meal="burger">
+        <button type="button" class="meal-option" data-meal="burger">
           <span class="meal-emoji">🍔</span>
           <span class="meal-name">起司大漢堡</span>
           <span class="meal-desc">飽食+25・心情+10</span>
         </button>
-        <button class="meal-option" data-meal="chicken">
+        <button type="button" class="meal-option" data-meal="chicken">
           <span class="meal-emoji">🍗</span>
           <span class="meal-name">香脆炸雞腿</span>
           <span class="meal-desc">飽食+25・心情+12</span>
@@ -315,14 +317,14 @@
     </div>
   </div>
 
-  <!-- Quiz Modal (Shared by Pet Care, Date 2-Q Challenge, Mistake Review, and 60s Blitz) -->
+  <!-- Quiz Modal (Shared by Pet Care, Date Challenge, Mistake Review, and 60s Blitz) -->
   <div id="quiz-modal" class="modal-backdrop" hidden>
     <div class="modal-card quiz-card" role="dialog" aria-modal="true" aria-labelledby="quiz-question">
       <div class="quiz-top">
         <span id="quiz-subject" class="subject-tag">刑法</span>
         <span id="quiz-goal" class="quiz-goal">答對即可餵食布布！</span>
         <span id="blitz-timer" class="blitz-timer" hidden>⏱️ 60s</span>
-        <button id="close-quiz" class="close-btn" aria-label="關閉">✕</button>
+        <button type="button" id="close-quiz" class="close-btn" aria-label="關閉">✕</button>
       </div>
 
       <h2 id="quiz-question" class="quiz-question">載入題目中...</h2>
@@ -332,7 +334,7 @@
       <div id="quiz-feedback" class="quiz-feedback" hidden>
         <div id="feedback-title" class="feedback-title"></div>
         <p id="feedback-note" class="feedback-note"></p>
-        <button id="quiz-continue" class="primary-btn">太棒了！繼續</button>
+        <button type="button" id="quiz-continue" class="primary-btn">太棒了！繼續</button>
       </div>
     </div>
   </div>
@@ -342,7 +344,7 @@
     <div class="modal-card shop-card" role="dialog" aria-modal="true">
       <div class="modal-header">
         <h3>🎁 送禮物給 <span id="shop-pet-name">布布</span></h3>
-        <button id="close-shop" class="close-btn" aria-label="關閉">✕</button>
+        <button type="button" id="close-shop" class="close-btn" aria-label="關閉">✕</button>
       </div>
       <p class="modal-hint">目前持有 <strong>🪙 <span id="shop-coins">0</span></strong>，送禮可大幅提升親密度！</p>
       <div id="shop-grid" class="shop-grid"></div>
@@ -354,7 +356,7 @@
     <div class="modal-card settings-card" role="dialog" aria-modal="true">
       <div class="modal-header">
         <h3>⚙️ 考科與存檔設定</h3>
-        <button id="close-settings" class="close-btn" aria-label="關閉">✕</button>
+        <button type="button" id="close-settings" class="close-btn" aria-label="關閉">✕</button>
       </div>
 
       <section class="settings-section">
@@ -374,19 +376,21 @@
       <section class="settings-section">
         <h4>存檔備份（換手機或防清快取用）</h4>
         <div class="backup-actions">
-          <button id="export-save" class="secondary-btn">複製存檔碼</button>
-          <button id="import-save" class="secondary-btn">匯入存檔碼</button>
+          <button type="button" id="export-save" class="secondary-btn">複製存檔碼</button>
+          <button type="button" id="import-save" class="secondary-btn">匯入存檔碼</button>
         </div>
         <textarea id="save-code-input" class="save-textarea" rows="2" placeholder="貼上存檔碼後點「匯入存檔碼」"></textarea>
         <p id="backup-msg" class="backup-msg"></p>
       </section>
 
       <section class="settings-section danger-zone">
-        <button id="reset-save" class="danger-btn">重置所有進度</button>
+        <button type="button" id="reset-save" class="danger-btn">重置所有進度</button>
       </section>
     </div>
   </div>
 
-  <script type="module" src="app.js?v=15"></script>
+  <div id="app-toast" class="app-toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="app.js?v=16"></script>
 </body>
 </html>

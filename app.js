@@ -431,10 +431,25 @@ const TOGETHER_SCENES = [
 
 const COMING_SOON_TOGETHER = [];
 
+const FALLBACK_QUESTIONS = [
+  { id: "fb_1", subject: "刑法", question: "刑法普通毀損罪規定於第幾條，法定最高有期徒刑為何？", options: ["第 354 條；2 年以下有期徒刑", "第 352 條；3 年以下有期徒刑", "第 320 條；5 年以下有期徒刑", "第 356 條；2 年以下有期徒刑"], answer: 0, note: "刑法第 354 條規定，毀棄、損壞前二條以外之他人之物或致令不堪用，足以生損害於公眾或他人者，處二年以下有期徒刑、拘役或一萬五千元以下罰金。" },
+  { id: "fb_2", subject: "民法", question: "依民法第 184 條第 1 項前段，一般侵權行為之主觀要件為何？", options: ["故意或過失", "限於故意", "限於重大過失", "無過失責任"], answer: 0, note: "民法第 184 條第 1 項前段：因故意或過失，不法侵害他人之權利者，負損害賠償責任。" },
+  { id: "fb_3", subject: "民法", question: "依現行民法第 12 條規定，滿幾歲為成年？", options: ["18 歲", "20 歲", "16 歲", "19 歲"], answer: 0, note: "現行民法第 12 條已修正為「滿十八歲為成年」。" },
+  { id: "fb_4", subject: "憲法", question: "憲法第 23 條所揭示限制人民基本權之重要原則為何？", options: ["法律保留原則與比例原則", "罪刑法定原則", "不告不理原則", "契約自由原則"], answer: 0, note: "憲法第 23 條規定基本權除為防止妨礙他人自由、避免緊急危難、維持社會秩序或增進公共利益所必要者外，不得以法律限制之。" },
+  { id: "fb_5", subject: "行政法", question: "依行政程序法第 92 條，行政處分針對之事件性質為何？", options: ["公法上具體事件", "公法上抽象法規", "私法上具體契約", "純粹事實行為"], answer: 0, note: "行政程序法第 92 條第 1 項：行政機關就公法上具體事件所為之決定或其他公權力措施而對外直接發生法律效果之單方行政行為。" },
+  { id: "fb_6", subject: "刑事訴訟法", question: "依刑事訴訟法第 154 條第 1 項，被告未經審判證明有罪確定前，應如何推定？", options: ["推定其為無罪", "推定其有罪", "視檢察官起訴書而定", "交由法院裁量"], answer: 0, note: "刑事訴訟法第 154 條第 1 項明定無罪推定原則。" },
+  { id: "fb_7", subject: "民事訴訟法", question: "民事訴訟法第 277 條關於舉證責任分配之原則為何？", options: ["主張有利於己之事實者負舉證責任", "一律由原告負全部舉證責任", "一律由被告負舉證責任", "由法院職權調查免除舉證"], answer: 0, note: "民事訴訟法第 277 條本文：當事人主張有利於己之事實者，就其事實有舉證之責任。" },
+  { id: "fb_8", subject: "商法", question: "依公司法第 23 條第 1 項，公司負責人應忠實執行業務並盡何種注意義務？", options: ["善良管理人之注意義務", "與處理自己事務為同一注意", "重大過失注意義務", "無須負任何注意義務"], answer: 0, note: "公司法第 23 條第 1 項規定公司負責人應負忠實義務及善良管理人之注意義務。" },
+];
+
 let state = loadState();
 let questions = [];
+let questionsPromise = null;
+let usingFallbackQuestions = false;
 let dialogues = { bubu: [], yier: [], couple: [] };
 let currentQuiz = null;
+let quizRequestToken = 0;
+let toastTimer = null;
 let poseTimer = null;
 let dailyTimer = null;
 let decayTimer = null;
@@ -569,32 +584,51 @@ const el = {
   saveCodeInput: document.getElementById("save-code-input"),
   backupMsg: document.getElementById("backup-msg"),
   resetSave: document.getElementById("reset-save"),
+  appToast: document.getElementById("app-toast"),
 };
+
+function normalizeState(parsed) {
+  const def = defaultState();
+  if (!parsed || typeof parsed !== "object") return def;
+  const activePet = parsed.activePet === "yier" ? "yier" : "bubu";
+  return {
+    ...def,
+    ...parsed,
+    activePet,
+    lastDecayAt: parsed.lastDecayAt || parsed.lastUpdated || Date.now(),
+    stats: {
+      ...def.stats,
+      ...(parsed.stats || {}),
+      subjectCorrect: { ...(parsed.stats?.subjectCorrect || {}) },
+      meals: { ...def.stats.meals, ...(parsed.stats?.meals || {}) },
+    },
+    couple: {
+      ...def.couple,
+      ...(parsed.couple || {}),
+      memories: Array.isArray(parsed.couple?.memories) ? parsed.couple.memories : [],
+    },
+    pets: {
+      bubu: {
+        ...def.pets.bubu,
+        ...(parsed.pets?.bubu || {}),
+        gifts: Array.isArray(parsed.pets?.bubu?.gifts) ? parsed.pets.bubu.gifts : [],
+      },
+      yier: {
+        ...def.pets.yier,
+        ...(parsed.pets?.yier || {}),
+        gifts: Array.isArray(parsed.pets?.yier?.gifts) ? parsed.pets.yier.gifts : [],
+      },
+    },
+    mistakes: Array.isArray(parsed.mistakes) ? parsed.mistakes : [],
+    claimedAchievements: Array.isArray(parsed.claimedAchievements) ? parsed.claimedAchievements : [],
+  };
+}
 
 function loadState() {
   try {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return defaultState();
-    const parsed = JSON.parse(raw);
-    const def = defaultState();
-    return {
-      ...def,
-      ...parsed,
-      lastDecayAt: parsed.lastDecayAt || parsed.lastUpdated || Date.now(),
-      stats: {
-        ...def.stats,
-        ...(parsed.stats || {}),
-        subjectCorrect: { ...(parsed.stats?.subjectCorrect || {}) },
-        meals: { ...def.stats.meals, ...(parsed.stats?.meals || {}) },
-      },
-      couple: { ...def.couple, ...(parsed.couple || {}) },
-      pets: {
-        bubu: { ...def.pets.bubu, ...(parsed.pets?.bubu || {}) },
-        yier: { ...def.pets.yier, ...(parsed.pets?.yier || {}) },
-      },
-      mistakes: Array.isArray(parsed.mistakes) ? parsed.mistakes : [],
-      claimedAchievements: Array.isArray(parsed.claimedAchievements) ? parsed.claimedAchievements : [],
-    };
+    return normalizeState(JSON.parse(raw));
   } catch {
     return defaultState();
   }
@@ -602,7 +636,21 @@ function loadState() {
 
 function saveState() {
   state.lastUpdated = Date.now();
-  localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+  } catch {
+    // Ignore storage errors (e.g. Safari private mode / quota) so gameplay never stalls
+  }
+}
+
+function showToast(message, durationMs = 2400) {
+  if (!el.appToast) return;
+  el.appToast.textContent = message;
+  el.appToast.hidden = false;
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    if (el.appToast) el.appToast.hidden = true;
+  }, durationMs);
 }
 
 function todayKey() {
@@ -664,6 +712,7 @@ function getCoupleTitle(level) {
 }
 
 function spawnParticles(emoji = "💖", count = 5, layer = el.fxLayer) {
+  if (!layer) return;
   for (let i = 0; i < count; i++) {
     const span = document.createElement("span");
     span.className = "float-particle";
@@ -676,12 +725,13 @@ function spawnParticles(emoji = "💖", count = 5, layer = el.fxLayer) {
   }
 }
 
-// Render dialogue with strictly 1 line per speaker, auto-shrinking font size so lines never wrap awkwardly!
+// Render dialogue with strictly 1 line per speaker, auto-shrinking font size so lines never clip or wrap awkwardly!
 function fitDialogueLines(container) {
   if (!container) return;
-  const maxW = container.clientWidth ? container.clientWidth - 20 : 320;
+  const maxW = container.clientWidth ? Math.max(180, container.clientWidth - 24) : 310;
   const lines = container.querySelectorAll(".dialogue-line");
   lines.forEach((lineEl) => {
+    lineEl.classList.remove("wrap-fallback");
     let size = 13.5;
     lineEl.style.fontSize = `${size}px`;
     if (container.clientWidth > 0) {
@@ -689,9 +739,13 @@ function fitDialogueLines(container) {
         size -= 0.5;
         lineEl.style.fontSize = `${size}px`;
       }
+      if (lineEl.scrollWidth > maxW) {
+        lineEl.classList.add("wrap-fallback");
+        lineEl.style.fontSize = "10.5px";
+      }
     } else {
       const len = lineEl.textContent.length;
-      size = Math.max(9.5, Math.min(13.5, Math.floor(330 / Math.max(1, len))));
+      size = Math.max(9.5, Math.min(13.5, Math.floor(320 / Math.max(1, len))));
       lineEl.style.fontSize = `${size}px`;
     }
   });
@@ -1085,6 +1139,9 @@ function renderDateTab() {
     const chip = document.createElement("span");
     chip.className = `sc-chip readonly ${isUnlocked ? "unlocked" : "locked"} ${isActive ? "active" : ""}`;
     chip.textContent = isUnlocked ? `★ ${sc.title}` : "🔒 ???";
+    chip.addEventListener("click", () => {
+      showToast("請點上方「回答司律題目」按鈕來解鎖約會動畫喔！💕");
+    });
     el.dateMemories.appendChild(chip);
   }
 }
@@ -1223,8 +1280,15 @@ function renderQuestionInModal(q, goalText, isBlitz = false) {
   const letters = ["A", "B", "C", "D"];
   indexed.forEach((opt, idx) => {
     const btn = document.createElement("button");
+    btn.type = "button";
     btn.className = "option-btn";
-    btn.innerHTML = `<span class="option-letter">${letters[idx]}</span><span>${opt.text}</span>`;
+    const badge = document.createElement("span");
+    badge.className = "option-letter";
+    badge.textContent = letters[idx];
+    const label = document.createElement("span");
+    label.textContent = opt.text;
+    btn.appendChild(badge);
+    btn.appendChild(label);
     btn.addEventListener("click", () => handleAnswer(idx));
     el.quizOptions.appendChild(btn);
   });
@@ -1232,13 +1296,120 @@ function renderQuestionInModal(q, goalText, isBlitz = false) {
   el.quizModal.hidden = false;
 }
 
-function openQuiz(actionKey, extra = null) {
-  if (questions.length === 0) {
-    el.speechBubble.textContent = "題庫載入中，請稍候再試！";
+async function fetchQuestionsOnce(url, opts = {}) {
+  const res = await fetch(url, opts);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const data = await res.json();
+  if (!Array.isArray(data) || data.length === 0) {
+    throw new Error("Empty question bank");
+  }
+  return data;
+}
+
+function ensureQuestionsLoaded(forceRetry = false) {
+  if (questions.length > 0 && !usingFallbackQuestions && !forceRetry) {
+    return Promise.resolve(questions);
+  }
+  if (questionsPromise && !forceRetry) {
+    return questionsPromise;
+  }
+
+  questionsPromise = (async () => {
+    try {
+      const data = await fetchQuestionsOnce("data/questions.json");
+      questions = data;
+      usingFallbackQuestions = false;
+      return questions;
+    } catch (firstErr) {
+      try {
+        const fresh = await fetchQuestionsOnce(`data/questions.json?t=${Date.now()}`, { cache: "no-store" });
+        questions = fresh;
+        usingFallbackQuestions = false;
+        return questions;
+      } catch (retryErr) {
+        console.error("Failed to load questions.json:", firstErr, retryErr);
+        if (questions.length === 0) {
+          questions = FALLBACK_QUESTIONS;
+          usingFallbackQuestions = true;
+        }
+        return questions;
+      }
+    } finally {
+      questionsPromise = null;
+    }
+  })();
+
+  return questionsPromise;
+}
+
+async function loadDialogues() {
+  try {
+    const dRes = await fetch("data/dialogues.json");
+    if (!dRes.ok) return;
+    const data = await dRes.json();
+    if (data && typeof data === "object") {
+      dialogues = data;
+      if (el.speechBubble) {
+        setDialogue(el.speechBubble, pickDialogue(state.activePet, el.speechBubble.dataset.rawText || ""));
+      }
+    }
+  } catch (err) {
+    console.warn("Failed to load dialogues.json:", err);
+  }
+}
+
+async function openQuiz(actionKey, extra = null) {
+  if (actionKey === "mistake" && state.mistakes.length === 0) {
+    showToast("目前錯題本是空的，代表你超強！✨");
     return;
   }
+
+  const reqId = ++quizRequestToken;
+  const petName = PET_META[state.activePet]?.name || "布布";
+
+  let goalText = "";
+  if (actionKey === "meal") {
+    const meal = MEALS[extra];
+    if (!meal) return;
+    goalText = `答對即端上 ${meal.emoji} ${meal.name} 給${petName}！`;
+  } else if (actionKey === "date") {
+    goalText = theaterMode === "date" ? "💕 答對即可解鎖甜蜜約會情境！" : "🏡 答對即可解鎖同居日常情境！";
+  } else if (actionKey === "mistake") {
+    goalText = "📕 錯題雪恥！答對即移出並獲 🪙+20";
+  } else if (actionKey === "blitz") {
+    goalText = "⚡ 閃電戰：已答對 0 題";
+  } else {
+    const cfg = ACTION_CONFIG[actionKey];
+    if (!cfg) return;
+    goalText = `${cfg.goalPrefix}${petName}${cfg.goalSuffix}`;
+  }
+
+  // Always show immediate visual feedback inside the modal if questions are still downloading
+  if (questions.length === 0) {
+    el.quizSubject.textContent = "載入中";
+    el.quizGoal.textContent = goalText;
+    el.blitzTimer.hidden = true;
+    el.quizQuestion.textContent = "正在準備司律題目，請稍候...";
+    el.quizFeedback.hidden = true;
+    el.quizOptions.innerHTML = `<div class="quiz-loading"><div class="quiz-spinner"></div><span>題庫下載中，馬上就好！</span></div>`;
+    el.quizModal.hidden = false;
+
+    await ensureQuestionsLoaded();
+    if (reqId !== quizRequestToken || el.quizModal.hidden) return;
+    if (usingFallbackQuestions) {
+      showToast("網路較慢，先切換離線精選題庫讓你繼續玩！");
+    }
+  } else if (usingFallbackQuestions) {
+    // Try upgrading back to the full 1028-question bank silently in the background
+    ensureQuestionsLoaded(true);
+  }
+
   const q = pickQuestion(actionKey === "mistake");
-  const petName = PET_META[state.activePet].name;
+  if (!q) {
+    el.quizModal.hidden = true;
+    showToast("題庫暫時無法載入，請重新整理後再試！");
+    return;
+  }
 
   currentQuiz = {
     actionKey,
@@ -1250,20 +1421,8 @@ function openQuiz(actionKey, extra = null) {
     blitzLeft: 60,
   };
 
-  let goalText = "";
-  if (actionKey === "meal") {
-    const meal = MEALS[extra];
-    goalText = `答對即端上 ${meal.emoji} ${meal.name} 給${petName}！`;
-  } else if (actionKey === "date") {
-    goalText = theaterMode === "date" ? "💕 答對即可解鎖甜蜜約會情境！" : "🏡 答對即可解鎖同居日常情境！";
-  } else if (actionKey === "mistake") {
-    goalText = "📕 錯題雪恥！答對即移出並獲 🪙+20";
-  } else if (actionKey === "blitz") {
-    goalText = "⚡ 閃電戰：已答對 0 題";
+  if (actionKey === "blitz") {
     startBlitzTimer();
-  } else {
-    const cfg = ACTION_CONFIG[actionKey];
-    goalText = `${cfg.goalPrefix}${petName}${cfg.goalSuffix}`;
   }
 
   renderQuestionInModal(q, goalText, actionKey === "blitz");
@@ -1456,6 +1615,7 @@ function handleQuizContinue() {
 }
 
 function closeQuizModal() {
+  quizRequestToken += 1;
   if (blitzInterval) clearInterval(blitzInterval);
   const finished = currentQuiz;
   el.quizModal.hidden = true;
@@ -1494,7 +1654,7 @@ function openShopModal() {
       <div class="shop-emoji">${gift.emoji}</div>
       <div class="shop-name">${gift.name}</div>
       <div class="shop-bonus">好感+20 經驗+${gift.xp}</div>
-      <button class="buy-btn" ${owned || state.coins < gift.price ? "disabled" : ""}>
+      <button type="button" class="buy-btn" ${owned || state.coins < gift.price ? "disabled" : ""}>
         ${owned ? "已送給" + name : "🪙 " + gift.price}
       </button>
     `;
@@ -1530,10 +1690,16 @@ function buyGift(gift) {
 }
 
 function openSettingsModal() {
+  if (questions.length === 0) {
+    ensureQuestionsLoaded().then(() => {
+      if (!el.settingsModal.hidden) openSettingsModal();
+    });
+  }
   const subjects = ["ALL", ...new Set(questions.map((q) => q.subject))];
   el.subjectChips.innerHTML = "";
   for (const sub of subjects) {
     const btn = document.createElement("button");
+    btn.type = "button";
     btn.className = `chip ${state.subjectFilter === sub ? "active" : ""}`;
     btn.textContent = sub === "ALL" ? "全部考科" : sub;
     btn.addEventListener("click", () => {
@@ -1554,15 +1720,65 @@ function openSettingsModal() {
   el.settingsModal.hidden = false;
 }
 
+// Guaranteed immediate press feedback on iOS Safari & mobile PWAs
+function initTouchFeedback() {
+  const PRESSABLE_SELECTOR = "button:not(:disabled), [role='button'], .date-lock-overlay";
+  let pressedEl = null;
+  let clearTimer = null;
+
+  const setPressed = (target) => {
+    const btn = target && target.closest ? target.closest(PRESSABLE_SELECTOR) : null;
+    if (!btn) return;
+    if (clearTimer) {
+      clearTimeout(clearTimer);
+      clearTimer = null;
+    }
+    if (pressedEl && pressedEl !== btn) {
+      pressedEl.classList.remove("is-pressed");
+    }
+    pressedEl = btn;
+    pressedEl.classList.add("is-pressed");
+  };
+
+  const releasePressed = () => {
+    if (!pressedEl) return;
+    const target = pressedEl;
+    pressedEl = null;
+    clearTimer = setTimeout(() => {
+      target.classList.remove("is-pressed");
+    }, 90);
+  };
+
+  document.addEventListener("pointerdown", (e) => setPressed(e.target), { passive: true });
+  document.addEventListener("pointerup", releasePressed, { passive: true });
+  document.addEventListener("pointercancel", releasePressed, { passive: true });
+  document.addEventListener("touchstart", (e) => setPressed(e.target), { passive: true });
+  document.addEventListener("touchend", releasePressed, { passive: true });
+  document.addEventListener("touchcancel", releasePressed, { passive: true });
+}
+
+function onActivate(node, handler) {
+  if (!node) return;
+  node.addEventListener("click", handler);
+  if (node.tagName !== "BUTTON") {
+    node.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        handler(e);
+      }
+    });
+  }
+}
+
 // Event listeners
 document.querySelectorAll(".tab-btn").forEach((btn) => {
   btn.addEventListener("click", () => switchTab(btn.dataset.tab));
 });
 
-el.switchBubu.addEventListener("click", () => switchPet("bubu"));
-el.switchYier.addEventListener("click", () => switchPet("yier"));
+if (el.switchBubu) el.switchBubu.addEventListener("click", () => switchPet("bubu"));
+if (el.switchYier) el.switchYier.addEventListener("click", () => switchPet("yier"));
 
-el.petStage.addEventListener("click", () => {
+onActivate(el.petStage, () => {
   state.stats.petTaps = (state.stats.petTaps || 0) + 1;
   saveState();
   if (isBusyAction) {
@@ -1575,11 +1791,13 @@ el.petStage.addEventListener("click", () => {
   renderHub();
 });
 
-el.openMealMenu.addEventListener("click", () => {
-  el.mealPetName.textContent = PET_META[state.activePet].name;
-  el.mealModal.hidden = false;
-});
-el.closeMeal.addEventListener("click", () => (el.mealModal.hidden = true));
+if (el.openMealMenu) {
+  el.openMealMenu.addEventListener("click", () => {
+    el.mealPetName.textContent = PET_META[state.activePet].name;
+    el.mealModal.hidden = false;
+  });
+}
+if (el.closeMeal) el.closeMeal.addEventListener("click", () => (el.mealModal.hidden = true));
 
 document.querySelectorAll(".meal-option").forEach((btn) => {
   btn.addEventListener("click", () => {
@@ -1599,22 +1817,24 @@ function switchTheaterMode(mode) {
   lockDateTheater();
 }
 
-el.modeDateBtn.addEventListener("click", () => switchTheaterMode("date"));
-el.modeHomeBtn.addEventListener("click", () => switchTheaterMode("home"));
-el.unlockSceneBtn.addEventListener("click", () => openQuiz("date"));
-el.dateLockOverlay.addEventListener("click", () => openQuiz("date"));
+if (el.modeDateBtn) el.modeDateBtn.addEventListener("click", () => switchTheaterMode("date"));
+if (el.modeHomeBtn) el.modeHomeBtn.addEventListener("click", () => switchTheaterMode("home"));
+if (el.unlockSceneBtn) el.unlockSceneBtn.addEventListener("click", () => openQuiz("date"));
+onActivate(el.dateLockOverlay, () => openQuiz("date"));
 
-el.drawLuckyBtn.addEventListener("click", () => {
-  if (state.lastLuckyDate === todayKey()) return;
-  const f = LUCKY_FORTUNES[Math.floor(Math.random() * LUCKY_FORTUNES.length)];
-  state.lastLuckyDate = todayKey();
-  state.stats.luckyDraws = (state.stats.luckyDraws || 0) + 1;
-  state.coins += f.coins;
-  saveState();
-  el.luckyResult.innerHTML = `<strong>${f.grade}（免費獲得 🪙 +${f.coins}）</strong><br/>${f.quote}`;
-  el.luckyResult.hidden = false;
-  render();
-});
+if (el.drawLuckyBtn) {
+  el.drawLuckyBtn.addEventListener("click", () => {
+    if (state.lastLuckyDate === todayKey()) return;
+    const f = LUCKY_FORTUNES[Math.floor(Math.random() * LUCKY_FORTUNES.length)];
+    state.lastLuckyDate = todayKey();
+    state.stats.luckyDraws = (state.stats.luckyDraws || 0) + 1;
+    state.coins += f.coins;
+    saveState();
+    el.luckyResult.innerHTML = `<strong>${f.grade}（免費獲得 🪙 +${f.coins}）</strong><br/>${f.quote}`;
+    el.luckyResult.hidden = false;
+    render();
+  });
+}
 
 if (el.achClaimAll) {
   el.achClaimAll.addEventListener("click", () => {
@@ -1629,61 +1849,69 @@ if (el.achClaimAll) {
       state.coins += added;
       saveState();
       render();
+      showToast(`🎉 已一次領取全部成就獎勵 🪙 +${added}！`);
     }
   });
 }
 
-el.startBlitzBtn.addEventListener("click", () => openQuiz("blitz"));
-el.practiceMistakeBtn.addEventListener("click", () => openQuiz("mistake"));
+if (el.startBlitzBtn) el.startBlitzBtn.addEventListener("click", () => openQuiz("blitz"));
+if (el.practiceMistakeBtn) el.practiceMistakeBtn.addEventListener("click", () => openQuiz("mistake"));
 
-el.openShop.addEventListener("click", openShopModal);
-el.closeShop.addEventListener("click", () => (el.shopModal.hidden = true));
-el.closeQuiz.addEventListener("click", closeQuizModal);
-el.quizContinue.addEventListener("click", handleQuizContinue);
-el.openSettings.addEventListener("click", openSettingsModal);
-el.quickSubjectBtn.addEventListener("click", openSettingsModal);
-el.closeSettings.addEventListener("click", () => (el.settingsModal.hidden = true));
+if (el.openShop) el.openShop.addEventListener("click", openShopModal);
+if (el.closeShop) el.closeShop.addEventListener("click", () => (el.shopModal.hidden = true));
+if (el.closeQuiz) el.closeQuiz.addEventListener("click", closeQuizModal);
+if (el.quizContinue) el.quizContinue.addEventListener("click", handleQuizContinue);
+if (el.openSettings) el.openSettings.addEventListener("click", openSettingsModal);
+if (el.quickSubjectBtn) el.quickSubjectBtn.addEventListener("click", openSettingsModal);
+if (el.closeSettings) el.closeSettings.addEventListener("click", () => (el.settingsModal.hidden = true));
 
-el.exportSave.addEventListener("click", async () => {
-  const code = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
-  el.saveCodeInput.value = code;
-  try {
-    await navigator.clipboard.writeText(code);
-    el.backupMsg.textContent = "已複製存檔碼！可貼到備忘錄保存。";
-  } catch {
-    el.backupMsg.textContent = "已產生存檔碼，請手動全選複製。";
-  }
-});
-
-el.importSave.addEventListener("click", () => {
-  const code = el.saveCodeInput.value.trim();
-  if (!code) return;
-  try {
-    const decoded = JSON.parse(decodeURIComponent(escape(atob(code))));
-    if (!decoded.pets || !decoded.pets.bubu || !decoded.pets.yier) {
-      throw new Error("invalid");
+if (el.exportSave) {
+  el.exportSave.addEventListener("click", async () => {
+    const code = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
+    el.saveCodeInput.value = code;
+    try {
+      await navigator.clipboard.writeText(code);
+      el.backupMsg.textContent = "已複製存檔碼！可貼到備忘錄保存。";
+    } catch {
+      el.backupMsg.textContent = "已產生存檔碼，請手動全選複製。";
     }
-    state = { ...defaultState(), ...decoded };
-    saveState();
-    render();
-    showDailyState(currentDailyIdx);
-    el.backupMsg.textContent = "匯入成功！";
-  } catch {
-    el.backupMsg.textContent = "存檔碼格式不正確，請確認是否完整複製。";
-  }
-});
+  });
+}
 
-el.resetSave.addEventListener("click", () => {
-  if (!confirm("確定要重置布布與一二的所有進度嗎？")) return;
-  state = defaultState();
-  saveState();
-  lockDateTheater();
-  render();
-  showDailyState(0);
-  el.settingsModal.hidden = true;
-});
+if (el.importSave) {
+  el.importSave.addEventListener("click", () => {
+    const code = el.saveCodeInput.value.trim();
+    if (!code) return;
+    try {
+      const decoded = JSON.parse(decodeURIComponent(escape(atob(code))));
+      if (!decoded.pets || !decoded.pets.bubu || !decoded.pets.yier) {
+        throw new Error("invalid");
+      }
+      state = normalizeState(decoded);
+      saveState();
+      render();
+      showDailyState(currentDailyIdx);
+      el.backupMsg.textContent = "匯入成功！";
+    } catch {
+      el.backupMsg.textContent = "存檔碼格式不正確，請確認是否完整複製。";
+    }
+  });
+}
+
+if (el.resetSave) {
+  el.resetSave.addEventListener("click", () => {
+    if (!confirm("確定要重置布布與一二的所有進度嗎？")) return;
+    state = defaultState();
+    saveState();
+    lockDateTheater();
+    render();
+    showDailyState(0);
+    el.settingsModal.hidden = true;
+  });
+}
 
 [el.mealModal, el.quizModal, el.shopModal, el.settingsModal].forEach((modal) => {
+  if (!modal) return;
   modal.addEventListener("click", (e) => {
     if (e.target === modal) {
       if (modal === el.quizModal) closeQuizModal();
@@ -1692,16 +1920,23 @@ el.resetSave.addEventListener("click", () => {
   });
 });
 
-el.speechBubble.addEventListener("click", () => {
-  setDialogue(el.speechBubble, pickDialogue(state.activePet, el.speechBubble.dataset.rawText || ""));
-  spawnParticles("💬", 2);
-});
+if (el.speechBubble) {
+  el.speechBubble.addEventListener("click", () => {
+    setDialogue(el.speechBubble, pickDialogue(state.activePet, el.speechBubble.dataset.rawText || ""));
+    spawnParticles("💬", 2);
+  });
+}
 
-el.coupleSpeech.addEventListener("click", () => {
-  if (!dateSessionActive) return;
-  setDialogue(el.coupleSpeech, pickDialogue("couple", el.coupleSpeech.dataset.rawText || ""));
-  spawnParticles("💕", 3, el.dateFxLayer);
-});
+if (el.coupleSpeech) {
+  el.coupleSpeech.addEventListener("click", () => {
+    if (!dateSessionActive) {
+      openQuiz("date");
+      return;
+    }
+    setDialogue(el.coupleSpeech, pickDialogue("couple", el.coupleSpeech.dataset.rawText || ""));
+    spawnParticles("💕", 3, el.dateFxLayer);
+  });
+}
 
 if (el.pixelCanvas) {
   el.pixelCanvas.addEventListener("click", () => {
@@ -1714,9 +1949,7 @@ if (el.pixelCanvas) {
 if (el.gotoDateBtn) {
   el.gotoDateBtn.addEventListener("click", () => switchTab("date"));
 }
-if (el.togetherHdFrame) {
-  el.togetherHdFrame.addEventListener("click", nextTogetherDialogue);
-}
+onActivate(el.togetherHdFrame, nextTogetherDialogue);
 if (el.togetherDialogue) {
   el.togetherDialogue.addEventListener("click", nextTogetherDialogue);
 }
@@ -1738,6 +1971,7 @@ document.addEventListener("visibilitychange", () => {
 });
 
 async function init() {
+  initTouchFeedback();
   applyTimeDecay();
   if (el.pixelCanvas) {
     theater = new PixelTheater(el.pixelCanvas);
@@ -1747,20 +1981,10 @@ async function init() {
   showDailyState(currentDailyIdx);
   startDailyLoop();
   startDecayLoop();
-  try {
-    const [qRes, dRes] = await Promise.all([
-      fetch("data/questions.json"),
-      fetch("data/dialogues.json"),
-    ]);
-    questions = await qRes.json();
-    if (dRes.ok) {
-      dialogues = await dRes.json();
-      setDialogue(el.speechBubble, pickDialogue(state.activePet, el.speechBubble.dataset.rawText || ""));
-    }
-  } catch (err) {
-    console.error("Failed to load data:", err);
-    setDialogue(el.speechBubble, "無法載入題庫，請確認以網站模式開啟。");
-  }
+
+  // Load questions independently from dialogues so slow/failed dialogues never block quizzes
+  ensureQuestionsLoaded();
+  loadDialogues();
 
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js").catch(() => {});
