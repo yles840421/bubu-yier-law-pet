@@ -2567,3 +2567,103 @@ button,
 }
 
 
+
+/* ===== Google Cloud Sign-In & Sync Box ===== */
+.cloud-auth-box {
+  background: var(--cream);
+  border: 1.5px solid #ead8c7;
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cloud-auth-hint {
+  margin: 0 0 8px 0;
+  font-size: 0.8rem;
+  color: #6b5344;
+  line-height: 1.45;
+}
+
+.google-signin-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1.5px solid #d7c3b2;
+  background: #ffffff;
+  color: #3a271c;
+  font-weight: 700;
+  font-size: 0.9rem;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(90, 56, 36, 0.08);
+}
+
+.google-signin-btn:active {
+  transform: scale(0.98);
+}
+
+.cloud-user-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.cloud-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #e7c9b0;
+  background: #fff;
+  flex-shrink: 0;
+}
+
+.cloud-user-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.cloud-user-name {
+  font-weight: 700;
+  font-size: 0.88rem;
+  color: #3a271c;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cloud-user-email {
+  font-size: 0.76rem;
+  color: #7c6252;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cloud-sync-status {
+  font-size: 0.78rem;
+  color: #2c6e49;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.cloud-sync-status.is-error {
+  color: #a62639;
+}
+
+.cloud-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.cloud-actions .secondary-btn {
+  flex: 1;
+  padding: 8px 10px;
+  font-size: 0.82rem;
+}

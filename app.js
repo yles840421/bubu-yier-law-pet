@@ -13,6 +13,14 @@ import {
   GACHA_CARDS,
   GACHA_SET_MILESTONES,
 } from "./gacha_data.js?v=20";
+import {
+  initFirebaseSync,
+  signInGoogle,
+  signOutGoogle,
+  scheduleCloudSave,
+  forceCloudSave,
+  getCurrentCloudUser,
+} from "./firebase_sync.js?v=22";
 
 const SAVE_KEY = "bubu_yier_law_pet_v1";
 
@@ -647,6 +655,15 @@ const el = {
   statCycleSolved: document.getElementById("stat-cycle-solved"),
   statCorrect: document.getElementById("stat-correct"),
   statRate: document.getElementById("stat-rate"),
+  cloudSignedOut: document.getElementById("cloud-signed-out"),
+  cloudSignedIn: document.getElementById("cloud-signed-in"),
+  googleSigninBtn: document.getElementById("google-signin-btn"),
+  cloudUserAvatar: document.getElementById("cloud-user-avatar"),
+  cloudUserName: document.getElementById("cloud-user-name"),
+  cloudUserEmail: document.getElementById("cloud-user-email"),
+  cloudSyncStatus: document.getElementById("cloud-sync-status"),
+  cloudSyncNow: document.getElementById("cloud-sync-now"),
+  googleSignoutBtn: document.getElementById("google-signout-btn"),
   exportSave: document.getElementById("export-save"),
   importSave: document.getElementById("import-save"),
   saveCodeInput: document.getElementById("save-code-input"),
@@ -713,12 +730,17 @@ function loadState() {
   }
 }
 
+let suppressCloudPush = false;
+
 function saveState() {
   state.lastUpdated = Date.now();
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify(state));
   } catch {
     // Ignore storage errors (e.g. Safari private mode / quota) so gameplay never stalls
+  }
+  if (!suppressCloudPush && getCurrentCloudUser()) {
+    scheduleCloudSave(state);
   }
 }
 
@@ -2926,6 +2948,107 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 
+function hasMeaningfulProgress(st) {
+  if (!st) return false;
+  const ownedCount = Object.keys(st.gacha?.owned || {}).length;
+  return (
+    (st.totalAnswered || 0) > 0 ||
+    (st.solvedIds?.length || 0) > 0 ||
+    (st.feedCount || 0) > 0 ||
+    (st.couple?.dates || 0) > 0 ||
+    ownedCount > 0 ||
+    (st.coins ?? 120) !== 120
+  );
+}
+
+function mergeLocalAndCloudState(localSt, cloudSt) {
+  const localNorm = normalizeState(localSt);
+  const cloudNorm = normalizeState(cloudSt);
+  const localNewer = (localNorm.lastUpdated || 0) >= (cloudNorm.lastUpdated || 0);
+  const base = localNewer ? JSON.parse(JSON.stringify(localNorm)) : JSON.parse(JSON.stringify(cloudNorm));
+  const other = localNewer ? cloudNorm : localNorm;
+
+  // Union solvedIds, claimedAchievements, couple memories, and keep richer numeric progress
+  base.solvedIds = Array.from(new Set([...(base.solvedIds || []), ...(other.solvedIds || [])]));
+  base.claimedAchievements = Array.from(new Set([...(base.claimedAchievements || []), ...(other.claimedAchievements || [])]));
+  base.couple.memories = Array.from(new Set([...(base.couple?.memories || []), ...(other.couple?.memories || [])]));
+  base.coins = Math.max(base.coins || 0, other.coins || 0);
+  base.totalCorrect = Math.max(base.totalCorrect || 0, other.totalCorrect || 0);
+  base.totalAnswered = Math.max(base.totalAnswered || 0, other.totalAnswered || 0);
+  base.bestStreak = Math.max(base.bestStreak || 0, other.bestStreak || 0);
+  base.blitzBest = Math.max(base.blitzBest || 0, other.blitzBest || 0);
+
+  // Merge gacha owned & card copies/ranks by taking max
+  const mergedOwned = { ...(other.gacha?.owned || {}), ...(base.gacha?.owned || {}) };
+  for (const [cid, cnt] of Object.entries(other.gacha?.owned || {})) {
+    mergedOwned[cid] = Math.max(mergedOwned[cid] || 0, cnt || 0);
+  }
+  base.gacha.owned = mergedOwned;
+  if (other.gacha?.cards) {
+    base.gacha.cards = base.gacha.cards || {};
+    for (const [cid, info] of Object.entries(other.gacha.cards)) {
+      const cur = base.gacha.cards[cid];
+      if (!cur || (info?.rank || 0) > (cur.rank || 0) || (info?.copies || 0) > (cur.copies || 0)) {
+        base.gacha.cards[cid] = { ...info };
+      }
+    }
+  }
+  base.gacha.points = Math.max(base.gacha?.points || 0, other.gacha?.points || 0);
+  base.gacha.totalPulls = Math.max(base.gacha?.totalPulls || 0, other.gacha?.totalPulls || 0);
+  base.gacha.claimedMilestones = Array.from(
+    new Set([...(base.gacha?.claimedMilestones || []), ...(other.gacha?.claimedMilestones || [])])
+  );
+
+  return normalizeState(base);
+}
+
+function updateCloudAuthUI(user) {
+  if (!el.cloudSignedOut || !el.cloudSignedIn) return;
+  if (user) {
+    el.cloudSignedOut.hidden = true;
+    el.cloudSignedIn.hidden = false;
+    if (el.cloudUserAvatar) el.cloudUserAvatar.src = user.photoURL || "assets/bubu-idle.png";
+    if (el.cloudUserName) el.cloudUserName.textContent = user.displayName || "Google 使用者";
+    if (el.cloudUserEmail) el.cloudUserEmail.textContent = user.email || "";
+  } else {
+    el.cloudSignedOut.hidden = false;
+    el.cloudSignedIn.hidden = true;
+  }
+}
+
+function updateCloudSyncBadge({ code, detail }) {
+  if (!el.cloudSyncStatus) return;
+  el.cloudSyncStatus.classList.toggle("is-error", code === "error");
+  if (code === "syncing") el.cloudSyncStatus.textContent = `⏳ ${detail || "同步中…"}`;
+  else if (code === "synced") el.cloudSyncStatus.textContent = `☁️ ${detail || "雲端已同步"}`;
+  else if (code === "error") el.cloudSyncStatus.textContent = `⚠️ ${detail || "同步失敗"}`;
+  else el.cloudSyncStatus.textContent = "";
+}
+
+if (el.googleSigninBtn) {
+  el.googleSigninBtn.addEventListener("click", async () => {
+    try {
+      await signInGoogle();
+    } catch {
+      showToast("⚠️ Google 登入失敗，請稍後再試", 2600);
+    }
+  });
+}
+
+if (el.cloudSyncNow) {
+  el.cloudSyncNow.addEventListener("click", async () => {
+    const ok = await forceCloudSave(state);
+    showToast(ok ? "☁️ 已立即同步至 Google 雲端！" : "⚠️ 同步失敗，請檢查網路連線", 2200);
+  });
+}
+
+if (el.googleSignoutBtn) {
+  el.googleSignoutBtn.addEventListener("click", async () => {
+    await signOutGoogle();
+    showToast("👋 已登出 Google 帳號（本機進度已保留）", 2400);
+  });
+}
+
 async function init() {
   initTouchFeedback();
   applyTimeDecay();
@@ -2937,6 +3060,45 @@ async function init() {
   showDailyState(currentDailyIdx);
   startDailyLoop();
   startDecayLoop();
+
+  // Initialize Firebase Google Sign-In & Cloud Firestore Sync
+  initFirebaseSync({
+    onUserChanged: (user) => {
+      updateCloudAuthUI(user);
+    },
+    onSyncStatusChanged: (info) => {
+      updateCloudSyncBadge(info);
+    },
+    onCloudLoaded: async (cloudState) => {
+      const localHasData = hasMeaningfulProgress(state);
+      if (!cloudState) {
+        await forceCloudSave(state);
+        showToast("☁️ 已登入 Google！已將目前本機進度自動備份至雲端", 2800);
+        return;
+      }
+      if (!localHasData) {
+        suppressCloudPush = true;
+        state = normalizeState(cloudState);
+        saveState();
+        suppressCloudPush = false;
+        lockDateTheater();
+        render();
+        if (el.settingsModal && !el.settingsModal.hidden) openSettingsModal();
+        showToast("☁️ 已登入 Google 並載入雲端存檔！", 2600);
+        return;
+      }
+      // Both local and cloud have progress: merge safely without losing anything
+      suppressCloudPush = true;
+      state = mergeLocalAndCloudState(state, cloudState);
+      saveState();
+      suppressCloudPush = false;
+      await forceCloudSave(state);
+      lockDateTheater();
+      render();
+      if (el.settingsModal && !el.settingsModal.hidden) openSettingsModal();
+      showToast("☁️ 已登入並安全合併本機與雲端進度！", 2600);
+    },
+  });
 
   // Load questions independently from dialogues so slow/failed dialogues never block quizzes
   ensureQuestionsLoaded();

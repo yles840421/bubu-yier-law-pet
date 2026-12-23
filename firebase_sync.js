@@ -1,0 +1,179 @@
+// Firebase Google Sign-In & Cloud Firestore Sync for 布布與一二・司律法條養成
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+import {
+  getAuth,
+  GoogleAuthProvider,
+  signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
+  signOut,
+  onAuthStateChanged,
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+import {
+  getFirestore,
+  doc,
+  getDoc,
+  setDoc,
+  serverTimestamp,
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyD8bExLXCTZ7f_fanTsmM4LDRPoPSP2Z48",
+  authDomain: "bubu-yier-law-pet.firebaseapp.com",
+  projectId: "bubu-yier-law-pet",
+  storageBucket: "bubu-yier-law-pet.firebasestorage.app",
+  messagingSenderId: "892672502257",
+  appId: "1:892672502257:web:050dca2c00567288e5bc50",
+  measurementId: "G-BNSNMYY33E",
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const googleProvider = new GoogleAuthProvider();
+googleProvider.setCustomParameters({ prompt: "select_account" });
+
+let currentUser = null;
+let syncTimer = null;
+let statusCb = null;
+let syncInFlight = false;
+let pendingState = null;
+
+function notifyStatus(stateCode, detail = "") {
+  if (typeof statusCb === "function") {
+    statusCb({ code: stateCode, detail, user: currentUser });
+  }
+}
+
+export function getCurrentCloudUser() {
+  return currentUser;
+}
+
+export function initFirebaseSync({ onUserChanged, onCloudLoaded, onSyncStatusChanged }) {
+  statusCb = onSyncStatusChanged || null;
+
+  // Complete any pending redirect sign-in (iOS Safari / PWA fallback)
+  getRedirectResult(auth).catch((err) => {
+    if (err && err.code && err.code !== "auth/no-auth-event") {
+      notifyStatus("error", err.message || err.code);
+    }
+  });
+
+  onAuthStateChanged(auth, async (user) => {
+    currentUser = user || null;
+    if (typeof onUserChanged === "function") {
+      onUserChanged(currentUser);
+    }
+    if (!currentUser) {
+      if (syncTimer) {
+        clearTimeout(syncTimer);
+        syncTimer = null;
+      }
+      pendingState = null;
+      notifyStatus("signed_out");
+      return;
+    }
+
+    notifyStatus("syncing", "正在讀取雲端存檔…");
+    try {
+      const ref = doc(db, "users", currentUser.uid);
+      const snap = await getDoc(ref);
+      const cloudData = snap.exists() ? snap.data() : null;
+      if (typeof onCloudLoaded === "function") {
+        await onCloudLoaded(cloudData?.state || null, cloudData?.clientUpdatedAt || 0, currentUser);
+      }
+      notifyStatus("synced", "雲端已同步");
+    } catch (err) {
+      console.error("Firestore load error:", err);
+      notifyStatus("error", err?.code === "permission-denied" ? "請確認 Firestore 規則已發布" : "雲端讀取失敗，暫以本機存檔遊玩");
+    }
+  });
+}
+
+export async function signInGoogle() {
+  notifyStatus("syncing", "正在開啟 Google 登入…");
+  try {
+    await signInWithPopup(auth, googleProvider);
+  } catch (err) {
+    const code = err?.code || "";
+    if (
+      code === "auth/popup-blocked" ||
+      code === "auth/operation-not-supported-in-this-environment"
+    ) {
+      await signInWithRedirect(auth, googleProvider);
+      return;
+    }
+    if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
+      notifyStatus(currentUser ? "synced" : "signed_out", "已取消登入");
+      return;
+    }
+    console.error("Google sign-in error:", err);
+    notifyStatus("error", code === "auth/unauthorized-domain" ? "網域尚未加入授權清單" : "登入失敗，請稍後再試");
+    throw err;
+  }
+}
+
+export async function signOutGoogle() {
+  if (syncTimer) {
+    clearTimeout(syncTimer);
+    syncTimer = null;
+  }
+  await signOut(auth);
+}
+
+async function flushCloudSave(stateSnapshot) {
+  if (!currentUser) return false;
+  if (syncInFlight) {
+    pendingState = stateSnapshot;
+    return false;
+  }
+  syncInFlight = true;
+  notifyStatus("syncing", "同步至雲端中…");
+  try {
+    const ref = doc(db, "users", currentUser.uid);
+    // Clean JSON-serializable clone so Firestore never rejects undefined values
+    const cleanState = JSON.parse(JSON.stringify(stateSnapshot));
+    await setDoc(
+      ref,
+      {
+        state: cleanState,
+        clientUpdatedAt: Date.now(),
+        updatedAt: serverTimestamp(),
+        email: currentUser.email || "",
+        displayName: currentUser.displayName || "",
+      },
+      { merge: true }
+    );
+    notifyStatus("synced", "雲端已同步");
+    return true;
+  } catch (err) {
+    console.error("Firestore save error:", err);
+    notifyStatus("error", "雲端同步失敗（本機已保存）");
+    return false;
+  } finally {
+    syncInFlight = false;
+    if (pendingState && currentUser) {
+      const next = pendingState;
+      pendingState = null;
+      flushCloudSave(next);
+    }
+  }
+}
+
+export function scheduleCloudSave(stateObj) {
+  if (!currentUser) return;
+  if (syncTimer) clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => {
+    syncTimer = null;
+    flushCloudSave(stateObj);
+  }, 1200);
+}
+
+export async function forceCloudSave(stateObj) {
+  if (!currentUser) return false;
+  if (syncTimer) {
+    clearTimeout(syncTimer);
+    syncTimer = null;
+  }
+  return flushCloudSave(stateObj);
+}

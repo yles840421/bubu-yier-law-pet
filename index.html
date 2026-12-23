@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon" href="assets/bubu-idle.png" />
   <link rel="manifest" href="manifest.webmanifest" />
 
-  <link rel="stylesheet" href="style.css?v=21" />
+  <link rel="stylesheet" href="style.css?v=22" />
 </head>
 <body ontouchstart="">
   <div class="app-shell">
@@ -471,6 +471,33 @@
       </div>
 
       <section class="settings-section">
+        <h4>☁️ Google 帳號雲端存檔</h4>
+        <div class="cloud-auth-box">
+          <div id="cloud-signed-out">
+            <p class="cloud-auth-hint">登入後會自動將目前本機進度備份至雲端，換手機或清快取都不會遺失！</p>
+            <button type="button" id="google-signin-btn" class="google-signin-btn">
+              <span>🔑</span>
+              <span>使用 Google 帳號登入並同步</span>
+            </button>
+          </div>
+          <div id="cloud-signed-in" hidden>
+            <div class="cloud-user-row">
+              <img id="cloud-user-avatar" class="cloud-avatar" src="assets/bubu-idle.png" alt="頭像" referrerpolicy="no-referrer" />
+              <div class="cloud-user-meta">
+                <div id="cloud-user-name" class="cloud-user-name">使用者</div>
+                <div id="cloud-user-email" class="cloud-user-email"></div>
+              </div>
+            </div>
+            <div id="cloud-sync-status" class="cloud-sync-status">☁️ 雲端已同步</div>
+            <div class="cloud-actions">
+              <button type="button" id="cloud-sync-now" class="secondary-btn">立即同步</button>
+              <button type="button" id="google-signout-btn" class="secondary-btn">登出帳號</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="settings-section">
         <h4>司律考科篩選</h4>
         <div id="subject-chips" class="chip-group"></div>
       </section>
@@ -503,6 +530,6 @@
 
   <div id="app-toast" class="app-toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="app.js?v=21"></script>
+  <script type="module" src="app.js?v=22"></script>
 </body>
 </html>
