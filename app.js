@@ -261,6 +261,69 @@ function defaultState() {
   };
 }
 
+const TOGETHER_SCENES = [
+  {
+    id: "sofa_tv",
+    emoji: "🛋️",
+    title: "窩沙發看電視",
+    badge: "🛋️ 窩沙發看電視吃爆米花",
+    img: "assets/together/sofa_tv.webp",
+    requiredDates: 0,
+    dialogues: [
+      "布布：「這部律政劇的反轉太神了！」一二：「爆米花先分我一口，蓋毯子貼貼看最幸福～🍿」",
+      "一二：「欸布布，主角剛剛主張的那條是不是民法184？」布布：「沒錯！連看劇都在複習司律哈哈📺」",
+      "布布：「冷氣有點冷，小被被分你一半！」一二：「暖呼呼的～再靠過來一點點嘛💕」",
+      "一二：「剛剛那顆焦糖爆米花超大顆，我留給你吃！」布布：「哇謝謝一二，你對我最好了😋」",
+      "布布：「看完這集我們就去刷 5 題刑法好不好？」一二：「成交！先讓我把這集片尾彩蛋看完✨」",
+      "一二：「布布你吃爆米花黏到腮紅上了哈哈！」布布：「唔？幫我拿掉啦～（臉紅）」",
+      "布布：「考完司律那天，我們要在沙發上連追十集！」一二：「還要配超大桶焦糖爆米花跟冰可樂🥤」",
+      "一二：「靠在布布軟綿綿的肩膀上看電視，感覺一整天的疲勞都消滅時效完成了～」",
+    ],
+  },
+  {
+    id: "cook_wait",
+    emoji: "🍳",
+    title: "下廚與期待等吃",
+    badge: "🍳 布布大廚煮菜 × 一二敲碗等吃",
+    img: "assets/together/cook_wait.webp",
+    requiredDates: 1,
+    dialogues: [
+      "一二（敲碗）：「哇好香喔！布布大廚今天煮什麼好料？」布布：「秘密特製元氣濃湯，馬上出鍋囉！🍲」",
+      "布布：「我踩在小板凳上攪拌超穩的！」一二：「眼睛都亮起來了，叉子湯匙已就定位✨」",
+      "一二：「依民法餐桌期待權，我請求布布於 3 分鐘內給付熱騰騰晚餐！」布布：「哈哈遵命，馬上履行債務！」",
+      "布布：「加了一點愛心秘方，喝完背法條保證過目不忘！」一二：「那我要喝兩大碗😋」",
+      "一二：「聞到這個味道，肚子咕嚕咕嚕叫到鄰居都聽到了啦～」布布：「再忍十秒，試喝一口剛剛好！」",
+      "布布：「一二乖乖坐著等，小心不要偷吃餐桌上的吐司喔！」一二：「才沒有呢～（偷偷吞口水）」",
+      "一二：「今天你下廚，等一下洗碗就交給我吧！」布布：「分工合作最棒了，先吃飽才有力氣衝司律💕」",
+      "布布：「叮叮叮～主廚特餐完成！」一二：「耶！！開動囉，布布料理世界第一好吃👏」",
+    ],
+  },
+  {
+    id: "study_cozy",
+    emoji: "📖",
+    title: "書房陪讀下午茶",
+    badge: "📖 書房陪讀 × 愛心午茶點心",
+    img: "assets/together/study_cozy.webp",
+    requiredDates: 2,
+    dialogues: [
+      "一二：「認真唸書的布布辛苦啦！熱奶茶跟巧克力餅乾送達～」布布：「哇太貼心了，瞬間滿血復活！☕」",
+      "布布：「戴上圓眼鏡翻這本紅皮六法，感覺專業度加倍！」一二：「先吃片餅乾補充腦力，刑法總則交給你🍪」",
+      "一二：「布布考你喔，毀損罪是刑法第幾條？」布布：「第 354 條！答對可以多吃一片餅乾嗎？」",
+      "布布：「有你端下午茶來陪讀，枯燥的法條都變甜了～」一二：「那你一定要高分上榜請我吃大餐喔💕」",
+      "一二：「書桌檯燈暖暖的，你畫重點的樣子好可愛！」布布：「嘿嘿被你誇到都不好意思了📖」",
+      "布布：「這題行政法爭點我卡住了…」一二：「別急，喝口熱茶深呼吸，我們兩個一起看一定懂！」",
+      "一二：「餅乾是我剛剛烤的，沒加任何違法添加物，符合比例原則！」布布：「哈哈這口香脆滿分！」",
+      "布布：「休息十分鐘，等等換我幫你抽考民法債編喔！」一二：「沒問題，一二隨時接招✨」",
+    ],
+  },
+];
+
+const COMING_SOON_TOGETHER = [
+  { emoji: "🛏️", title: "午後貼貼午睡", sub: "下輪額度解鎖" },
+  { emoji: "🌅", title: "陽台看夕陽", sub: "下輪額度解鎖" },
+  { emoji: "🎂", title: "一起做蛋糕", sub: "下輪額度解鎖" },
+];
+
 let state = loadState();
 let questions = [];
 let dialogues = { bubu: [], yier: [], couple: [] };
@@ -276,6 +339,9 @@ let theaterMode = "date";
 let activeScenario = null;
 let dateSessionActive = false;
 let theater = null;
+let activeTogetherId = TOGETHER_SCENES[0].id;
+let togetherLineIdx = 0;
+let hasNewTogetherUnlock = false;
 
 // DOM refs
 const el = {
@@ -313,7 +379,9 @@ const el = {
   // Tabs
   tabPet: document.getElementById("tab-pet"),
   tabDate: document.getElementById("tab-date"),
+  tabTogether: document.getElementById("tab-together"),
   tabHub: document.getElementById("tab-hub"),
+  togetherDot: document.getElementById("together-dot"),
   hubDot: document.getElementById("hub-dot"),
   // Date / Pixel Theater tab
   coupleTitle: document.getElementById("couple-title"),
@@ -333,6 +401,17 @@ const el = {
   coupleSpeech: document.getElementById("couple-speech"),
   dateFxLayer: document.getElementById("date-fx-layer"),
   dateMemories: document.getElementById("date-memories"),
+  // Together HD Living Space tab
+  togetherLevelBadge: document.getElementById("together-level-badge"),
+  gotoDateBtn: document.getElementById("goto-date-btn"),
+  togetherDatesCount: document.getElementById("together-dates-count"),
+  togetherUnlockedCount: document.getElementById("together-unlocked-count"),
+  togetherHdFrame: document.getElementById("together-hd-frame"),
+  togetherSceneBadge: document.getElementById("together-scene-badge"),
+  togetherHdImg: document.getElementById("together-hd-img"),
+  togetherFxLayer: document.getElementById("together-fx-layer"),
+  togetherDialogue: document.getElementById("together-dialogue"),
+  togetherGallery: document.getElementById("together-gallery"),
   // Hub tab
   luckyStatus: document.getElementById("lucky-status"),
   drawLuckyBtn: document.getElementById("draw-lucky-btn"),
@@ -590,15 +669,105 @@ function playScenario(sc, useRandomCoupleLine = false) {
   renderDateTab();
 }
 
+function isTogetherUnlocked(scene) {
+  return (state.couple?.dates || 0) >= scene.requiredDates;
+}
+
+function selectTogetherScene(sceneId) {
+  const sc = TOGETHER_SCENES.find((s) => s.id === sceneId);
+  if (!sc || !isTogetherUnlocked(sc)) return;
+  activeTogetherId = sc.id;
+  togetherLineIdx = 0;
+  el.togetherSceneBadge.textContent = sc.badge;
+  el.togetherHdImg.src = sc.img;
+  el.togetherDialogue.textContent = sc.dialogues[0];
+  renderTogetherTab();
+}
+
+function nextTogetherDialogue() {
+  const sc = TOGETHER_SCENES.find((s) => s.id === activeTogetherId) || TOGETHER_SCENES[0];
+  togetherLineIdx = (togetherLineIdx + 1) % sc.dialogues.length;
+  el.togetherDialogue.textContent = sc.dialogues[togetherLineIdx];
+  spawnParticles("💕", 4, el.togetherFxLayer);
+}
+
+function renderTogetherTab() {
+  if (!el.togetherGallery) return;
+  const dates = state.couple?.dates || 0;
+  const unlockedList = TOGETHER_SCENES.filter(isTogetherUnlocked);
+  if (!unlockedList.some((s) => s.id === activeTogetherId)) {
+    activeTogetherId = TOGETHER_SCENES[0].id;
+  }
+
+  const activeSc = TOGETHER_SCENES.find((s) => s.id === activeTogetherId) || TOGETHER_SCENES[0];
+  el.togetherLevelBadge.textContent = `💕 Lv.${state.couple.level} ${getCoupleTitle(state.couple.level)}`;
+  el.togetherDatesCount.textContent = dates;
+  el.togetherUnlockedCount.textContent = `${unlockedList.length}/${TOGETHER_SCENES.length}`;
+  el.togetherSceneBadge.textContent = activeSc.badge;
+  if (!el.togetherHdImg.src.endsWith(activeSc.img)) {
+    el.togetherHdImg.src = activeSc.img;
+    el.togetherDialogue.textContent = activeSc.dialogues[0];
+  }
+  if (el.togetherDot) {
+    el.togetherDot.hidden = !hasNewTogetherUnlock;
+  }
+
+  el.togetherGallery.innerHTML = "";
+  for (const sc of TOGETHER_SCENES) {
+    const unlocked = isTogetherUnlocked(sc);
+    const active = sc.id === activeTogetherId;
+    const card = document.createElement("button");
+    card.className = `tg-card ${unlocked ? "" : "locked"} ${active ? "active" : ""}`;
+    card.innerHTML = `
+      <div class="tg-thumb-wrap">
+        <img src="${sc.img}" alt="${sc.title}" class="tg-thumb" loading="lazy" />
+        ${unlocked ? "" : `<div class="tg-lock-badge">🔒<br/>約會 ${sc.requiredDates} 次</div>`}
+      </div>
+      <div class="tg-title">${sc.emoji} ${sc.title}</div>
+    `;
+    card.addEventListener("click", () => {
+      if (unlocked) {
+        selectTogetherScene(sc.id);
+        spawnParticles("💖", 4, el.togetherFxLayer);
+      } else {
+        const left = sc.requiredDates - dates;
+        el.togetherDialogue.textContent = `🔒 還差 ${left} 次像素約會即可解鎖「${sc.title}」高畫質相處插畫！快去「💕 約會」增加雙熊好感吧～`;
+        spawnParticles("💕", 2, el.togetherFxLayer);
+      }
+    });
+    el.togetherGallery.appendChild(card);
+  }
+
+  for (const soon of COMING_SOON_TOGETHER) {
+    const card = document.createElement("div");
+    card.className = "tg-card coming-soon";
+    card.innerHTML = `
+      <div class="tg-thumb-wrap">
+        <div class="tg-soon-placeholder">
+          <span>${soon.emoji}</span>
+          <span class="tg-soon-sub">${soon.sub}</span>
+        </div>
+      </div>
+      <div class="tg-title">${soon.title}</div>
+    `;
+    el.togetherGallery.appendChild(card);
+  }
+}
+
 function switchTab(tabName) {
   activeTab = tabName;
   el.tabPet.hidden = tabName !== "pet";
   el.tabDate.hidden = tabName !== "date";
+  if (el.tabTogether) el.tabTogether.hidden = tabName !== "together";
   el.tabHub.hidden = tabName !== "hub";
 
   el.petSwitcher.hidden = tabName !== "pet";
   el.pageTitlePill.hidden = tabName === "pet";
-  if (tabName === "date") el.pageTitlePill.textContent = "💕 布布 × 一二";
+  if (tabName === "date") el.pageTitlePill.textContent = "💕 像素約會";
+  if (tabName === "together") {
+    el.pageTitlePill.textContent = "🏡 雙熊相處小窩";
+    hasNewTogetherUnlock = false;
+  }
   if (tabName === "hub") el.pageTitlePill.textContent = "🏆 挑戰與成就";
 
   if (theater) {
@@ -774,6 +943,7 @@ function render() {
     state.subjectFilter === "ALL" ? "全部司律考科" : state.subjectFilter;
 
   renderDateTab();
+  renderTogetherTab();
   renderHub();
 }
 
@@ -964,7 +1134,15 @@ function handleAnswer(selectedIdx) {
         : modePool[Math.floor(Math.random() * modePool.length)];
       currentQuiz.unlockedScenario = picked;
 
+      const prevDates = state.couple.dates;
       state.couple.dates += 1;
+      const newlyUnlockedHD = TOGETHER_SCENES.find(
+        (sc) => sc.requiredDates > prevDates && sc.requiredDates <= state.couple.dates
+      );
+      if (newlyUnlockedHD) {
+        hasNewTogetherUnlock = true;
+        activeTogetherId = newlyUnlockedHD.id;
+      }
       const cUp = addXp(state.couple, 35);
       if (!state.couple.memories.includes(picked.id)) {
         state.couple.memories.push(picked.id);
@@ -974,9 +1152,13 @@ function handleAnswer(selectedIdx) {
         state.pets[k].mood = clamp(state.pets[k].mood + 12);
         state.pets[k].affection = clamp((state.pets[k].affection ?? 75) + 15);
       }
-      el.feedbackTitle.textContent = cUp
-        ? `💕 解鎖「${picked.title}」！甜蜜升級＋🪙+30！`
-        : `💕 互動成功！解鎖「${picked.title}」＋🪙+30！`;
+      if (newlyUnlockedHD) {
+        el.feedbackTitle.textContent = `🎉 雙熊好感上升！解鎖高畫質相處「${newlyUnlockedHD.title}」＋🪙+30！`;
+      } else {
+        el.feedbackTitle.textContent = cUp
+          ? `💕 解鎖「${picked.title}」！甜蜜升級＋🪙+30！`
+          : `💕 互動成功！解鎖「${picked.title}」＋🪙+30！`;
+      }
       el.feedbackTitle.style.color = "#C93B6B";
       el.quizContinue.textContent = "去看布布與一二互動 💕";
     } else if (currentQuiz.actionKey === "mistake") {
@@ -1261,6 +1443,16 @@ if (el.pixelCanvas) {
     el.coupleSpeech.textContent = pickDialogue("couple", el.coupleSpeech.textContent);
     spawnParticles("💕", 4, el.dateFxLayer);
   });
+}
+
+if (el.gotoDateBtn) {
+  el.gotoDateBtn.addEventListener("click", () => switchTab("date"));
+}
+if (el.togetherHdFrame) {
+  el.togetherHdFrame.addEventListener("click", nextTogetherDialogue);
+}
+if (el.togetherDialogue) {
+  el.togetherDialogue.addEventListener("click", nextTogetherDialogue);
 }
 
 // Re-apply time decay every minute & whenever the iOS PWA resumes from background
