@@ -1,9 +1,9 @@
-const CACHE_NAME = "bubu-yier-law-v20";
+const CACHE_NAME = "bubu-yier-law-v21";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) =>
-      cache.addAll(["data/questions.json"]).catch(() => {})
+      cache.addAll(["data/questions.json?v=21"]).catch(() => {})
     )
   );
   self.skipWaiting();

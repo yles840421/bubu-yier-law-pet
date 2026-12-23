@@ -255,6 +255,7 @@ function defaultState() {
     lastLuckyDate: "",
     blitzBest: 0,
     mistakes: [],
+    solvedIds: [],
     claimedAchievements: [],
     props: {},
     gacha: {
@@ -643,6 +644,7 @@ const el = {
   closeSettings: document.getElementById("close-settings"),
   subjectChips: document.getElementById("subject-chips"),
   statTotalQ: document.getElementById("stat-total-q"),
+  statCycleSolved: document.getElementById("stat-cycle-solved"),
   statCorrect: document.getElementById("stat-correct"),
   statRate: document.getElementById("stat-rate"),
   exportSave: document.getElementById("export-save"),
@@ -696,6 +698,7 @@ function normalizeState(parsed) {
       },
     },
     mistakes: Array.isArray(parsed.mistakes) ? parsed.mistakes : [],
+    solvedIds: Array.isArray(parsed.solvedIds) ? parsed.solvedIds : [],
     claimedAchievements: Array.isArray(parsed.claimedAchievements) ? parsed.claimedAchievements : [],
   };
 }
@@ -1361,8 +1364,23 @@ function pickQuestion(fromMistakes = false, excludeId = null) {
       ? questions
       : questions.filter((q) => q.subject === state.subjectFilter);
   const base = pool.length > 0 ? pool : questions;
-  const filtered = excludeId && base.length > 1 ? base.filter((q) => q.id !== excludeId) : base;
-  return filtered[Math.floor(Math.random() * filtered.length)];
+  if (base.length === 0) return null;
+
+  const solvedSet = new Set(Array.isArray(state.solvedIds) ? state.solvedIds : []);
+  let unsolved = base.filter((q) => !solvedSet.has(q.id));
+
+  // Once every question in this pool has been answered correctly, start a fresh cycle for this pool!
+  if (unsolved.length === 0) {
+    const baseIds = new Set(base.map((q) => q.id));
+    state.solvedIds = (state.solvedIds || []).filter((id) => !baseIds.has(id));
+    saveState();
+    const scopeName = state.subjectFilter === "ALL" ? "全部題庫" : state.subjectFilter;
+    showToast(`🎉 太強了！「${scopeName}」全部 ${base.length} 題都已答對一輪，開啟全新一輪刷題！`, 3400);
+    unsolved = base;
+  }
+
+  const candidates = excludeId && unsolved.length > 1 ? unsolved.filter((q) => q.id !== excludeId) : unsolved;
+  return candidates[Math.floor(Math.random() * candidates.length)];
 }
 
 function buildHintText(q) {
@@ -1639,7 +1657,7 @@ function ensureQuestionsLoaded(forceRetry = false) {
 
   questionsPromise = (async () => {
     try {
-      const data = await fetchQuestionsOnce("data/questions.json");
+      const data = await fetchQuestionsOnce("data/questions.json?v=21");
       questions = data;
       usingFallbackQuestions = false;
       return questions;
@@ -1812,6 +1830,14 @@ function recordMistake(qId) {
   }
 }
 
+function recordSolved(qId) {
+  if (!qId) return;
+  if (!Array.isArray(state.solvedIds)) state.solvedIds = [];
+  if (!state.solvedIds.includes(qId)) {
+    state.solvedIds.push(qId);
+  }
+}
+
 function handleAnswer(selectedIdx) {
   if (!currentQuiz || currentQuiz.answered) return;
   if (currentQuiz.eliminatedIdxs.has(selectedIdx)) return;
@@ -1852,6 +1878,7 @@ function handleAnswer(selectedIdx) {
 
   // Blitz rapid-fire handling
   if (currentQuiz.actionKey === "blitz") {
+    const answeredQId = currentQuiz.question.id;
     if (chosen.isCorrect) {
       currentQuiz.blitzScore += 1;
       state.totalCorrect += 1;
@@ -1859,15 +1886,16 @@ function handleAnswer(selectedIdx) {
       state.bestStreak = Math.max(state.bestStreak, state.streak);
       const sub = currentQuiz.question.subject;
       state.stats.subjectCorrect[sub] = (state.stats.subjectCorrect[sub] || 0) + 1;
+      recordSolved(answeredQId);
     } else {
       if (!b.shield) state.streak = 0;
       else showToast("🛡️ 連勝守護盾發動！保住連勝紀錄！");
-      recordMistake(currentQuiz.question.id);
+      recordMistake(answeredQId);
     }
     saveState();
     setTimeout(() => {
       if (currentQuiz && currentQuiz.actionKey === "blitz" && !currentQuiz.blitzEnded && currentQuiz.blitzLeft > 0) {
-        const nextQ = pickQuestion(false);
+        const nextQ = pickQuestion(false, answeredQId);
         renderQuestionInModal(nextQ, `⚡ 閃電戰：已答對 ${currentQuiz.blitzScore} 題`, true);
       }
     }, 450);
@@ -1880,6 +1908,7 @@ function handleAnswer(selectedIdx) {
     state.bestStreak = Math.max(state.bestStreak, state.streak);
     const sub = currentQuiz.question.subject;
     state.stats.subjectCorrect[sub] = (state.stats.subjectCorrect[sub] || 0) + 1;
+    recordSolved(currentQuiz.question.id);
 
     if (currentQuiz.actionKey === "date") {
       currentQuiz.won = true;
@@ -2604,7 +2633,15 @@ function openSettingsModal() {
     el.subjectChips.appendChild(btn);
   }
 
+  const activePool =
+    state.subjectFilter === "ALL"
+      ? questions
+      : questions.filter((q) => q.subject === state.subjectFilter);
+  const solvedSet = new Set(Array.isArray(state.solvedIds) ? state.solvedIds : []);
+  const solvedInPool = activePool.filter((q) => solvedSet.has(q.id)).length;
+
   el.statTotalQ.textContent = questions.length;
+  if (el.statCycleSolved) el.statCycleSolved.textContent = `${solvedInPool}/${activePool.length}`;
   el.statCorrect.textContent = state.totalCorrect;
   const rate =
     state.totalAnswered > 0 ? Math.round((state.totalCorrect / state.totalAnswered) * 100) : 0;

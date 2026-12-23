@@ -633,8 +633,9 @@ html, body {
 }
 
 .record-box {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px 10px;
   background: var(--cream);
   padding: 10px 14px;
   border-radius: 14px;
