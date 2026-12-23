@@ -13,7 +13,7 @@
   <link rel="apple-touch-icon" href="assets/bubu-idle.png" />
   <link rel="manifest" href="manifest.webmanifest" />
 
-  <link rel="stylesheet" href="style.css?v=6" />
+  <link rel="stylesheet" href="style.css?v=12" />
 </head>
 <body>
   <div class="app-shell">
@@ -21,10 +21,10 @@
     <header class="top-bar">
       <div class="pet-switcher" id="pet-switcher" role="tablist" aria-label="切換寵物">
         <button id="switch-bubu" class="switch-btn active" data-pet="bubu" role="tab" aria-selected="true">
-          🐻 布布
+          🐻 布布<span id="dot-bubu" class="care-dot" hidden></span>
         </button>
         <button id="switch-yier" class="switch-btn" data-pet="yier" role="tab" aria-selected="false">
-          🐼 一二
+          🐼 一二<span id="dot-yier" class="care-dot" hidden></span>
         </button>
       </div>
       <div class="page-title-pill" id="page-title-pill" hidden>💕 布布 × 一二</div>
@@ -49,6 +49,8 @@
           <div id="streak-badge" class="streak-badge" hidden>🔥 連對 <span id="streak-count">0</span></div>
         </div>
 
+        <div id="care-alert" class="care-alert" hidden></div>
+
         <div class="speech-bubble" id="speech-bubble">
           答對法條題目，就可以陪我玩喔！
         </div>
@@ -68,7 +70,7 @@
           <span class="gifts-empty">尚未送禮物，答題賺金幣去禮物店逛逛吧！</span>
         </div>
 
-        <!-- Status Bars -->
+        <!-- Status Bars (Hunger, Mood, Affection decay over time; XP levels up) -->
         <div class="stats-grid">
           <div class="stat-row">
             <span class="stat-label">🍙 飽食</span>
@@ -81,7 +83,12 @@
             <span id="val-mood" class="stat-val">75</span>
           </div>
           <div class="stat-row">
-            <span class="stat-label">💖 親密</span>
+            <span class="stat-label">💗 好感</span>
+            <div class="bar-track"><div id="bar-affection" class="bar-fill affection" style="width: 70%"></div></div>
+            <span id="val-affection" class="stat-val">70</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">⭐ 經驗</span>
             <div class="bar-track"><div id="bar-xp" class="bar-fill xp" style="width: 0%"></div></div>
             <span id="val-xp" class="stat-val">0/100</span>
           </div>
@@ -119,7 +126,7 @@
       </div>
     </div>
 
-    <!-- TAB 2: PIXEL THEATER (DATE & HOME, 60 SCENARIOS) -->
+    <!-- TAB 2: PIXEL THEATER (QUIZ-GATED DATE & HOME, 60 SCENARIOS) -->
     <div id="tab-date" class="tab-view" hidden>
       <section class="stage-card date-stage-card">
         <div class="pet-header">
@@ -127,7 +134,7 @@
             <span class="pet-name">雙熊像素劇場</span>
             <span id="couple-title" class="level-badge couple-badge">💕 Lv.1 司律好戰友</span>
           </div>
-          <span id="date-count-badge" class="streak-badge">已解鎖 1/60</span>
+          <span id="date-count-badge" class="streak-badge">已收集 0/60</span>
         </div>
 
         <div class="stat-row">
@@ -142,26 +149,30 @@
           <button id="mode-home-btn" class="mode-pill" data-mode="home">🏡 回家同居 (30)</button>
         </div>
 
-        <!-- Live Pixel-Art Canvas Theater -->
+        <!-- Live Pixel-Art Canvas Theater (Locked behind curtain until quiz answered!) -->
         <div class="pixel-theater-wrap">
-          <div class="couple-bg-label" id="couple-scene-label">🎡 遊樂園並肩盪鞦韆</div>
+          <div class="couple-bg-label" id="couple-scene-label" hidden>🎡 遊樂園並肩盪鞦韆</div>
           <canvas id="pixel-theater-canvas" class="pixel-canvas" aria-label="布布與一二像素互動劇場"></canvas>
+          <div id="date-lock-overlay" class="date-lock-overlay">
+            <div id="lock-emoji" class="lock-emoji">💕</div>
+            <div id="lock-title" class="lock-title">布布與一二正在等你安排約會！</div>
+            <div id="lock-sub" class="lock-sub">答對 1 題司律法條，即可開啟專屬像素約會動畫</div>
+          </div>
           <div id="date-fx-layer" class="fx-layer" aria-hidden="true"></div>
         </div>
 
         <div class="speech-bubble couple-speech" id="couple-speech">
-          布布與一二正在像素小窩裡互動中！點下方按鈕隨機切換或答題解鎖全部 60 種情境～
+          回答司律法條問題，就會立刻開啟布布與一二的專屬約會互動畫面喔！
         </div>
 
-        <!-- Theater Controls -->
-        <div class="theater-actions">
-          <button id="random-scene-btn" class="secondary-btn">🎲 隨機換情境</button>
-          <button id="unlock-scene-btn" class="primary-btn">✨ 答題甜蜜互動 (+🪙30)</button>
+        <!-- Single Quiz-Gated Action Button -->
+        <div class="theater-actions single">
+          <button id="unlock-scene-btn" class="primary-btn">✨ 回答司律題目・開啟約會互動 (+🪙30)</button>
         </div>
 
-        <!-- 60-Scenario Interactive Album -->
+        <!-- 60-Scenario Discovery Collection (Read-Only Badges) -->
         <div class="memories-box">
-          <div class="memories-title">📖 點擊重播情境（<span id="album-mode-label">外出約會</span> 30 種）</div>
+          <div class="memories-title">📖 互動回憶圖鑑（<span id="album-mode-label">外出約會</span>・答題隨機解鎖）</div>
           <div id="date-memories" class="scenario-chips"></div>
         </div>
       </section>
@@ -333,6 +344,6 @@
     </div>
   </div>
 
-  <script type="module" src="app.js?v=9"></script>
+  <script type="module" src="app.js?v=12"></script>
 </body>
 </html>

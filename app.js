@@ -1,4 +1,4 @@
-import { PixelTheater, SCENARIOS } from "./pixel_theater.js?v=8";
+import { PixelTheater, SCENARIOS } from "./pixel_theater.js?v=12";
 
 const SAVE_KEY = "bubu_yier_law_pet_v1";
 
@@ -237,6 +237,7 @@ const LEVEL_TITLES = [
 ];
 
 function defaultState() {
+  const now = Date.now();
   return {
     activePet: "bubu",
     coins: 30,
@@ -246,15 +247,16 @@ function defaultState() {
     totalAnswered: 0,
     totalCorrect: 0,
     subjectFilter: "ALL",
-    lastUpdated: Date.now(),
+    lastUpdated: now,
+    lastDecayAt: now,
     lastLuckyDate: "",
     blitzBest: 0,
     mistakes: [],
     claimedAchievements: [],
     couple: { level: 1, xp: 0, dates: 0, memories: [] },
     pets: {
-      bubu: { hunger: 75, mood: 80, xp: 0, level: 1, gifts: [] },
-      yier: { hunger: 75, mood: 80, xp: 0, level: 1, gifts: [] },
+      bubu: { hunger: 75, mood: 80, affection: 75, xp: 0, level: 1, gifts: [] },
+      yier: { hunger: 75, mood: 80, affection: 75, xp: 0, level: 1, gifts: [] },
     },
   };
 }
@@ -265,12 +267,14 @@ let dialogues = { bubu: [], yier: [], couple: [] };
 let currentQuiz = null;
 let poseTimer = null;
 let dailyTimer = null;
+let decayTimer = null;
 let blitzInterval = null;
 let currentDailyIdx = Math.floor(Math.random() * DAILY_STATES.length);
 let isBusyAction = false;
 let activeTab = "pet";
 let theaterMode = "date";
-let activeScenario = SCENARIOS.find((s) => s.mode === "date") || SCENARIOS[0];
+let activeScenario = null;
+let dateSessionActive = false;
 let theater = null;
 
 // DOM refs
@@ -279,11 +283,14 @@ const el = {
   pageTitlePill: document.getElementById("page-title-pill"),
   switchBubu: document.getElementById("switch-bubu"),
   switchYier: document.getElementById("switch-yier"),
+  dotBubu: document.getElementById("dot-bubu"),
+  dotYier: document.getElementById("dot-yier"),
   coinCount: document.getElementById("coin-count"),
   petName: document.getElementById("pet-name"),
   petTitle: document.getElementById("pet-title"),
   streakBadge: document.getElementById("streak-badge"),
   streakCount: document.getElementById("streak-count"),
+  careAlert: document.getElementById("care-alert"),
   speechBubble: document.getElementById("speech-bubble"),
   petStage: document.getElementById("pet-stage"),
   activityBadge: document.getElementById("activity-badge"),
@@ -297,6 +304,8 @@ const el = {
   valHunger: document.getElementById("val-hunger"),
   barMood: document.getElementById("bar-mood"),
   valMood: document.getElementById("val-mood"),
+  barAffection: document.getElementById("bar-affection"),
+  valAffection: document.getElementById("val-affection"),
   barXp: document.getElementById("bar-xp"),
   valXp: document.getElementById("val-xp"),
   currentSubjectLabel: document.getElementById("current-subject-label"),
@@ -313,9 +322,12 @@ const el = {
   valCouple: document.getElementById("val-couple"),
   coupleSceneLabel: document.getElementById("couple-scene-label"),
   pixelCanvas: document.getElementById("pixel-theater-canvas"),
+  dateLockOverlay: document.getElementById("date-lock-overlay"),
+  lockEmoji: document.getElementById("lock-emoji"),
+  lockTitle: document.getElementById("lock-title"),
+  lockSub: document.getElementById("lock-sub"),
   modeDateBtn: document.getElementById("mode-date-btn"),
   modeHomeBtn: document.getElementById("mode-home-btn"),
-  randomSceneBtn: document.getElementById("random-scene-btn"),
   unlockSceneBtn: document.getElementById("unlock-scene-btn"),
   albumModeLabel: document.getElementById("album-mode-label"),
   coupleSpeech: document.getElementById("couple-speech"),
@@ -379,6 +391,7 @@ function loadState() {
     return {
       ...def,
       ...parsed,
+      lastDecayAt: parsed.lastDecayAt || parsed.lastUpdated || Date.now(),
       couple: { ...def.couple, ...(parsed.couple || {}) },
       pets: {
         bubu: { ...def.pets.bubu, ...(parsed.pets?.bubu || {}) },
@@ -402,16 +415,35 @@ function todayKey() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+// Smooth time-based decay for hunger, mood, affection, and couple sweetness
 function applyTimeDecay() {
   const now = Date.now();
-  const hoursPassed = Math.floor((now - (state.lastUpdated || now)) / (1000 * 60 * 60));
-  if (hoursPassed <= 0) return;
-  const decay = Math.min(40, hoursPassed * 2);
+  const last = state.lastDecayAt || state.lastUpdated || now;
+  const elapsedMs = now - last;
+  // Tick whenever at least 1 minute has elapsed
+  if (elapsedMs < 60 * 1000) return false;
+
+  const hours = elapsedMs / (1000 * 60 * 60);
   for (const key of ["bubu", "yier"]) {
-    state.pets[key].hunger = Math.max(15, state.pets[key].hunger - decay);
-    state.pets[key].mood = Math.max(15, state.pets[key].mood - decay);
+    const p = state.pets[key];
+    // Hunger drops ~6/hr (1 pt per 10 min)
+    p.hunger = clamp(p.hunger - hours * 6, 0, 100);
+    // Mood drops ~4.5/hr normally, faster (~8/hr) if hungry
+    const moodRate = p.hunger < 35 ? 8 : 4.5;
+    p.mood = clamp(p.mood - hours * moodRate, 0, 100);
+    // Affection drops ~3/hr normally, faster (~6.5/hr) if hungry or unhappy
+    const affRate = (p.hunger < 35 || p.mood < 35) ? 6.5 : 3;
+    p.affection = clamp((p.affection ?? 75) - hours * affRate, 0, 100);
   }
+
+  // Gentle couple sweetness decay if away > 3 hours (never drops level, floor 0)
+  if (hours >= 3 && state.couple.xp > 0) {
+    state.couple.xp = Math.max(0, Math.round(state.couple.xp - (hours - 2) * 2));
+  }
+
+  state.lastDecayAt = now;
   saveState();
+  return true;
 }
 
 function clamp(v, min = 0, max = 100) {
@@ -516,15 +548,45 @@ function playServeMealAnimation(meal) {
   }, 1150);
 }
 
+function lockDateTheater() {
+  dateSessionActive = false;
+  activeScenario = null;
+  if (theater) theater.stop();
+  el.dateLockOverlay.hidden = false;
+  el.coupleSceneLabel.hidden = true;
+  if (theaterMode === "date") {
+    el.lockEmoji.textContent = "💕";
+    el.lockTitle.textContent = "布布與一二正在等你安排約會！";
+    el.lockSub.textContent = "答對 1 題司律法條，即可開啟專屬像素約會動畫";
+    el.coupleSpeech.textContent = "回答司律法條問題，就會立刻開啟布布與一二的專屬約會互動畫面喔！";
+    el.unlockSceneBtn.textContent = "✨ 回答司律題目・開啟約會互動 (+🪙30)";
+  } else {
+    el.lockEmoji.textContent = "🏡";
+    el.lockTitle.textContent = "布布與一二在家等你陪他們互動！";
+    el.lockSub.textContent = "答對 1 題司律法條，即可解鎖他們的居家同居像素動畫";
+    el.coupleSpeech.textContent = "答對題目就能偷看布布與一二在家裡看電視、睡覺或分工做家事的可愛模樣！";
+    el.unlockSceneBtn.textContent = "✨ 回答司律題目・開啟居家互動 (+🪙30)";
+  }
+  renderDateTab();
+}
+
 function playScenario(sc, useRandomCoupleLine = false) {
+  dateSessionActive = true;
   activeScenario = sc;
+  el.dateLockOverlay.hidden = true;
+  el.coupleSceneLabel.hidden = false;
   if (theater) {
     theater.setScenario(sc);
+    if (activeTab === "date") theater.start();
   }
   el.coupleSceneLabel.textContent = `${sc.mode === "date" ? "💕" : "🏡"} ${sc.title}`;
   el.coupleSpeech.textContent = useRandomCoupleLine
     ? pickDialogue("couple", sc.dialogue)
     : sc.dialogue;
+  el.unlockSceneBtn.textContent =
+    theaterMode === "date"
+      ? "✨ 再答 1 題・開啟下一個約會 (+🪙30)"
+      : "✨ 再答 1 題・看下一個居家日常 (+🪙30)";
   renderDateTab();
 }
 
@@ -540,7 +602,7 @@ function switchTab(tabName) {
   if (tabName === "hub") el.pageTitlePill.textContent = "🏆 挑戰與成就";
 
   if (theater) {
-    if (tabName === "date") theater.start();
+    if (tabName === "date" && dateSessionActive && activeScenario) theater.start();
     else theater.stop();
   }
 
@@ -604,7 +666,7 @@ function renderDateTab() {
   const c = state.couple;
   const unlockedIds = c.memories || [];
   el.coupleTitle.textContent = `💕 Lv.${c.level} ${getCoupleTitle(c.level)}`;
-  el.dateCountBadge.textContent = `已解鎖 ${unlockedIds.length}/${SCENARIOS.length}`;
+  el.dateCountBadge.textContent = `已收集 ${unlockedIds.length}/${SCENARIOS.length}`;
   const need = xpNeeded(c.level);
   el.barCouple.style.width = `${Math.min(100, Math.round((c.xp / need) * 100))}%`;
   el.valCouple.textContent = `${c.xp}/${need}`;
@@ -613,20 +675,21 @@ function renderDateTab() {
   el.modeHomeBtn.classList.toggle("active", theaterMode === "home");
   el.albumModeLabel.textContent = theaterMode === "date" ? "外出約會" : "回家同居";
 
+  // Read-only collection album (cannot click to bypass answering questions!)
   const list = SCENARIOS.filter((s) => s.mode === theaterMode);
   el.dateMemories.innerHTML = "";
   for (const sc of list) {
     const isUnlocked = unlockedIds.includes(sc.id);
-    const isActive = activeScenario && activeScenario.id === sc.id;
-    const chip = document.createElement("button");
-    chip.className = `sc-chip ${isUnlocked ? "unlocked" : ""} ${isActive ? "active" : ""}`;
-    chip.textContent = `${isUnlocked ? "★ " : ""}${sc.title}`;
-    chip.addEventListener("click", () => {
-      playScenario(sc);
-      spawnParticles(sc.mode === "date" ? "💕" : "✨", 4, el.dateFxLayer);
-    });
+    const isActive = dateSessionActive && activeScenario && activeScenario.id === sc.id;
+    const chip = document.createElement("span");
+    chip.className = `sc-chip readonly ${isUnlocked ? "unlocked" : "locked"} ${isActive ? "active" : ""}`;
+    chip.textContent = isUnlocked ? `★ ${sc.title}` : "🔒 ???";
     el.dateMemories.appendChild(chip);
   }
+}
+
+function needsCare(p) {
+  return p.hunger <= 35 || p.mood <= 35 || (p.affection ?? 75) <= 40;
 }
 
 function render() {
@@ -638,6 +701,8 @@ function render() {
   el.switchYier.classList.toggle("active", petKey === "yier");
   el.switchBubu.setAttribute("aria-selected", String(petKey === "bubu"));
   el.switchYier.setAttribute("aria-selected", String(petKey === "yier"));
+  if (el.dotBubu) el.dotBubu.hidden = !needsCare(state.pets.bubu);
+  if (el.dotYier) el.dotYier.hidden = !needsCare(state.pets.yier);
 
   el.coinCount.textContent = state.coins;
   el.petName.textContent = meta.name;
@@ -650,10 +715,39 @@ function render() {
     el.streakBadge.hidden = true;
   }
 
-  el.barHunger.style.width = `${pet.hunger}%`;
-  el.valHunger.textContent = pet.hunger;
-  el.barMood.style.width = `${pet.mood}%`;
-  el.valMood.textContent = pet.mood;
+  const hVal = Math.round(pet.hunger);
+  const mVal = Math.round(pet.mood);
+  const aVal = Math.round(pet.affection ?? 75);
+
+  el.barHunger.style.width = `${hVal}%`;
+  el.valHunger.textContent = hVal;
+  el.barHunger.classList.toggle("low", hVal <= 30);
+
+  el.barMood.style.width = `${mVal}%`;
+  el.valMood.textContent = mVal;
+  el.barMood.classList.toggle("low", mVal <= 30);
+
+  if (el.barAffection && el.valAffection) {
+    el.barAffection.style.width = `${aVal}%`;
+    el.valAffection.textContent = aVal;
+    el.barAffection.classList.toggle("low", aVal <= 35);
+  }
+
+  // Care alert banner when hungry / unhappy / low affection
+  if (el.careAlert) {
+    if (hVal <= 30) {
+      el.careAlert.textContent = `🥺 ${meta.name}肚子餓扁了！好感度正在加速下降，快點「餵食」吧～`;
+      el.careAlert.hidden = false;
+    } else if (mVal <= 30) {
+      el.careAlert.textContent = `😢 ${meta.name}覺得好無聊喔…快陪他玩樂或去約會提升好感！`;
+      el.careAlert.hidden = false;
+    } else if (aVal <= 35) {
+      el.careAlert.textContent = `💔 太久沒照顧，${meta.name}的好感度變低囉！快互動挽回芳心～`;
+      el.careAlert.hidden = false;
+    } else {
+      el.careAlert.hidden = true;
+    }
+  }
 
   const need = xpNeeded(pet.level);
   el.barXp.style.width = `${Math.min(100, Math.round((pet.xp / need) * 100))}%`;
@@ -877,7 +971,8 @@ function handleAnswer(selectedIdx) {
       }
       state.coins += 30;
       for (const k of ["bubu", "yier"]) {
-        state.pets[k].mood = clamp(state.pets[k].mood + 10);
+        state.pets[k].mood = clamp(state.pets[k].mood + 12);
+        state.pets[k].affection = clamp((state.pets[k].affection ?? 75) + 15);
       }
       el.feedbackTitle.textContent = cUp
         ? `💕 解鎖「${picked.title}」！甜蜜升級＋🪙+30！`
@@ -903,12 +998,14 @@ function handleAnswer(selectedIdx) {
       const pet = state.pets[state.activePet];
       pet.hunger = clamp(pet.hunger + reward.hunger);
       pet.mood = clamp(pet.mood + reward.mood);
+      const affGain = currentQuiz.actionKey === "meal" ? 10 : currentQuiz.actionKey === "play" ? 12 : 14;
+      pet.affection = clamp((pet.affection ?? 75) + affGain);
       const leveledUp = addXp(pet, reward.xp);
       state.coins += reward.coins + bonusCoin;
 
       el.feedbackTitle.textContent = leveledUp
         ? `🎉 答對了！金幣 +${reward.coins + bonusCoin}，而且升級啦！`
-        : `✅ 答對了！獲得金幣 +${reward.coins + bonusCoin}${bonusCoin ? "（連勝加成！）" : ""}`;
+        : `✅ 答對了！好感 +${affGain}・金幣 +${reward.coins + bonusCoin}${bonusCoin ? "（連勝加成！）" : ""}`;
       el.feedbackTitle.style.color = "#1D6E42";
       el.quizContinue.textContent = "太棒了！回去看小熊";
     }
@@ -970,7 +1067,7 @@ function openShopModal() {
     card.innerHTML = `
       <div class="shop-emoji">${gift.emoji}</div>
       <div class="shop-name">${gift.name}</div>
-      <div class="shop-bonus">親密+${gift.xp} 心情+${gift.mood}</div>
+      <div class="shop-bonus">好感+20 經驗+${gift.xp}</div>
       <button class="buy-btn" ${owned || state.coins < gift.price ? "disabled" : ""}>
         ${owned ? "已送給" + name : "🪙 " + gift.price}
       </button>
@@ -989,6 +1086,7 @@ function buyGift(gift) {
   state.coins -= gift.price;
   pet.gifts.push(gift.id);
   pet.mood = clamp(pet.mood + gift.mood);
+  pet.affection = clamp((pet.affection ?? 75) + 20);
   const leveledUp = addXp(pet, gift.xp);
   saveState();
   render();
@@ -1066,22 +1164,15 @@ document.querySelectorAll(".action-btn[data-action]").forEach((btn) => {
 });
 
 function switchTheaterMode(mode) {
+  if (theaterMode === mode && !dateSessionActive) return;
   theaterMode = mode;
-  const list = SCENARIOS.filter((s) => s.mode === mode);
-  playScenario(list[Math.floor(Math.random() * list.length)]);
+  lockDateTheater();
 }
 
 el.modeDateBtn.addEventListener("click", () => switchTheaterMode("date"));
 el.modeHomeBtn.addEventListener("click", () => switchTheaterMode("home"));
-
-el.randomSceneBtn.addEventListener("click", () => {
-  const list = SCENARIOS.filter((s) => s.mode === theaterMode && s.id !== activeScenario?.id);
-  const pick = list[Math.floor(Math.random() * list.length)] || SCENARIOS[0];
-  playScenario(pick);
-  spawnParticles(theaterMode === "date" ? "💕" : "✨", 4, el.dateFxLayer);
-});
-
 el.unlockSceneBtn.addEventListener("click", () => openQuiz("date"));
+el.dateLockOverlay.addEventListener("click", () => openQuiz("date"));
 
 el.drawLuckyBtn.addEventListener("click", () => {
   if (state.lastLuckyDate === todayKey()) return;
@@ -1138,6 +1229,7 @@ el.resetSave.addEventListener("click", () => {
   if (!confirm("確定要重置布布與一二的所有進度嗎？")) return;
   state = defaultState();
   saveState();
+  lockDateTheater();
   render();
   showDailyState(0);
   el.settingsModal.hidden = true;
@@ -1158,26 +1250,43 @@ el.speechBubble.addEventListener("click", () => {
 });
 
 el.coupleSpeech.addEventListener("click", () => {
+  if (!dateSessionActive) return;
   el.coupleSpeech.textContent = pickDialogue("couple", el.coupleSpeech.textContent);
   spawnParticles("💕", 3, el.dateFxLayer);
 });
 
 if (el.pixelCanvas) {
   el.pixelCanvas.addEventListener("click", () => {
+    if (!dateSessionActive) return;
     el.coupleSpeech.textContent = pickDialogue("couple", el.coupleSpeech.textContent);
     spawnParticles("💕", 4, el.dateFxLayer);
   });
 }
 
+// Re-apply time decay every minute & whenever the iOS PWA resumes from background
+function startDecayLoop() {
+  if (decayTimer) clearInterval(decayTimer);
+  decayTimer = setInterval(() => {
+    if (applyTimeDecay()) render();
+  }, 60000);
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && applyTimeDecay()) {
+    render();
+  }
+});
+
 async function init() {
   applyTimeDecay();
   if (el.pixelCanvas) {
     theater = new PixelTheater(el.pixelCanvas);
-    playScenario(activeScenario);
+    lockDateTheater();
   }
   render();
   showDailyState(currentDailyIdx);
   startDailyLoop();
+  startDecayLoop();
   try {
     const [qRes, dRes] = await Promise.all([
       fetch("data/questions.json"),

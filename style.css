@@ -1116,5 +1116,107 @@ html, body {
   background: #FFF0F6;
 }
 
+.sc-chip.locked {
+  background: #F6F0EB;
+  color: #ACA09A;
+  border-style: dashed;
+  cursor: default;
+}
+
+.sc-chip.readonly {
+  cursor: default;
+}
+
+/* Care Decay Indicators */
+.switch-btn {
+  position: relative;
+}
+
+.care-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--red);
+  margin-left: 4px;
+  vertical-align: middle;
+}
+
+.care-alert {
+  background: #FFF0F3;
+  border: 1.5px solid #FFBAC6;
+  color: #B82E4B;
+  border-radius: 12px;
+  padding: 7px 12px;
+  font-size: 12px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.care-alert[hidden] {
+  display: none;
+}
+
+.bar-fill.affection {
+  background: linear-gradient(90deg, #FF7AA2, #E63973);
+}
+
+.bar-fill.xp {
+  background: linear-gradient(90deg, #9B8CFF, #6C63FF);
+}
+
+.bar-fill.low {
+  background: linear-gradient(90deg, #FF5D73, #D62839) !important;
+  animation: pulseLow 1.2s ease-in-out infinite;
+}
+
+@keyframes pulseLow {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.65; }
+}
+
+/* Quiz-Gated Date Lock Curtain */
+.theater-actions.single {
+  grid-template-columns: 1fr;
+}
+
+.date-lock-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  background: linear-gradient(135deg, rgba(255, 240, 246, 0.96), rgba(255, 248, 236, 0.96));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 16px;
+  text-align: center;
+}
+
+.date-lock-overlay[hidden] {
+  display: none;
+}
+
+.lock-emoji {
+  font-size: 38px;
+  animation: heartPulse 1.6s ease-in-out infinite;
+}
+
+.lock-title {
+  font-size: 15px;
+  font-weight: 800;
+  color: #C93B6B;
+}
+
+.lock-sub {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  max-width: 240px;
+  line-height: 1.4;
+}
+
+
 
 
