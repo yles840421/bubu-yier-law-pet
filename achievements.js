@@ -109,11 +109,11 @@ export const ACHIEVEMENTS = [
   { id: "gift_bubu_all", cat: "challenge", icon: "🎀", name: "布布禮物收藏家", desc: "送滿布布全部 8 份禮物", reward: 180, progress: (s) => [s.pets.bubu.gifts.length, 8], check: (s) => s.pets.bubu.gifts.length >= 8 },
   { id: "gift_yier_all", cat: "challenge", icon: "🎀", name: "一二禮物收藏家", desc: "送滿一二全部 8 份禮物", reward: 180, progress: (s) => [s.pets.yier.gifts.length, 8], check: (s) => s.pets.yier.gifts.length >= 8 },
   { id: "gift_16", cat: "challenge", icon: "👑", name: "全禮物大滿貫", desc: "雙熊集滿 16 份禮物", reward: 350, progress: (s) => [(s.pets.bubu.gifts.length + s.pets.yier.gifts.length), 16], check: (s) => (s.pets.bubu.gifts.length + s.pets.yier.gifts.length) >= 16 },
-  { id: "coin_100", cat: "challenge", icon: "🪙", name: "百元小金庫", desc: "手頭金幣達 100", reward: 25, progress: (s) => [s.coins, 100], check: (s) => s.coins >= 100 },
-  { id: "coin_300", cat: "challenge", icon: "💰", name: "事務所合夥人", desc: "手頭金幣達 300", reward: 50, progress: (s) => [s.coins, 300], check: (s) => s.coins >= 300 },
-  { id: "coin_600", cat: "challenge", icon: "🏦", name: "法學理財專家", desc: "手頭金幣達 600", reward: 80, progress: (s) => [s.coins, 600], check: (s) => s.coins >= 600 },
-  { id: "coin_1500", cat: "challenge", icon: "💎", name: "頂級大律身價", desc: "手頭金幣達 1500", reward: 150, progress: (s) => [s.coins, 1500], check: (s) => s.coins >= 1500 },
-  { id: "coin_3000", cat: "challenge", icon: "👑", name: "法界億萬富翁熊", desc: "手頭金幣達 3000", reward: 300, progress: (s) => [s.coins, 3000], check: (s) => s.coins >= 3000 },
+  { id: "coin_100", cat: "challenge", icon: "🪙", name: "百元小金庫", desc: "手頭熊幣達 100", reward: 25, progress: (s) => [s.coins, 100], check: (s) => s.coins >= 100 },
+  { id: "coin_300", cat: "challenge", icon: "💰", name: "事務所合夥人", desc: "手頭熊幣達 300", reward: 50, progress: (s) => [s.coins, 300], check: (s) => s.coins >= 300 },
+  { id: "coin_600", cat: "challenge", icon: "🏦", name: "法學理財專家", desc: "手頭熊幣達 600", reward: 80, progress: (s) => [s.coins, 600], check: (s) => s.coins >= 600 },
+  { id: "coin_1500", cat: "challenge", icon: "💎", name: "頂級大律身價", desc: "手頭熊幣達 1500", reward: 150, progress: (s) => [s.coins, 1500], check: (s) => s.coins >= 1500 },
+  { id: "coin_3000", cat: "challenge", icon: "👑", name: "法界億萬富翁熊", desc: "手頭熊幣達 3000", reward: 300, progress: (s) => [s.coins, 3000], check: (s) => s.coins >= 3000 },
 
   // ================= 7. 像素約會與高畫質相處 (10) =================
   { id: "date_1", cat: "couple", icon: "💕", name: "甜蜜初約會", desc: "完成第 1 次像素約會", reward: 40, progress: (s) => [s.couple.dates, 1], check: (s) => s.couple.dates >= 1 },

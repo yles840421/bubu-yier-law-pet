@@ -1706,3 +1706,650 @@ button,
   0% { opacity: 0; transform: translate(-50%, 10px) scale(0.95); }
   100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
 }
+
+/* ================= 10-Item On-The-Spot Quiz Power-Up Bar ================= */
+.quiz-hint-box {
+  margin-bottom: 10px;
+  padding: 9px 12px;
+  border-radius: 14px;
+  background: #FFF7D6;
+  border: 1.5px solid #F7D774;
+  color: #6B4C00;
+  font-size: 12.5px;
+  line-height: 1.45;
+  font-weight: 700;
+}
+
+.quiz-active-buffs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 8px;
+}
+
+.buff-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #F3E8FF;
+  border: 1px solid #D6BCFA;
+  color: #6B21A8;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.quiz-prop-section {
+  margin-bottom: 11px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: #FFF9F2;
+  border: 1.5px solid var(--border);
+}
+
+.quiz-prop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.quiz-prop-coins {
+  background: #FFF3C4;
+  border: 1px solid #F7D774;
+  color: var(--ink);
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+.quiz-prop-strip {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+
+.quiz-prop-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.quiz-prop-chip {
+  flex-shrink: 0;
+  border: 1.5px solid var(--border);
+  background: #FFFFFF;
+  border-radius: 12px;
+  padding: 5px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 68px;
+  cursor: pointer;
+}
+
+.quiz-prop-chip.owned {
+  border-color: #9AE6B4;
+  background: #F0FFF4;
+}
+
+.quiz-prop-chip.used,
+.quiz-prop-chip:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.qp-top {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.qp-cost {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #FFF3C4;
+  color: #8A5A00;
+  white-space: nowrap;
+}
+
+.quiz-prop-chip.owned .qp-cost {
+  background: #C6F6D5;
+  color: #1D6E42;
+}
+
+.option-btn.eliminated {
+  opacity: 0.36;
+  text-decoration: line-through;
+  background: #F4EFEA;
+  border-style: dashed;
+  cursor: not-allowed;
+}
+
+.option-btn.golden-answer {
+  background: linear-gradient(135deg, #FFFBEB, #FFE9A8);
+  border-color: #E69E19;
+  box-shadow: 0 0 0 3px rgba(246, 173, 85, 0.28);
+  color: #744210;
+}
+
+.golden-tag {
+  margin-left: auto;
+  background: #E69E19;
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Prop Shop Modal */
+.prop-shop-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.prop-shop-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 15px;
+  border: 1.5px solid var(--border);
+  background: #FFFDFB;
+}
+
+.prop-row-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.prop-row-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--ink);
+  flex-wrap: wrap;
+}
+
+.prop-owned-badge {
+  font-size: 10.5px;
+  font-weight: 800;
+  background: #E6F8EE;
+  color: #1D6E42;
+  padding: 1px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.prop-row-desc {
+  margin-top: 3px;
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+
+.prop-buy-btn {
+  border: none;
+  background: var(--accent);
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 8px 11px;
+  border-radius: 12px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.prop-buy-btn:disabled {
+  background: #E6DDD5;
+  color: #9A8B82;
+  cursor: not-allowed;
+}
+
+/* ================= 200-Coin Gacha Machine & 50-Card Album ================= */
+.gacha-card {
+  background: linear-gradient(135deg, #FFFDFB 0%, #FFF3F8 55%, #FFF8E6 100%);
+  border-color: #F7CBE0;
+}
+
+.gacha-meta-row {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.gacha-pts-pill {
+  font-size: 12px;
+  font-weight: 800;
+  color: #6B21A8;
+  background: #F3E8FF;
+  border: 1px solid #DEC8FF;
+  padding: 4px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.gacha-actions {
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.gacha-btn {
+  border: none;
+  border-radius: 15px;
+  padding: 10px 8px;
+  color: #FFFFFF;
+  font-size: 13px;
+  font-weight: 800;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  cursor: pointer;
+  box-shadow: 0 5px 14px rgba(92, 61, 46, 0.14);
+}
+
+.gacha-btn.single {
+  background: linear-gradient(135deg, #FF8C69, #FF5D8F);
+}
+
+.gacha-btn.multi {
+  background: linear-gradient(135deg, #8B5CF6, #EC4899 60%, #F59E0B);
+}
+
+.gacha-cost {
+  font-size: 11px;
+  opacity: 0.95;
+  background: rgba(255, 255, 255, 0.22);
+  padding: 1px 8px;
+  border-radius: 999px;
+}
+
+/* Gacha Capsule Animation & Reveal */
+.gacha-capsule-stage {
+  padding: 36px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.gacha-capsule-ball {
+  font-size: 62px;
+  animation: capsuleShake 0.45s ease-in-out infinite;
+}
+
+@keyframes capsuleShake {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  25% { transform: rotate(-16deg) scale(1.08); }
+  75% { transform: rotate(16deg) scale(1.08); }
+}
+
+.gacha-capsule-txt {
+  font-size: 14px;
+  font-weight: 800;
+  color: #C93B6B;
+}
+
+.gacha-reveal-grid {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.gacha-reveal-grid.single {
+  grid-template-columns: 1fr;
+  max-width: 240px;
+  margin: 0 auto 12px;
+}
+
+.gacha-reveal-grid.multi {
+  grid-template-columns: repeat(2, 1fr);
+  max-height: 52dvh;
+  overflow-y: auto;
+  padding: 2px;
+}
+
+.gacha-reveal-summary {
+  background: #FFF9F2;
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  padding: 8px 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink);
+  text-align: center;
+  margin-bottom: 10px;
+}
+
+.gacha-result-btns {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 8px;
+}
+
+/* Collectible Card Frame (Works with both placeholder art & future user-supplied WebP!) */
+.gc-card {
+  position: relative;
+  border-radius: 15px;
+  border: 2px solid var(--border);
+  padding: 8px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+  overflow: hidden;
+  cursor: pointer;
+  animation: cardPop 0.3s cubic-bezier(0.22, 1.3, 0.36, 1);
+}
+
+@keyframes cardPop {
+  0% { opacity: 0; transform: scale(0.86) translateY(8px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.gc-card.rarity-N {
+  background: linear-gradient(145deg, #FFFDF9, #F5ECE0);
+  border-color: #DEC8B0;
+}
+
+.gc-card.rarity-R {
+  background: linear-gradient(145deg, #F0F9FF, #D7EEFF);
+  border-color: #7CC0F8;
+}
+
+.gc-card.rarity-SR {
+  background: linear-gradient(145deg, #FAF5FF, #E6D2FF);
+  border-color: #B484FF;
+  box-shadow: 0 4px 14px rgba(123, 63, 228, 0.18);
+}
+
+.gc-card.rarity-SSR {
+  background: linear-gradient(135deg, #FFFDF0 0%, #FFE08A 48%, #FFD0E4 100%);
+  border-color: #F59E0B;
+  box-shadow: 0 6px 18px rgba(245, 158, 11, 0.34);
+}
+
+.gc-card.locked {
+  background: #F4EFEA;
+  border-color: #E2D8CE;
+  border-style: dashed;
+  box-shadow: none;
+}
+
+.gc-top-badges {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+}
+
+.gc-rarity-pill {
+  font-size: 9.5px;
+  font-weight: 900;
+  padding: 1px 6px;
+  border-radius: 999px;
+  color: #FFFFFF;
+  white-space: nowrap;
+}
+
+.gc-rarity-pill.N { background: #9C7E6B; }
+.gc-rarity-pill.R { background: #2B7DE9; }
+.gc-rarity-pill.SR { background: #8B3DFF; }
+.gc-rarity-pill.SSR { background: linear-gradient(90deg, #E68A00, #E11D48); }
+
+.gc-num {
+  font-size: 9.5px;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.gc-status-tag {
+  font-size: 9.5px;
+  font-weight: 900;
+  padding: 1px 6px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.gc-status-tag.new {
+  background: #FF4D79;
+  color: #FFFFFF;
+}
+
+.gc-status-tag.dup {
+  background: #F3E8FF;
+  color: #6B21A8;
+}
+
+.gc-art-box {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  overflow: hidden;
+  position: relative;
+}
+
+.gc-art-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.gc-art-emoji {
+  font-size: 32px;
+  line-height: 1;
+}
+
+.gc-art-who {
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.85);
+  padding: 1px 7px;
+  border-radius: 999px;
+}
+
+.gc-name {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--ink);
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.gc-card.locked .gc-art-emoji {
+  filter: grayscale(1);
+  opacity: 0.4;
+}
+
+.gc-card.locked .gc-name {
+  color: var(--muted);
+}
+
+.gc-ex-hint {
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #6B21A8;
+  background: #F3E8FF;
+  padding: 1px 6px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+/* Gacha Album Modal */
+.gacha-album-card {
+  max-width: 440px;
+}
+
+.album-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: #FAF5FF;
+  border: 1.5px solid #E5D4FF;
+  border-radius: 12px;
+  padding: 7px 11px;
+  font-size: 12px;
+  color: #5B21B6;
+  margin-bottom: 8px;
+}
+
+.album-rate-hint {
+  font-size: 10.5px;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.gacha-milestones {
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  scrollbar-width: none;
+}
+
+.gacha-milestones::-webkit-scrollbar {
+  display: none;
+}
+
+.gm-chip {
+  flex-shrink: 0;
+  min-width: 128px;
+  border: 1.5px solid var(--border);
+  background: #FFFDFB;
+  border-radius: 12px;
+  padding: 7px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.gm-chip.ready {
+  border-color: #F6AD55;
+  background: #FFFBEB;
+}
+
+.gm-chip.done {
+  opacity: 0.65;
+  background: #F6F1EC;
+}
+
+.gm-title {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.gm-sub {
+  font-size: 10px;
+  color: var(--muted);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+}
+
+.gm-claim-btn {
+  margin-top: 2px;
+  border: none;
+  background: var(--accent);
+  color: #FFFFFF;
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 4px 7px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.gacha-album-grid {
+  margin-top: 8px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+  max-height: 44dvh;
+  overflow-y: auto;
+  padding: 2px;
+}
+
+/* Gacha Detail Lightbox (stacks above Album/Result modals) */
+#gacha-detail-modal {
+  z-index: 130;
+}
+
+.gacha-detail-card {
+  max-width: 360px;
+}
+
+.gacha-detail-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.detail-showcase {
+  width: 100%;
+  max-width: 220px;
+}
+
+.detail-showcase .gc-art-emoji {
+  font-size: 56px;
+}
+
+.detail-quote {
+  width: 100%;
+  background: #FFF9F2;
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.detail-meta {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 700;
+}
+

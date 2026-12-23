@@ -1,5 +1,15 @@
 import { PixelTheater, SCENARIOS } from "./pixel_theater.js?v=12";
-import { ACHIEVEMENTS, ACH_CATEGORIES } from "./achievements.js?v=14";
+import { ACHIEVEMENTS, ACH_CATEGORIES } from "./achievements.js?v=17";
+import {
+  GACHA_COST,
+  GACHA_TEN_COST,
+  GACHA_PITY_LIMIT,
+  RARITY_META,
+  QUIZ_PROPS,
+  READY_GACHA_ART,
+  GACHA_CARDS,
+  GACHA_SET_MILESTONES,
+} from "./gacha_data.js?v=17";
 
 const SAVE_KEY = "bubu_yier_law_pet_v1";
 
@@ -243,6 +253,14 @@ function defaultState() {
     blitzBest: 0,
     mistakes: [],
     claimedAchievements: [],
+    props: {},
+    gacha: {
+      owned: {},
+      points: 0,
+      totalPulls: 0,
+      pity: 0,
+      claimedMilestones: [],
+    },
     stats: {
       subjectCorrect: {},
       meals: { ramen: 0, burger: 0, chicken: 0 },
@@ -465,6 +483,9 @@ let activeTogetherId = TOGETHER_SCENES[0].id;
 let togetherLineIdx = 0;
 let hasNewTogetherUnlock = false;
 let activeAchCat = "all";
+let activeGachaFilter = "all";
+let lastGachaPullCount = 1;
+let gachaSpinTimer = null;
 
 // DOM refs
 const el = {
@@ -536,6 +557,15 @@ const el = {
   togetherDialogue: document.getElementById("together-dialogue"),
   togetherGallery: document.getElementById("together-gallery"),
   // Hub tab
+  gachaCountBadge: document.getElementById("gacha-count-badge"),
+  gachaPityLeft: document.getElementById("gacha-pity-left"),
+  gachaPoints: document.getElementById("gacha-points"),
+  gachaMilestoneDot: document.getElementById("gacha-milestone-dot"),
+  openGachaAlbum: document.getElementById("open-gacha-album"),
+  gachaPull1: document.getElementById("gacha-pull-1"),
+  gachaPull10: document.getElementById("gacha-pull-10"),
+  propTotalOwned: document.getElementById("prop-total-owned"),
+  openPropShop: document.getElementById("open-prop-shop"),
   luckyStatus: document.getElementById("lucky-status"),
   drawLuckyBtn: document.getElementById("draw-lucky-btn"),
   luckyResult: document.getElementById("lucky-result"),
@@ -558,6 +588,11 @@ const el = {
   quizGoal: document.getElementById("quiz-goal"),
   blitzTimer: document.getElementById("blitz-timer"),
   quizQuestion: document.getElementById("quiz-question"),
+  quizHintBox: document.getElementById("quiz-hint-box"),
+  quizActiveBuffs: document.getElementById("quiz-active-buffs"),
+  quizPropSection: document.getElementById("quiz-prop-section"),
+  quizCoinCount: document.getElementById("quiz-coin-count"),
+  quizPropStrip: document.getElementById("quiz-prop-strip"),
   quizOptions: document.getElementById("quiz-options"),
   quizFeedback: document.getElementById("quiz-feedback"),
   feedbackTitle: document.getElementById("feedback-title"),
@@ -571,6 +606,32 @@ const el = {
   shopGrid: document.getElementById("shop-grid"),
   openShop: document.getElementById("open-shop"),
   closeShop: document.getElementById("close-shop"),
+  // Prop Shop modal
+  propShopModal: document.getElementById("prop-shop-modal"),
+  propShopCoins: document.getElementById("prop-shop-coins"),
+  propShopGrid: document.getElementById("prop-shop-grid"),
+  closePropShop: document.getElementById("close-prop-shop"),
+  // Gacha modals
+  gachaResultModal: document.getElementById("gacha-result-modal"),
+  gachaResultTitle: document.getElementById("gacha-result-title"),
+  closeGachaResult: document.getElementById("close-gacha-result"),
+  gachaCapsuleStage: document.getElementById("gacha-capsule-stage"),
+  gachaRevealBody: document.getElementById("gacha-reveal-body"),
+  gachaRevealGrid: document.getElementById("gacha-reveal-grid"),
+  gachaRevealSummary: document.getElementById("gacha-reveal-summary"),
+  gachaAgainBtn: document.getElementById("gacha-again-btn"),
+  gachaGotoAlbumBtn: document.getElementById("gacha-goto-album-btn"),
+  gachaAlbumModal: document.getElementById("gacha-album-modal"),
+  albumOwnedCount: document.getElementById("album-owned-count"),
+  albumPoints: document.getElementById("album-points"),
+  closeGachaAlbum: document.getElementById("close-gacha-album"),
+  gachaMilestones: document.getElementById("gacha-milestones"),
+  gachaFilters: document.getElementById("gacha-filters"),
+  gachaAlbumGrid: document.getElementById("gacha-album-grid"),
+  gachaDetailModal: document.getElementById("gacha-detail-modal"),
+  detailCardHead: document.getElementById("detail-card-head"),
+  closeGachaDetail: document.getElementById("close-gacha-detail"),
+  gachaDetailBody: document.getElementById("gacha-detail-body"),
   // Settings modal
   settingsModal: document.getElementById("settings-modal"),
   openSettings: document.getElementById("open-settings"),
@@ -596,6 +657,16 @@ function normalizeState(parsed) {
     ...parsed,
     activePet,
     lastDecayAt: parsed.lastDecayAt || parsed.lastUpdated || Date.now(),
+    props: parsed.props && typeof parsed.props === "object" ? { ...parsed.props } : {},
+    gacha: {
+      ...def.gacha,
+      ...(parsed.gacha || {}),
+      owned: parsed.gacha?.owned && typeof parsed.gacha.owned === "object" ? { ...parsed.gacha.owned } : {},
+      points: Number(parsed.gacha?.points || 0),
+      totalPulls: Number(parsed.gacha?.totalPulls || 0),
+      pity: Number(parsed.gacha?.pity || 0),
+      claimedMilestones: Array.isArray(parsed.gacha?.claimedMilestones) ? [...parsed.gacha.claimedMilestones] : [],
+    },
     stats: {
       ...def.stats,
       ...(parsed.stats || {}),
@@ -1007,13 +1078,38 @@ function switchTab(tabName) {
   requestAnimationFrame(refitAllDialogues);
 }
 
+function getOwnedGachaIds() {
+  return Object.keys(state.gacha?.owned || {}).filter((id) => (state.gacha.owned[id] || 0) > 0);
+}
+
+function getClaimableGachaMilestones() {
+  const ownedIds = getOwnedGachaIds();
+  const claimed = state.gacha?.claimedMilestones || [];
+  return GACHA_SET_MILESTONES.filter((m) => m.check(ownedIds) && !claimed.includes(m.id));
+}
+
 function renderHub() {
+  // Gacha Machine & Prop Shop overview
+  const ownedIds = getOwnedGachaIds();
+  const claimableMilestones = getClaimableGachaMilestones();
+  if (el.gachaCountBadge) el.gachaCountBadge.textContent = `${ownedIds.length} / ${GACHA_CARDS.length}`;
+  if (el.gachaPityLeft) {
+    const left = Math.max(1, GACHA_PITY_LIMIT - (state.gacha?.pity || 0));
+    el.gachaPityLeft.textContent = left;
+  }
+  if (el.gachaPoints) el.gachaPoints.textContent = state.gacha?.points || 0;
+  if (el.gachaMilestoneDot) el.gachaMilestoneDot.hidden = claimableMilestones.length === 0;
+  if (el.propTotalOwned) {
+    const totalProps = Object.values(state.props || {}).reduce((sum, n) => sum + Math.max(0, Number(n) || 0), 0);
+    el.propTotalOwned.textContent = totalProps;
+  }
+
   const drawnToday = state.lastLuckyDate === todayKey();
   el.drawLuckyBtn.disabled = drawnToday;
   el.drawLuckyBtn.textContent = drawnToday ? "今日已抽" : "抽今日運勢";
   el.luckyStatus.textContent = drawnToday
-    ? "今天已經領過好運金幣囉，明天再來抽！"
-    : "今天還沒抽籤喔！免費抽運勢領金幣";
+    ? "今天已經領過好運熊幣囉，明天再來抽！"
+    : "今天還沒抽籤喔！免費抽運勢領熊幣";
 
   el.blitzBest.textContent = state.blitzBest;
   el.mistakeCount.textContent = state.mistakes.length;
@@ -1039,6 +1135,7 @@ function renderHub() {
     el.achFilters.innerHTML = "";
     for (const cat of ACH_CATEGORIES) {
       const btn = document.createElement("button");
+      btn.type = "button";
       btn.className = `ach-filter-pill ${activeAchCat === cat.key ? "active" : ""}`;
       btn.textContent = cat.key === "claimable" && claimableList.length > 0
         ? `${cat.label}(${claimableList.length})`
@@ -1099,6 +1196,7 @@ function renderHub() {
       `;
       if (unlocked && !claimed) {
         const btn = document.createElement("button");
+        btn.type = "button";
         btn.className = "ach-claim-btn";
         btn.textContent = `領取 🪙 +${ach.reward}`;
         btn.addEventListener("click", () => {
@@ -1114,7 +1212,7 @@ function renderHub() {
   }
 
   el.achProgress.textContent = `${unlockedCount} / ${ACHIEVEMENTS.length}`;
-  el.hubDot.hidden = !(claimableList.length > 0 || !drawnToday);
+  el.hubDot.hidden = !(claimableList.length > 0 || claimableMilestones.length > 0 || !drawnToday);
 }
 
 function renderDateTab() {
@@ -1245,9 +1343,11 @@ function switchPet(petKey) {
   render();
 }
 
-function pickQuestion(fromMistakes = false) {
+function pickQuestion(fromMistakes = false, excludeId = null) {
   if (fromMistakes && state.mistakes.length > 0) {
-    const mId = state.mistakes[Math.floor(Math.random() * state.mistakes.length)];
+    const candidates = state.mistakes.filter((id) => id !== excludeId);
+    const poolIds = candidates.length > 0 ? candidates : state.mistakes;
+    const mId = poolIds[Math.floor(Math.random() * poolIds.length)];
     const found = questions.find((q) => q.id === mId);
     if (found) return found;
   }
@@ -1255,25 +1355,241 @@ function pickQuestion(fromMistakes = false) {
     state.subjectFilter === "ALL"
       ? questions
       : questions.filter((q) => q.subject === state.subjectFilter);
-  const source = pool.length > 0 ? pool : questions;
-  return source[Math.floor(Math.random() * source.length)];
+  const base = pool.length > 0 ? pool : questions;
+  const filtered = excludeId && base.length > 1 ? base.filter((q) => q.id !== excludeId) : base;
+  return filtered[Math.floor(Math.random() * filtered.length)];
 }
 
-function renderQuestionInModal(q, goalText, isBlitz = false) {
+function buildHintText(q) {
+  const correctOpt = String(q.options?.[q.answer] || "").trim();
+  let raw = String(q.note || "").trim();
+  if (!raw) {
+    return `🔍 提示：本題屬於「${q.subject}」核心法條考點，仔細檢視構成要件與數字！`;
+  }
+  if (correctOpt.length >= 2) {
+    raw = raw.split(correctOpt).join("【〇〇】");
+  }
+  // Mask any 3+ char key clause shared with the correct option (split by punctuation)
+  const pieces = correctOpt.split(/[；;、,，（）()\s]+/).filter((p) => p.length >= 3);
+  for (const p of pieces) {
+    raw = raw.split(p).join("【〇〇】");
+  }
+  if (raw.length > 72) raw = raw.slice(0, 72) + "…";
+  return `🔍 法條提示（${q.subject}）：${raw}`;
+}
+
+function renderQuizBuffs() {
+  if (!el.quizActiveBuffs || !currentQuiz) return;
+  const b = currentQuiz.buffs;
+  const tags = [];
+  if (b.doubleCoin || currentQuiz.blitzDoubleCoin) tags.push("💰 熊幣×2");
+  if (b.doubleXp) tags.push("🌟 成長×2");
+  if (b.shield) tags.push("🛡️ 連勝護盾");
+  if (b.secondChance) tags.push("💫 上訴復活");
+  if (b.goldenIdx >= 0) tags.push("⚖️ 大法官鎖定正解");
+
+  el.quizActiveBuffs.innerHTML = "";
+  if (tags.length === 0) {
+    el.quizActiveBuffs.hidden = true;
+    return;
+  }
+  for (const t of tags) {
+    const span = document.createElement("span");
+    span.className = "buff-tag";
+    span.textContent = t;
+    el.quizActiveBuffs.appendChild(span);
+  }
+  el.quizActiveBuffs.hidden = false;
+}
+
+function renderQuizProps() {
+  if (!el.quizPropStrip || !el.quizPropSection) return;
+  if (!currentQuiz) {
+    el.quizPropSection.hidden = true;
+    return;
+  }
+  el.quizPropSection.hidden = false;
+  if (el.quizCoinCount) el.quizCoinCount.textContent = state.coins;
+  el.quizPropStrip.innerHTML = "";
+
+  const isBlitz = currentQuiz.actionKey === "blitz";
+  const b = currentQuiz.buffs;
+  const remainingWrong = currentQuiz.options
+    ? currentQuiz.options.filter((o, idx) => !o.isCorrect && !currentQuiz.eliminatedIdxs.has(idx)).length
+    : 0;
+
+  for (const prop of QUIZ_PROPS) {
+    const owned = Math.max(0, Number(state.props?.[prop.id] || 0));
+    const btn = document.createElement("button");
+    btn.type = "button";
+
+    let alreadyUsed = false;
+    if (prop.id === "hint" && b.hintText) alreadyUsed = true;
+    if (prop.id === "double_coin" && (b.doubleCoin || currentQuiz.blitzDoubleCoin)) alreadyUsed = true;
+    if (prop.id === "double_xp" && b.doubleXp) alreadyUsed = true;
+    if (prop.id === "shield" && b.shield) alreadyUsed = true;
+    if (prop.id === "second_chance" && b.secondChance) alreadyUsed = true;
+    if (prop.id === "auto_pass" && b.goldenIdx >= 0) alreadyUsed = true;
+    if ((prop.id === "cut1" || prop.id === "cut2") && remainingWrong === 0) alreadyUsed = true;
+    const blitzBlocked = Boolean(prop.blitzOnly && !isBlitz);
+
+    btn.className = `quiz-prop-chip ${owned > 0 ? "owned" : ""} ${alreadyUsed || currentQuiz.answered || blitzBlocked ? "used" : ""}`;
+    btn.disabled = Boolean(currentQuiz.answered || alreadyUsed);
+    btn.title = prop.desc;
+    btn.innerHTML = `
+      <span class="qp-top">${prop.icon} ${prop.shortName}</span>
+      <span class="qp-cost">${owned > 0 ? `庫存 ${owned}` : `🪙${prop.price}`}</span>
+    `;
+    btn.addEventListener("click", () => useQuizProp(prop.id));
+    el.quizPropStrip.appendChild(btn);
+  }
+}
+
+function useQuizProp(propId) {
+  if (!currentQuiz || currentQuiz.answered) return;
+  const prop = QUIZ_PROPS.find((p) => p.id === propId);
+  if (!prop) return;
+
+  const isBlitz = currentQuiz.actionKey === "blitz";
+  if (prop.blitzOnly && !isBlitz) {
+    showToast("⏳ 閃電加時沙漏僅限「60 秒閃電戰」使用喔！");
+    return;
+  }
+
+  const b = currentQuiz.buffs;
+  const wrongIdxs = currentQuiz.options
+    .map((o, idx) => (!o.isCorrect && !currentQuiz.eliminatedIdxs.has(idx) ? idx : -1))
+    .filter((idx) => idx >= 0);
+
+  if ((propId === "cut1" || propId === "cut2") && wrongIdxs.length === 0) {
+    showToast("已經沒有可刪去的錯誤選項囉！");
+    return;
+  }
+  if (
+    (propId === "hint" && b.hintText) ||
+    (propId === "double_coin" && (b.doubleCoin || currentQuiz.blitzDoubleCoin)) ||
+    (propId === "double_xp" && b.doubleXp) ||
+    (propId === "shield" && b.shield) ||
+    (propId === "second_chance" && b.secondChance) ||
+    (propId === "auto_pass" && b.goldenIdx >= 0)
+  ) {
+    showToast("這個外掛本題已經生效中囉！");
+    return;
+  }
+
+  // Consume from inventory if owned, otherwise buy on the spot with Bear Coins!
+  const owned = Math.max(0, Number(state.props?.[propId] || 0));
+  let paidMsg = "";
+  if (owned > 0) {
+    state.props[propId] = owned - 1;
+    paidMsg = `（消耗庫存，剩 ${state.props[propId]}）`;
+  } else {
+    if (state.coins < prop.price) {
+      showToast(`熊幣不足！需要 🪙${prop.price}（目前 🪙${state.coins}）`);
+      return;
+    }
+    state.coins -= prop.price;
+    paidMsg = `（現買 -🪙${prop.price}）`;
+  }
+
+  const buttons = Array.from(el.quizOptions.querySelectorAll(".option-btn"));
+
+  if (propId === "cut1" || propId === "cut2") {
+    const removeCount = Math.min(propId === "cut2" ? 2 : 1, wrongIdxs.length);
+    for (let i = wrongIdxs.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [wrongIdxs[i], wrongIdxs[j]] = [wrongIdxs[j], wrongIdxs[i]];
+    }
+    const targets = wrongIdxs.slice(0, removeCount);
+    for (const idx of targets) {
+      currentQuiz.eliminatedIdxs.add(idx);
+      if (buttons[idx]) {
+        buttons[idx].disabled = true;
+        buttons[idx].classList.add("eliminated");
+      }
+    }
+    showToast(`${prop.icon} 已刪除 ${removeCount} 個錯誤選項！${paidMsg}`);
+  } else if (propId === "hint") {
+    b.hintText = buildHintText(currentQuiz.question);
+    if (el.quizHintBox) {
+      el.quizHintBox.textContent = b.hintText;
+      el.quizHintBox.hidden = false;
+    }
+    showToast(`🔍 法條透視鏡啟動！${paidMsg}`);
+  } else if (propId === "swap") {
+    const nextQ = pickQuestion(currentQuiz.actionKey === "mistake", currentQuiz.question?.id);
+    if (nextQ) {
+      saveState();
+      render();
+      renderQuestionInModal(nextQ, currentQuiz.goalText, isBlitz, true);
+      showToast(`🔄 換題轉運成功！保留進行中的增益效果${paidMsg}`);
+      return;
+    }
+  } else if (propId === "double_coin") {
+    b.doubleCoin = true;
+    if (isBlitz) currentQuiz.blitzDoubleCoin = true;
+    showToast(`💰 熊幣翻倍券啟動！答對獎勵 ×2${paidMsg}`);
+  } else if (propId === "double_xp") {
+    b.doubleXp = true;
+    showToast(`🌟 雙倍成長藥水啟動！經驗與好感 ×2${paidMsg}`);
+  } else if (propId === "shield") {
+    b.shield = true;
+    showToast(`🛡️ 連勝守護盾啟動！本題答錯不中斷連勝${paidMsg}`);
+  } else if (propId === "second_chance") {
+    b.secondChance = true;
+    showToast(`💫 律師上訴券啟動！答錯可免費重選 1 次${paidMsg}`);
+  } else if (propId === "blitz_time") {
+    currentQuiz.blitzLeft += 15;
+    if (el.blitzTimer) el.blitzTimer.textContent = `⏱️ ${currentQuiz.blitzLeft}s`;
+    showToast(`⏳ 閃電戰時間 +15 秒！${paidMsg}`);
+  } else if (propId === "auto_pass") {
+    const correctIdx = currentQuiz.options.findIndex((o) => o.isCorrect);
+    if (correctIdx >= 0 && buttons[correctIdx]) {
+      b.goldenIdx = correctIdx;
+      buttons[correctIdx].classList.add("golden-answer");
+      if (!buttons[correctIdx].querySelector(".golden-tag")) {
+        const tag = document.createElement("span");
+        tag.className = "golden-tag";
+        tag.textContent = "⚖️ 正解";
+        buttons[correctIdx].appendChild(tag);
+      }
+      showToast(`⚖️ 大法官免死金牌顯現正解！${paidMsg}`);
+    }
+  }
+
+  saveState();
+  render();
+  renderQuizBuffs();
+  renderQuizProps();
+}
+
+function renderQuestionInModal(q, goalText, isBlitz = false, preserveBuffs = false) {
   const indexed = q.options.map((text, idx) => ({ text, isCorrect: idx === q.answer }));
   for (let i = indexed.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [indexed[i], indexed[j]] = [indexed[j], indexed[i]];
   }
 
+  const prevBuffs = preserveBuffs && currentQuiz.buffs ? currentQuiz.buffs : null;
   currentQuiz.question = q;
+  currentQuiz.goalText = goalText;
   currentQuiz.options = indexed;
   currentQuiz.answered = false;
+  currentQuiz.eliminatedIdxs = new Set();
+  currentQuiz.buffs = {
+    doubleCoin: prevBuffs ? prevBuffs.doubleCoin : false,
+    doubleXp: prevBuffs ? prevBuffs.doubleXp : false,
+    shield: prevBuffs ? prevBuffs.shield : false,
+    secondChance: prevBuffs ? prevBuffs.secondChance : false,
+    goldenIdx: -1,
+    hintText: "",
+  };
 
   el.quizSubject.textContent = q.subject;
   el.quizGoal.textContent = goalText;
   el.blitzTimer.hidden = !isBlitz;
   el.quizQuestion.textContent = q.question;
+  if (el.quizHintBox) el.quizHintBox.hidden = true;
   el.quizFeedback.hidden = true;
   el.quizOptions.innerHTML = "";
 
@@ -1293,6 +1609,8 @@ function renderQuestionInModal(q, goalText, isBlitz = false) {
     el.quizOptions.appendChild(btn);
   });
 
+  renderQuizBuffs();
+  renderQuizProps();
   el.quizModal.hidden = false;
 }
 
@@ -1389,6 +1707,9 @@ async function openQuiz(actionKey, extra = null) {
     el.quizSubject.textContent = "載入中";
     el.quizGoal.textContent = goalText;
     el.blitzTimer.hidden = true;
+    if (el.quizHintBox) el.quizHintBox.hidden = true;
+    if (el.quizActiveBuffs) el.quizActiveBuffs.hidden = true;
+    if (el.quizPropSection) el.quizPropSection.hidden = true;
     el.quizQuestion.textContent = "正在準備司律題目，請稍候...";
     el.quizFeedback.hidden = true;
     el.quizOptions.innerHTML = `<div class="quiz-loading"><div class="quiz-spinner"></div><span>題庫下載中，馬上就好！</span></div>`;
@@ -1400,7 +1721,6 @@ async function openQuiz(actionKey, extra = null) {
       showToast("網路較慢，先切換離線精選題庫讓你繼續玩！");
     }
   } else if (usingFallbackQuestions) {
-    // Try upgrading back to the full 1028-question bank silently in the background
     ensureQuestionsLoaded(true);
   }
 
@@ -1414,11 +1734,22 @@ async function openQuiz(actionKey, extra = null) {
   currentQuiz = {
     actionKey,
     extra,
+    goalText,
     step: 1,
     totalSteps: 1,
     won: false,
     blitzScore: 0,
     blitzLeft: 60,
+    blitzDoubleCoin: false,
+    eliminatedIdxs: new Set(),
+    buffs: {
+      doubleCoin: false,
+      doubleXp: false,
+      shield: false,
+      secondChance: false,
+      goldenIdx: -1,
+      hintText: "",
+    },
   };
 
   if (actionKey === "blitz") {
@@ -1448,7 +1779,8 @@ function startBlitzTimer() {
 function finishBlitz() {
   if (!currentQuiz) return;
   const score = currentQuiz.blitzScore;
-  const reward = Math.min(150, score * 10);
+  const baseReward = Math.min(150, score * 10);
+  const reward = currentQuiz.blitzDoubleCoin ? baseReward * 2 : baseReward;
   const isNewRecord = score > state.blitzBest;
   if (isNewRecord) state.blitzBest = score;
   state.coins += reward;
@@ -1457,10 +1789,12 @@ function finishBlitz() {
 
   currentQuiz.answered = true;
   currentQuiz.blitzEnded = true;
+  renderQuizProps();
   Array.from(el.quizOptions.querySelectorAll(".option-btn")).forEach((b) => (b.disabled = true));
+  const dblTxt = currentQuiz.blitzDoubleCoin ? "（💰翻倍！）" : "";
   el.feedbackTitle.textContent = isNewRecord
-    ? `🏆 時間到！新紀錄 ${score} 題，獲得 🪙 +${reward}！`
-    : `⚡ 時間到！本局答對 ${score} 題，獲得 🪙 +${reward}！`;
+    ? `🏆 時間到！新紀錄 ${score} 題，獲得 🪙 +${reward}${dblTxt}！`
+    : `⚡ 時間到！本局答對 ${score} 題，獲得 🪙 +${reward}${dblTxt}！`;
   el.feedbackTitle.style.color = "#1D6E42";
   el.feedbackNote.textContent = "布布與一二都被你的超快手速嚇到了！";
   el.quizContinue.textContent = "領取獎勵並返回";
@@ -1475,10 +1809,26 @@ function recordMistake(qId) {
 
 function handleAnswer(selectedIdx) {
   if (!currentQuiz || currentQuiz.answered) return;
-  currentQuiz.answered = true;
+  if (currentQuiz.eliminatedIdxs.has(selectedIdx)) return;
 
   const buttons = Array.from(el.quizOptions.querySelectorAll(".option-btn"));
   const chosen = currentQuiz.options[selectedIdx];
+
+  // Second Chance (律師上訴券): intercept first wrong click and let player pick again!
+  if (!chosen.isCorrect && currentQuiz.buffs?.secondChance) {
+    currentQuiz.buffs.secondChance = false;
+    currentQuiz.eliminatedIdxs.add(selectedIdx);
+    if (buttons[selectedIdx]) {
+      buttons[selectedIdx].disabled = true;
+      buttons[selectedIdx].classList.add("eliminated");
+    }
+    renderQuizBuffs();
+    renderQuizProps();
+    showToast("💫 上訴發回更審成功！已排除錯誤選項，請再選一次！");
+    return;
+  }
+
+  currentQuiz.answered = true;
   state.totalAnswered += 1;
 
   buttons.forEach((btn, idx) => {
@@ -1489,6 +1839,11 @@ function handleAnswer(selectedIdx) {
       btn.classList.add("wrong");
     }
   });
+  renderQuizProps();
+
+  const b = currentQuiz.buffs || {};
+  const coinMult = b.doubleCoin ? 2 : 1;
+  const xpMult = b.doubleXp ? 2 : 1;
 
   // Blitz rapid-fire handling
   if (currentQuiz.actionKey === "blitz") {
@@ -1500,7 +1855,8 @@ function handleAnswer(selectedIdx) {
       const sub = currentQuiz.question.subject;
       state.stats.subjectCorrect[sub] = (state.stats.subjectCorrect[sub] || 0) + 1;
     } else {
-      state.streak = 0;
+      if (!b.shield) state.streak = 0;
+      else showToast("🛡️ 連勝守護盾發動！保住連勝紀錄！");
       recordMistake(currentQuiz.question.id);
     }
     saveState();
@@ -1538,21 +1894,22 @@ function handleAnswer(selectedIdx) {
         hasNewTogetherUnlock = true;
         activeTogetherId = newlyUnlockedHD.id;
       }
-      const cUp = addXp(state.couple, 35);
+      const cUp = addXp(state.couple, 35 * xpMult);
       if (!state.couple.memories.includes(picked.id)) {
         state.couple.memories.push(picked.id);
       }
-      state.coins += 30;
+      const gainedCoins = 30 * coinMult;
+      state.coins += gainedCoins;
       for (const k of ["bubu", "yier"]) {
         state.pets[k].mood = clamp(state.pets[k].mood + 12);
-        state.pets[k].affection = clamp((state.pets[k].affection ?? 75) + 15);
+        state.pets[k].affection = clamp((state.pets[k].affection ?? 75) + 15 * xpMult);
       }
       if (newlyUnlockedHD) {
-        el.feedbackTitle.textContent = `🎉 雙熊好感上升！解鎖高畫質相處「${newlyUnlockedHD.title}」＋🪙+30！`;
+        el.feedbackTitle.textContent = `🎉 雙熊好感上升！解鎖高畫質相處「${newlyUnlockedHD.title}」＋🪙+${gainedCoins}！`;
       } else {
         el.feedbackTitle.textContent = cUp
-          ? `💕 解鎖「${picked.title}」！甜蜜升級＋🪙+30！`
-          : `💕 互動成功！解鎖「${picked.title}」＋🪙+30！`;
+          ? `💕 解鎖「${picked.title}」！甜蜜升級＋🪙+${gainedCoins}！`
+          : `💕 互動成功！解鎖「${picked.title}」＋🪙+${gainedCoins}！`;
       }
       el.feedbackTitle.style.color = "#C93B6B";
       el.quizContinue.textContent = "去看布布與一二互動 💕";
@@ -1560,8 +1917,9 @@ function handleAnswer(selectedIdx) {
       currentQuiz.won = true;
       state.mistakes = state.mistakes.filter((id) => id !== currentQuiz.question.id);
       state.stats.mistakesFixed = (state.stats.mistakesFixed || 0) + 1;
-      state.coins += 20;
-      el.feedbackTitle.textContent = "🎉 雪恥成功！已移出錯題本，獲得 🪙 +20！";
+      const gainedCoins = 20 * coinMult;
+      state.coins += gainedCoins;
+      el.feedbackTitle.textContent = `🎉 雪恥成功！已移出錯題本，獲得 🪙 +${gainedCoins}！`;
       el.feedbackTitle.style.color = "#1D6E42";
       el.quizContinue.textContent = "太棒了！返回";
     } else {
@@ -1583,23 +1941,29 @@ function handleAnswer(selectedIdx) {
       const pet = state.pets[state.activePet];
       pet.hunger = clamp(pet.hunger + reward.hunger);
       pet.mood = clamp(pet.mood + reward.mood);
-      const affGain = currentQuiz.actionKey === "meal" ? 10 : currentQuiz.actionKey === "play" ? 12 : 14;
+      const affBase = currentQuiz.actionKey === "meal" ? 10 : currentQuiz.actionKey === "play" ? 12 : 14;
+      const affGain = affBase * xpMult;
       pet.affection = clamp((pet.affection ?? 75) + affGain);
-      const leveledUp = addXp(pet, reward.xp);
-      state.coins += reward.coins + bonusCoin;
+      const leveledUp = addXp(pet, reward.xp * xpMult);
+      const totalCoins = (reward.coins + bonusCoin) * coinMult;
+      state.coins += totalCoins;
 
+      const buffNote = coinMult > 1 || xpMult > 1 ? "（外掛加成！）" : bonusCoin ? "（連勝加成！）" : "";
       el.feedbackTitle.textContent = leveledUp
-        ? `🎉 答對了！金幣 +${reward.coins + bonusCoin}，而且升級啦！`
-        : `✅ 答對了！好感 +${affGain}・金幣 +${reward.coins + bonusCoin}${bonusCoin ? "（連勝加成！）" : ""}`;
+        ? `🎉 答對了！熊幣 +${totalCoins}，而且升級啦！${buffNote}`
+        : `✅ 答對了！好感 +${affGain}・熊幣 +${totalCoins}${buffNote}`;
       el.feedbackTitle.style.color = "#1D6E42";
       el.quizContinue.textContent = "太棒了！回去看小熊";
     }
   } else {
     currentQuiz.won = false;
-    state.streak = 0;
+    const shielded = Boolean(b.shield);
+    if (!shielded) state.streak = 0;
     state.coins += 3;
     recordMistake(currentQuiz.question.id);
-    el.feedbackTitle.textContent = "💡 已自動收錄至錯題本！送你鼓勵金幣 +3";
+    el.feedbackTitle.textContent = shielded
+      ? "🛡️ 連勝守護盾發動！保住連勝並收錄錯題・鼓勵熊幣 +3"
+      : "💡 已自動收錄至錯題本！送你鼓勵熊幣 +3";
     el.feedbackTitle.style.color = "#A62639";
     el.quizContinue.textContent = "記起來了，返回";
   }
@@ -1620,6 +1984,8 @@ function closeQuizModal() {
   const finished = currentQuiz;
   el.quizModal.hidden = true;
   el.blitzTimer.hidden = true;
+  if (el.quizHintBox) el.quizHintBox.hidden = true;
+  if (el.quizActiveBuffs) el.quizActiveBuffs.hidden = true;
   currentQuiz = null;
 
   if (finished && finished.answered && finished.won) {
@@ -1687,6 +2053,343 @@ function buyGift(gift) {
       : `${name}超喜歡你送的「${gift.name}」！💖`
   );
   spawnParticles(gift.emoji, 6);
+}
+
+function openPropShopModal() {
+  if (!el.propShopModal || !el.propShopGrid) return;
+  if (el.propShopCoins) el.propShopCoins.textContent = state.coins;
+  el.propShopGrid.innerHTML = "";
+
+  for (const prop of QUIZ_PROPS) {
+    const owned = Math.max(0, Number(state.props?.[prop.id] || 0));
+    const row = document.createElement("div");
+    row.className = "prop-shop-row";
+    row.innerHTML = `
+      <div class="prop-row-info">
+        <div class="prop-row-title">
+          <span>${prop.icon} ${prop.name}</span>
+          <span class="prop-owned-badge">庫存 ${owned}</span>
+        </div>
+        <div class="prop-row-desc">${prop.desc}</div>
+      </div>
+      <button type="button" class="prop-buy-btn" ${state.coins < prop.price ? "disabled" : ""}>🪙 ${prop.price}</button>
+    `;
+    const btn = row.querySelector(".prop-buy-btn");
+    btn.addEventListener("click", () => buyProp(prop));
+    el.propShopGrid.appendChild(row);
+  }
+
+  el.propShopModal.hidden = false;
+}
+
+function buyProp(prop) {
+  if (state.coins < prop.price) {
+    showToast(`熊幣不足！需要 🪙${prop.price}`);
+    return;
+  }
+  state.coins -= prop.price;
+  state.props[prop.id] = Math.max(0, Number(state.props?.[prop.id] || 0)) + 1;
+  saveState();
+  render();
+  openPropShopModal();
+  showToast(`已購入 ${prop.icon} ${prop.name}（目前庫存 ${state.props[prop.id]}）`);
+}
+
+function rollSingleGachaRarity(pityCount) {
+  if (pityCount >= GACHA_PITY_LIMIT) {
+    return Math.random() < 0.22 ? "SSR" : "SR";
+  }
+  const r = Math.random();
+  if (r < RARITY_META.SSR.rate) return "SSR";
+  if (r < RARITY_META.SSR.rate + RARITY_META.SR.rate) return "SR";
+  if (r < RARITY_META.SSR.rate + RARITY_META.SR.rate + RARITY_META.R.rate) return "R";
+  return "N";
+}
+
+function buildGachaCardElement(card, opts = {}) {
+  const { owned = true, statusBadge = "", showExchangeHint = false } = opts;
+  const div = document.createElement("div");
+  div.className = `gc-card rarity-${card.rarity} ${owned ? "" : "locked"}`;
+  div.setAttribute("role", "button");
+  div.setAttribute("tabindex", "0");
+
+  const hasArt = READY_GACHA_ART.has(card.id);
+  const artHtml = owned && hasArt
+    ? `<img src="${card.img}" alt="${card.name}" loading="lazy" />`
+    : `<span class="gc-art-emoji">${owned ? card.emoji : "❔"}</span><span class="gc-art-who">${card.who}</span>`;
+
+  const rightBadge = statusBadge
+    ? statusBadge
+    : `<span class="gc-num">#${String(card.num).padStart(2, "0")}</span>`;
+
+  const exCost = RARITY_META[card.rarity].exchangeCost;
+  const exHtml = !owned && showExchangeHint
+    ? `<span class="gc-ex-hint">✨ ${exCost} 點可換</span>`
+    : "";
+
+  div.innerHTML = `
+    <div class="gc-top-badges">
+      <span class="gc-rarity-pill ${card.rarity}">${card.rarity}</span>
+      ${rightBadge}
+    </div>
+    <div class="gc-art-box">${artHtml}</div>
+    <div class="gc-name">${owned ? card.name : `未解鎖 #${String(card.num).padStart(2, "0")}`}</div>
+    ${exHtml}
+  `;
+  onActivate(div, () => openGachaDetailModal(card.id));
+  return div;
+}
+
+function pullGacha(count = 1) {
+  const cost = count === 10 ? GACHA_TEN_COST : GACHA_COST;
+  if (state.coins < cost) {
+    showToast(`熊幣不足！需要 🪙${cost}（目前 🪙${state.coins}），快去答題賺熊幣吧！`);
+    return;
+  }
+
+  state.coins -= cost;
+  lastGachaPullCount = count;
+
+  const results = [];
+  let newCount = 0;
+  let totalDupPts = 0;
+  let hasHighRarity = false;
+
+  for (let i = 0; i < count; i++) {
+    state.gacha.totalPulls += 1;
+    state.gacha.pity += 1;
+    let rarity = rollSingleGachaRarity(state.gacha.pity);
+    // Guarantee at least one SR/SSR on 10-pull last slot if none hit yet
+    if (count === 10 && i === 9 && !hasHighRarity && rarity !== "SR" && rarity !== "SSR") {
+      rarity = Math.random() < 0.22 ? "SSR" : "SR";
+    }
+    if (rarity === "SR" || rarity === "SSR") {
+      hasHighRarity = true;
+      state.gacha.pity = 0;
+    }
+
+    const pool = GACHA_CARDS.filter((c) => c.rarity === rarity);
+    const card = pool[Math.floor(Math.random() * pool.length)];
+    const prevOwned = Number(state.gacha.owned[card.id] || 0);
+    const isNew = prevOwned === 0;
+    state.gacha.owned[card.id] = prevOwned + 1;
+
+    let gainedPts = 0;
+    if (isNew) {
+      newCount += 1;
+    } else {
+      gainedPts = RARITY_META[card.rarity].dupPoints;
+      state.gacha.points += gainedPts;
+      totalDupPts += gainedPts;
+    }
+    results.push({ card, isNew, gainedPts });
+  }
+
+  saveState();
+  render();
+
+  if (!el.gachaResultModal) return;
+  if (gachaSpinTimer) clearTimeout(gachaSpinTimer);
+  el.gachaResultTitle.textContent = count === 10 ? "✨ 十連扭蛋開啟中…" : "🎰 幸運扭蛋開啟中…";
+  el.gachaCapsuleStage.hidden = false;
+  el.gachaRevealBody.hidden = true;
+  el.gachaResultModal.hidden = false;
+
+  gachaSpinTimer = setTimeout(() => {
+    el.gachaCapsuleStage.hidden = true;
+    el.gachaRevealBody.hidden = false;
+    const hitSSR = results.some((r) => r.card.rarity === "SSR");
+    const hitSR = results.some((r) => r.card.rarity === "SR");
+    el.gachaResultTitle.textContent = hitSSR
+      ? "👑 金光爆發！抽到 SSR 傳說紀念卡！！"
+      : hitSR
+      ? "💜 紫光閃耀！抽到 SR 超稀有紀念卡！"
+      : count === 10
+      ? "🎉 十連扭蛋結果出爐！"
+      : "🎉 恭喜獲得布布與一二紀念卡！";
+
+    el.gachaRevealGrid.className = `gacha-reveal-grid ${count === 1 ? "single" : "multi"}`;
+    el.gachaRevealGrid.innerHTML = "";
+
+    for (const res of results) {
+      const badgeHtml = res.isNew
+        ? `<span class="gc-status-tag new">NEW!</span>`
+        : `<span class="gc-status-tag dup">+${res.gainedPts}✨</span>`;
+      const cardEl = buildGachaCardElement(res.card, { owned: true, statusBadge: badgeHtml });
+      el.gachaRevealGrid.appendChild(cardEl);
+    }
+
+    const parts = [`新卡 ${newCount} 張`];
+    if (totalDupPts > 0) parts.push(`重複轉化 +${totalDupPts} ✨扭蛋點數`);
+    parts.push(`累計收集 ${getOwnedGachaIds().length}/${GACHA_CARDS.length}`);
+    el.gachaRevealSummary.textContent = parts.join("・");
+
+    if (el.gachaAgainBtn) {
+      el.gachaAgainBtn.textContent =
+        count === 10 ? `✨ 再來十連 (🪙${GACHA_TEN_COST})` : `🎡 再抽 1 次 (🪙${GACHA_COST})`;
+    }
+  }, 560);
+}
+
+function claimGachaMilestone(milestone) {
+  const ownedIds = getOwnedGachaIds();
+  if (!milestone.check(ownedIds)) return;
+  if (state.gacha.claimedMilestones.includes(milestone.id)) return;
+  state.gacha.claimedMilestones.push(milestone.id);
+  state.coins += milestone.reward;
+  saveState();
+  render();
+  openGachaAlbumModal();
+  showToast(`🎉 領取圖鑑獎勵「${milestone.title}」＋🪙${milestone.reward} 熊幣！`);
+}
+
+function exchangeCardWithPoints(cardId) {
+  const card = GACHA_CARDS.find((c) => c.id === cardId);
+  if (!card) return;
+  if ((state.gacha.owned[card.id] || 0) > 0) {
+    showToast("這張紀念卡你已經擁有囉！");
+    return;
+  }
+  const cost = RARITY_META[card.rarity].exchangeCost;
+  if (state.gacha.points < cost) {
+    showToast(`扭蛋點數不足！需要 ✨${cost} 點（目前 ✨${state.gacha.points} 點）`);
+    return;
+  }
+  state.gacha.points -= cost;
+  state.gacha.owned[card.id] = 1;
+  saveState();
+  render();
+  openGachaAlbumModal();
+  openGachaDetailModal(card.id);
+  showToast(`✨ 兌換成功！獲得「${card.name}」！`);
+}
+
+function openGachaAlbumModal() {
+  if (!el.gachaAlbumModal) return;
+  const ownedIds = getOwnedGachaIds();
+  if (el.albumOwnedCount) el.albumOwnedCount.textContent = ownedIds.length;
+  if (el.albumPoints) el.albumPoints.textContent = state.gacha.points || 0;
+
+  // Render set completion milestone rewards
+  if (el.gachaMilestones) {
+    el.gachaMilestones.innerHTML = "";
+    for (const m of GACHA_SET_MILESTONES) {
+      const unlocked = m.check(ownedIds);
+      const claimed = state.gacha.claimedMilestones.includes(m.id);
+      const [cur, target] = m.progress(ownedIds);
+      const chip = document.createElement("div");
+      chip.className = `gm-chip ${claimed ? "done" : unlocked ? "ready" : ""}`;
+      chip.innerHTML = `
+        <div class="gm-title">${m.icon} ${m.title}</div>
+        <div class="gm-sub"><span>${cur}/${target}</span><span>${claimed ? "✅已領" : `🪙+${m.reward}`}</span></div>
+      `;
+      if (unlocked && !claimed) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "gm-claim-btn";
+        btn.textContent = `領取 🪙+${m.reward}`;
+        btn.addEventListener("click", () => claimGachaMilestone(m));
+        chip.appendChild(btn);
+      }
+      el.gachaMilestones.appendChild(chip);
+    }
+  }
+
+  // Render rarity filters
+  const filters = [
+    { key: "all", label: `全部(${GACHA_CARDS.length})` },
+    { key: "SSR", label: "👑 SSR(5)" },
+    { key: "SR", label: "💜 SR(10)" },
+    { key: "R", label: "📘 R(15)" },
+    { key: "N", label: "📕 N(20)" },
+    { key: "exchange", label: "✨ 未擁有/兌換" },
+  ];
+  if (el.gachaFilters) {
+    el.gachaFilters.innerHTML = "";
+    for (const f of filters) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `ach-filter-pill ${activeGachaFilter === f.key ? "active" : ""}`;
+      btn.textContent = f.label;
+      btn.addEventListener("click", () => {
+        activeGachaFilter = f.key;
+        openGachaAlbumModal();
+      });
+      el.gachaFilters.appendChild(btn);
+    }
+  }
+
+  // Render card grid
+  if (el.gachaAlbumGrid) {
+    el.gachaAlbumGrid.innerHTML = "";
+    const list = GACHA_CARDS.filter((c) => {
+      if (activeGachaFilter === "all") return true;
+      if (activeGachaFilter === "exchange") return !(state.gacha.owned[c.id] > 0);
+      return c.rarity === activeGachaFilter;
+    });
+    if (list.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "gifts-empty";
+      empty.style.gridColumn = "1 / -1";
+      empty.style.padding = "18px 0";
+      empty.style.textAlign = "center";
+      empty.textContent = "👑 太強了！全部 50 張司律紀念卡都已收集完成！";
+      el.gachaAlbumGrid.appendChild(empty);
+    } else {
+      for (const card of list) {
+        const isOwned = (state.gacha.owned[card.id] || 0) > 0;
+        const cardEl = buildGachaCardElement(card, { owned: isOwned, showExchangeHint: true });
+        el.gachaAlbumGrid.appendChild(cardEl);
+      }
+    }
+  }
+
+  el.gachaAlbumModal.hidden = false;
+}
+
+function openGachaDetailModal(cardId) {
+  const card = GACHA_CARDS.find((c) => c.id === cardId);
+  if (!card || !el.gachaDetailModal || !el.gachaDetailBody) return;
+  const count = Number(state.gacha.owned[card.id] || 0);
+  const owned = count > 0;
+  const meta = RARITY_META[card.rarity];
+
+  el.detailCardHead.textContent = `#${String(card.num).padStart(2, "0")}・${meta.label}`;
+  el.gachaDetailBody.innerHTML = "";
+
+  const showcaseWrap = document.createElement("div");
+  showcaseWrap.className = "detail-showcase";
+  const cardEl = buildGachaCardElement(card, { owned });
+  cardEl.style.cursor = "default";
+  showcaseWrap.appendChild(cardEl);
+  el.gachaDetailBody.appendChild(showcaseWrap);
+
+  const quote = document.createElement("div");
+  quote.className = "detail-quote";
+  quote.textContent = owned ? card.quote : `🔒 尚未解鎖「${card.name}」— 可抽扭蛋或直接用點數兌換！`;
+  el.gachaDetailBody.appendChild(quote);
+
+  const info = document.createElement("div");
+  info.className = "detail-meta";
+  info.textContent = owned
+    ? `登場角色：${card.who}・累計獲得 ×${count}（重複轉換 +${meta.dupPoints} ✨點數）`
+    : `登場角色：${card.who}・目前持有扭蛋點數：✨ ${state.gacha.points}`;
+  el.gachaDetailBody.appendChild(info);
+
+  if (!owned) {
+    const exBtn = document.createElement("button");
+    exBtn.type = "button";
+    exBtn.className = "primary-btn";
+    exBtn.disabled = state.gacha.points < meta.exchangeCost;
+    exBtn.textContent =
+      state.gacha.points >= meta.exchangeCost
+        ? `✨ 使用 ${meta.exchangeCost} 點數直接兌換這張卡`
+        : `需要 ✨ ${meta.exchangeCost} 扭蛋點數才能兌換`;
+    exBtn.addEventListener("click", () => exchangeCardWithPoints(card.id));
+    el.gachaDetailBody.appendChild(exBtn);
+  }
+
+  el.gachaDetailModal.hidden = false;
 }
 
 function openSettingsModal() {
@@ -1822,6 +2525,23 @@ if (el.modeHomeBtn) el.modeHomeBtn.addEventListener("click", () => switchTheater
 if (el.unlockSceneBtn) el.unlockSceneBtn.addEventListener("click", () => openQuiz("date"));
 onActivate(el.dateLockOverlay, () => openQuiz("date"));
 
+// Gacha & Prop Shop listeners
+if (el.gachaPull1) el.gachaPull1.addEventListener("click", () => pullGacha(1));
+if (el.gachaPull10) el.gachaPull10.addEventListener("click", () => pullGacha(10));
+if (el.openGachaAlbum) el.openGachaAlbum.addEventListener("click", openGachaAlbumModal);
+if (el.closeGachaAlbum) el.closeGachaAlbum.addEventListener("click", () => (el.gachaAlbumModal.hidden = true));
+if (el.closeGachaResult) el.closeGachaResult.addEventListener("click", () => (el.gachaResultModal.hidden = true));
+if (el.closeGachaDetail) el.closeGachaDetail.addEventListener("click", () => (el.gachaDetailModal.hidden = true));
+if (el.gachaAgainBtn) el.gachaAgainBtn.addEventListener("click", () => pullGacha(lastGachaPullCount));
+if (el.gachaGotoAlbumBtn) {
+  el.gachaGotoAlbumBtn.addEventListener("click", () => {
+    el.gachaResultModal.hidden = true;
+    openGachaAlbumModal();
+  });
+}
+if (el.openPropShop) el.openPropShop.addEventListener("click", openPropShopModal);
+if (el.closePropShop) el.closePropShop.addEventListener("click", () => (el.propShopModal.hidden = true));
+
 if (el.drawLuckyBtn) {
   el.drawLuckyBtn.addEventListener("click", () => {
     if (state.lastLuckyDate === todayKey()) return;
@@ -1830,7 +2550,7 @@ if (el.drawLuckyBtn) {
     state.stats.luckyDraws = (state.stats.luckyDraws || 0) + 1;
     state.coins += f.coins;
     saveState();
-    el.luckyResult.innerHTML = `<strong>${f.grade}（免費獲得 🪙 +${f.coins}）</strong><br/>${f.quote}`;
+    el.luckyResult.innerHTML = `<strong>${f.grade}（免費獲得 🪙 +${f.coins} 熊幣）</strong><br/>${f.quote}`;
     el.luckyResult.hidden = false;
     render();
   });
@@ -1849,7 +2569,7 @@ if (el.achClaimAll) {
       state.coins += added;
       saveState();
       render();
-      showToast(`🎉 已一次領取全部成就獎勵 🪙 +${added}！`);
+      showToast(`🎉 已一次領取全部成就獎勵 🪙 +${added} 熊幣！`);
     }
   });
 }
@@ -1910,7 +2630,16 @@ if (el.resetSave) {
   });
 }
 
-[el.mealModal, el.quizModal, el.shopModal, el.settingsModal].forEach((modal) => {
+[
+  el.mealModal,
+  el.quizModal,
+  el.shopModal,
+  el.propShopModal,
+  el.gachaResultModal,
+  el.gachaAlbumModal,
+  el.gachaDetailModal,
+  el.settingsModal,
+].forEach((modal) => {
   if (!modal) return;
   modal.addEventListener("click", (e) => {
     if (e.target === modal) {

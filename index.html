@@ -14,28 +14,28 @@
   <link rel="apple-touch-icon" href="assets/bubu-idle.png" />
   <link rel="manifest" href="manifest.webmanifest" />
 
-  <link rel="stylesheet" href="style.css?v=16" />
+  <link rel="stylesheet" href="style.css?v=17" />
 </head>
 <body ontouchstart="">
   <div class="app-shell">
     <!-- Top Header -->
     <header class="top-bar">
       <div class="pet-switcher" id="pet-switcher" role="tablist" aria-label="切換寵物">
-        <button id="switch-bubu" class="switch-btn active" data-pet="bubu" role="tab" aria-selected="true">
+        <button type="button" id="switch-bubu" class="switch-btn active" data-pet="bubu" role="tab" aria-selected="true">
           🐻 布布<span id="dot-bubu" class="care-dot" hidden></span>
         </button>
-        <button id="switch-yier" class="switch-btn" data-pet="yier" role="tab" aria-selected="false">
+        <button type="button" id="switch-yier" class="switch-btn" data-pet="yier" role="tab" aria-selected="false">
           🐼 一二<span id="dot-yier" class="care-dot" hidden></span>
         </button>
       </div>
       <div class="page-title-pill" id="page-title-pill" hidden>💕 布布 × 一二</div>
 
       <div class="top-right">
-        <div class="coin-pill" title="法學金幣">
+        <div class="coin-pill" title="熊幣">
           <span class="coin-icon">🪙</span>
           <span id="coin-count">0</span>
         </div>
-        <button id="open-settings" class="icon-btn" aria-label="設定與考科篩選">⚙️</button>
+        <button type="button" id="open-settings" class="icon-btn" aria-label="設定與考科篩選">⚙️</button>
       </div>
     </header>
 
@@ -68,7 +68,7 @@
 
         <!-- Owned Gifts Showcase -->
         <div class="gifts-strip" id="gifts-strip" aria-label="已收藏禮物">
-          <span class="gifts-empty">尚未送禮物，答題賺金幣去禮物店逛逛吧！</span>
+          <span class="gifts-empty">尚未送禮物，答題賺熊幣去禮物店逛逛吧！</span>
         </div>
 
         <!-- Status Bars (Hunger, Mood, Affection decay over time; XP levels up) -->
@@ -99,7 +99,7 @@
       <!-- Active Subject Indicator -->
       <div class="subject-bar">
         <span>目前考科：<strong id="current-subject-label">全部司律考科</strong></span>
-        <button id="quick-subject-btn" class="text-btn">切換考科</button>
+        <button type="button" id="quick-subject-btn" class="text-btn">切換考科</button>
       </div>
 
       <!-- Action Dock -->
@@ -117,7 +117,7 @@
         <button type="button" class="action-btn outing" data-action="gift">
           <span class="action-emoji">🎒</span>
           <span class="action-text">出遊</span>
-          <span class="action-sub">金幣+25</span>
+          <span class="action-sub">熊幣+25</span>
         </button>
         <button type="button" class="action-btn shop" id="open-shop">
           <span class="action-emoji">🎁</span>
@@ -217,14 +217,50 @@
     <!-- TAB 4: CHALLENGE & FUN HUB -->
     <div id="tab-hub" class="tab-view" hidden>
       <div class="hub-stack">
+        <!-- Gacha Machine (200 Bear Coins, 50 Collectible Cards) -->
+        <section class="hub-card gacha-card">
+          <div class="hub-card-head">
+            <div>
+              <h3>🎰 司律幸運扭蛋機</h3>
+              <p class="hub-sub">200 熊幣轉 1 次・50 張布布一二司律紀念卡（距 SR+ 保底 <strong id="gacha-pity-left">10</strong> 抽）</p>
+            </div>
+            <span id="gacha-count-badge" class="level-badge couple-badge">0 / 50</span>
+          </div>
+          <div class="gacha-meta-row">
+            <span class="gacha-pts-pill">✨ 扭蛋點數：<strong id="gacha-points">0</strong></span>
+            <button type="button" id="open-gacha-album" class="mini-pill-btn">📖 圖鑑／點數兌換<span id="gacha-milestone-dot" class="care-dot" hidden></span></button>
+          </div>
+          <div class="gacha-actions">
+            <button type="button" id="gacha-pull-1" class="gacha-btn single">
+              <span>🎡 單抽扭蛋</span>
+              <span class="gacha-cost">🪙 200</span>
+            </button>
+            <button type="button" id="gacha-pull-10" class="gacha-btn multi">
+              <span>✨ 十連抽 (必SR+)</span>
+              <span class="gacha-cost">🪙 1,800</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Exam Power-Up Prop Shop (10 Items) -->
+        <section class="hub-card prop-shop-card">
+          <div class="hub-card-head">
+            <div>
+              <h3>🎒 司律考場外掛屋</h3>
+              <p class="hub-sub">10 種實戰道具・答題時可現場即買即用！目前庫存 <strong id="prop-total-owned">0</strong> 個</p>
+            </div>
+            <button type="button" id="open-prop-shop" class="pill-action-btn">逛道具屋</button>
+          </div>
+        </section>
+
         <!-- Daily Lucky Draw -->
         <section class="hub-card lucky-card">
           <div class="hub-card-head">
             <div>
-              <h3>🎰 每日法學幸運籤</h3>
-              <p id="lucky-status" class="hub-sub">今天還沒抽籤喔！免費抽運勢領金幣</p>
+              <h3>🎋 每日法學幸運籤</h3>
+              <p id="lucky-status" class="hub-sub">今天還沒抽籤喔！免費抽運勢領熊幣</p>
             </div>
-            <button id="draw-lucky-btn" class="pill-action-btn">抽今日運勢</button>
+            <button type="button" id="draw-lucky-btn" class="pill-action-btn">抽今日運勢</button>
           </div>
           <div id="lucky-result" class="lucky-result" hidden></div>
         </section>
@@ -236,7 +272,7 @@
               <h3>⚡ 司律 60 秒閃電戰</h3>
               <p class="hub-sub">限時快問快答！最高紀錄：<strong id="blitz-best">0</strong> 題</p>
             </div>
-            <button id="start-blitz-btn" class="pill-action-btn accent">開始挑戰</button>
+            <button type="button" id="start-blitz-btn" class="pill-action-btn accent">開始挑戰</button>
           </div>
         </section>
 
@@ -247,7 +283,7 @@
               <h3>📕 錯題複習本</h3>
               <p class="hub-sub">目前收錄 <strong id="mistake-count">0</strong> 題，答對即雪恥並賺 🪙+20！</p>
             </div>
-            <button id="practice-mistake-btn" class="pill-action-btn" disabled>專攻錯題</button>
+            <button type="button" id="practice-mistake-btn" class="pill-action-btn" disabled>專攻錯題</button>
           </div>
         </section>
 
@@ -256,7 +292,7 @@
           <div class="hub-card-head">
             <h3>🏅 司律成就勳章牆</h3>
             <div class="ach-head-right">
-              <button id="ach-claim-all" class="ach-claim-all-btn" hidden>一鍵全領</button>
+              <button type="button" id="ach-claim-all" class="ach-claim-all-btn" hidden>一鍵全領</button>
               <span id="ach-progress" class="level-badge">0 / 100</span>
             </div>
           </div>
@@ -329,6 +365,18 @@
 
       <h2 id="quiz-question" class="quiz-question">載入題目中...</h2>
 
+      <div id="quiz-hint-box" class="quiz-hint-box" hidden></div>
+      <div id="quiz-active-buffs" class="quiz-active-buffs" hidden></div>
+
+      <!-- On-the-Spot Quiz Power-Up Bar (10 Items: Use from inventory OR buy instantly!) -->
+      <div id="quiz-prop-section" class="quiz-prop-section">
+        <div class="quiz-prop-head">
+          <span>🎒 考場外掛（點一下即買即用）</span>
+          <span class="quiz-prop-coins">🪙 <strong id="quiz-coin-count">0</strong></span>
+        </div>
+        <div id="quiz-prop-strip" class="quiz-prop-strip"></div>
+      </div>
+
       <div id="quiz-options" class="quiz-options"></div>
 
       <div id="quiz-feedback" class="quiz-feedback" hidden>
@@ -346,8 +394,70 @@
         <h3>🎁 送禮物給 <span id="shop-pet-name">布布</span></h3>
         <button type="button" id="close-shop" class="close-btn" aria-label="關閉">✕</button>
       </div>
-      <p class="modal-hint">目前持有 <strong>🪙 <span id="shop-coins">0</span></strong>，送禮可大幅提升親密度！</p>
+      <p class="modal-hint">目前持有 <strong>🪙 <span id="shop-coins">0</span></strong> 熊幣，送禮可大幅提升親密度！</p>
       <div id="shop-grid" class="shop-grid"></div>
+    </div>
+  </div>
+
+  <!-- Exam Power-Up Prop Shop Modal (10 Items) -->
+  <div id="prop-shop-modal" class="modal-backdrop" hidden>
+    <div class="modal-card prop-modal-card" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3>🎒 司律考場外掛屋（10 種）</h3>
+        <button type="button" id="close-prop-shop" class="close-btn" aria-label="關閉">✕</button>
+      </div>
+      <p class="modal-hint">持有 <strong>🪙 <span id="prop-shop-coins">0</span></strong> 熊幣・可先囤貨，答題時也能直接現場購買使用！</p>
+      <div id="prop-shop-grid" class="prop-shop-grid"></div>
+    </div>
+  </div>
+
+  <!-- Gacha Reveal Result Modal -->
+  <div id="gacha-result-modal" class="modal-backdrop" hidden>
+    <div class="modal-card gacha-result-card" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3 id="gacha-result-title">🎰 扭蛋開啟中…</h3>
+        <button type="button" id="close-gacha-result" class="close-btn" aria-label="關閉">✕</button>
+      </div>
+      <div id="gacha-capsule-stage" class="gacha-capsule-stage" hidden>
+        <div class="gacha-capsule-ball">💊</div>
+        <div class="gacha-capsule-txt">布布與一二正在轉動扭蛋機…</div>
+      </div>
+      <div id="gacha-reveal-body" class="gacha-reveal-body" hidden>
+        <div id="gacha-reveal-grid" class="gacha-reveal-grid"></div>
+        <div id="gacha-reveal-summary" class="gacha-reveal-summary"></div>
+        <div class="gacha-result-btns">
+          <button type="button" id="gacha-again-btn" class="primary-btn">🎡 再抽 1 次 (🪙200)</button>
+          <button type="button" id="gacha-goto-album-btn" class="secondary-btn">📖 看 50 張圖鑑</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Gacha 50-Card Album & Duplicate Points Exchange Modal -->
+  <div id="gacha-album-modal" class="modal-backdrop" hidden>
+    <div class="modal-card gacha-album-card" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3>📖 司律紀念卡圖鑑（<span id="album-owned-count">0</span>/50）</h3>
+        <button type="button" id="close-gacha-album" class="close-btn" aria-label="關閉">✕</button>
+      </div>
+      <div class="album-top-bar">
+        <span>✨ 扭蛋點數：<strong id="album-points">0</strong></span>
+        <span class="album-rate-hint">重複卡自動換點・可直接兌換未擁有卡</span>
+      </div>
+      <div id="gacha-milestones" class="gacha-milestones"></div>
+      <div id="gacha-filters" class="ach-filters"></div>
+      <div id="gacha-album-grid" class="gacha-album-grid"></div>
+    </div>
+  </div>
+
+  <!-- Gacha Card Detail Lightbox Modal -->
+  <div id="gacha-detail-modal" class="modal-backdrop" hidden>
+    <div class="modal-card gacha-detail-card" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3 id="detail-card-head">#01 紀念卡</h3>
+        <button type="button" id="close-gacha-detail" class="close-btn" aria-label="關閉">✕</button>
+      </div>
+      <div id="gacha-detail-body" class="gacha-detail-body"></div>
     </div>
   </div>
 
@@ -391,6 +501,6 @@
 
   <div id="app-toast" class="app-toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="app.js?v=16"></script>
+  <script type="module" src="app.js?v=17"></script>
 </body>
 </html>
