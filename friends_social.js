@@ -16,7 +16,7 @@ import {
   arrayUnion,
   serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
-import { db } from "./firebase_sync.js?v=23";
+import { db } from "./firebase_sync.js?v=26";
 
 export const CHEER_STICKERS = [
   { id: "gavel", emoji: "⚖️", text: "布布幫你敲法槌加油！" },

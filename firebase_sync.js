@@ -14,6 +14,7 @@ import {
   doc,
   getDoc,
   setDoc,
+  onSnapshot,
   serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
@@ -33,11 +34,15 @@ export const db = getFirestore(app);
 const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: "select_account" });
 
+const DEVICE_ID = `dev_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+
 let currentUser = null;
 let syncTimer = null;
 let statusCb = null;
 let syncInFlight = false;
 let pendingState = null;
+let unsubUserDoc = null;
+let lastAppliedCloudTs = 0;
 
 function notifyStatus(stateCode, detail = "") {
   if (typeof statusCb === "function") {
@@ -49,7 +54,7 @@ export function getCurrentCloudUser() {
   return currentUser;
 }
 
-export function initFirebaseSync({ onUserChanged, onCloudLoaded, onSyncStatusChanged }) {
+export function initFirebaseSync({ onUserChanged, onCloudLoaded, onRemoteUpdate, onSyncStatusChanged }) {
   statusCb = onSyncStatusChanged || null;
 
   // Complete any pending redirect sign-in (iOS Safari / PWA fallback)
@@ -61,6 +66,10 @@ export function initFirebaseSync({ onUserChanged, onCloudLoaded, onSyncStatusCha
 
   onAuthStateChanged(auth, async (user) => {
     currentUser = user || null;
+    if (unsubUserDoc) {
+      unsubUserDoc();
+      unsubUserDoc = null;
+    }
     if (typeof onUserChanged === "function") {
       onUserChanged(currentUser);
     }
@@ -79,15 +88,50 @@ export function initFirebaseSync({ onUserChanged, onCloudLoaded, onSyncStatusCha
       const ref = doc(db, "users", currentUser.uid);
       const snap = await getDoc(ref);
       const cloudData = snap.exists() ? snap.data() : null;
+      lastAppliedCloudTs = cloudData?.clientUpdatedAt || 0;
       if (typeof onCloudLoaded === "function") {
-        await onCloudLoaded(cloudData?.state || null, cloudData?.clientUpdatedAt || 0, currentUser);
+        await onCloudLoaded(cloudData?.state || null, lastAppliedCloudTs, currentUser);
       }
       notifyStatus("synced", "雲端已同步");
+
+      // Realtime listener so updates from another device sync automatically
+      unsubUserDoc = onSnapshot(
+        ref,
+        (docSnap) => {
+          if (!docSnap.exists() || docSnap.metadata.hasPendingWrites) return;
+          const data = docSnap.data();
+          const ts = data?.clientUpdatedAt || 0;
+          if (!data?.state) return;
+          if (data.lastDeviceId === DEVICE_ID) return;
+          if (ts <= lastAppliedCloudTs) return;
+          lastAppliedCloudTs = ts;
+          if (typeof onRemoteUpdate === "function") {
+            onRemoteUpdate(data.state, ts);
+          }
+          notifyStatus("synced", "已即時同步另一裝置進度");
+        },
+        (err) => {
+          console.error("Realtime sync listener error:", err);
+        }
+      );
     } catch (err) {
       console.error("Firestore load error:", err);
       notifyStatus("error", err?.code === "permission-denied" ? "請確認 Firestore 規則已發布" : "雲端讀取失敗，暫以本機存檔遊玩");
     }
   });
+}
+
+export async function pullCloudState() {
+  if (!currentUser) return null;
+  notifyStatus("syncing", "正在從雲端拉取最新進度…");
+  const ref = doc(db, "users", currentUser.uid);
+  const snap = await getDoc(ref);
+  if (!snap.exists()) return null;
+  const data = snap.data();
+  if (data?.clientUpdatedAt) {
+    lastAppliedCloudTs = Math.max(lastAppliedCloudTs, data.clientUpdatedAt);
+  }
+  return data?.state || null;
 }
 
 export async function signInGoogle() {
@@ -118,6 +162,10 @@ export async function signOutGoogle() {
     clearTimeout(syncTimer);
     syncTimer = null;
   }
+  if (unsubUserDoc) {
+    unsubUserDoc();
+    unsubUserDoc = null;
+  }
   await signOut(auth);
 }
 
@@ -133,11 +181,14 @@ async function flushCloudSave(stateSnapshot) {
     const ref = doc(db, "users", currentUser.uid);
     // Clean JSON-serializable clone so Firestore never rejects undefined values
     const cleanState = JSON.parse(JSON.stringify(stateSnapshot));
+    const now = Date.now();
+    lastAppliedCloudTs = now;
     await setDoc(
       ref,
       {
         state: cleanState,
-        clientUpdatedAt: Date.now(),
+        clientUpdatedAt: now,
+        lastDeviceId: DEVICE_ID,
         updatedAt: serverTimestamp(),
         email: currentUser.email || "",
         displayName: currentUser.displayName || "",

@@ -19,8 +19,9 @@ import {
   signOutGoogle,
   scheduleCloudSave,
   forceCloudSave,
+  pullCloudState,
   getCurrentCloudUser,
-} from "./firebase_sync.js?v=23";
+} from "./firebase_sync.js?v=26";
 import {
   CHEER_STICKERS,
   makePairId,
@@ -39,7 +40,7 @@ import {
   claimPkReward,
   loadMyPkChallenges,
   buildLeaderboard,
-} from "./friends_social.js?v=23";
+} from "./friends_social.js?v=26";
 
 const SAVE_KEY = "bubu_yier_law_pet_v1";
 
@@ -3237,8 +3238,24 @@ if (el.googleSigninBtn) {
 
 if (el.cloudSyncNow) {
   el.cloudSyncNow.addEventListener("click", async () => {
-    const ok = await forceCloudSave(state);
-    showToast(ok ? "☁️ 已立即同步至 Google 雲端！" : "⚠️ 同步失敗，請檢查網路連線", 2200);
+    try {
+      const cloudState = await pullCloudState();
+      if (cloudState) {
+        suppressCloudPush = true;
+        state = mergeLocalAndCloudState(state, cloudState);
+        saveState();
+        suppressCloudPush = false;
+        lockDateTheater();
+        render();
+        showDailyState(currentDailyIdx);
+        if (el.settingsModal && !el.settingsModal.hidden) openSettingsModal();
+      }
+      const ok = await forceCloudSave(state);
+      showToast(ok ? "☁️ 已完成雙向同步（本機與雲端進度已對齊）！" : "⚠️ 同步失敗，請檢查網路連線", 2400);
+    } catch (err) {
+      console.error("Two-way sync error:", err);
+      showToast("⚠️ 雙向同步失敗，請檢查網路或重新登入", 2400);
+    }
   });
 }
 
@@ -3936,6 +3953,15 @@ async function init() {
     },
     onSyncStatusChanged: (info) => {
       updateCloudSyncBadge(info);
+    },
+    onRemoteUpdate: (remoteState) => {
+      if (!remoteState) return;
+      suppressCloudPush = true;
+      state = mergeLocalAndCloudState(state, remoteState);
+      saveState();
+      suppressCloudPush = false;
+      render();
+      if (el.settingsModal && !el.settingsModal.hidden) openSettingsModal();
     },
     onCloudLoaded: async (cloudState) => {
       const localHasData = hasMeaningfulProgress(state);
