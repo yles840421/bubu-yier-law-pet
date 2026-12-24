@@ -43,8 +43,8 @@ import {
 
 const SAVE_KEY = "bubu_yier_law_pet_v1";
 
-const DAILY_STATES = [
-  {
+const IDLE_MODE_META = {
+  sleep: {
     key: "sleep",
     badge: "😴 睡覺中",
     lines: (name) => [
@@ -52,7 +52,7 @@ const DAILY_STATES = [
       `呼嚕嚕…${name}蓋著小被子流口水中～`,
     ],
   },
-  {
+  daydream: {
     key: "daydream",
     badge: "☁️ 發呆中",
     lines: (name) => [
@@ -60,7 +60,7 @@ const DAILY_STATES = [
       `${name}放空充電中，摸摸他就會回神喔！`,
     ],
   },
-  {
+  study: {
     key: "study",
     badge: "📖 看書中",
     lines: (name) => [
@@ -68,7 +68,7 @@ const DAILY_STATES = [
       `${name}努力啃法條中，一起加油衝司律吧！`,
     ],
   },
-  {
+  phone: {
     key: "phone",
     badge: "📱 滑手機中",
     lines: (name) => [
@@ -76,6 +76,61 @@ const DAILY_STATES = [
       `${name}正在滑手機看可愛影片，答題就可以找他玩！`,
     ],
   },
+  cheer: {
+    key: "cheer",
+    badge: "⚖️ 陪讀打氣",
+    lines: (name) => [
+      `${name}幫你把重點法條都畫上螢光筆了！給你一個大大的讚！`,
+      `${name}在你旁邊乖乖陪讀：這題你一定會，衝呀！`,
+    ],
+  },
+  clingy: {
+    key: "clingy",
+    badge: "💖 超甜黏人中",
+    lines: (name) => [
+      `${name}抱著愛心靠過來貼貼：最喜歡跟你一起唸書了！`,
+      `${name}眼睛閃亮亮地看著你，尾巴都快搖成螺旋槳啦～`,
+    ],
+  },
+  hungry: {
+    key: "hungry",
+    badge: "🍽️ 肚子餓了",
+    lines: (name) => [
+      `${name}摸著咕嚕叫的肚子，偷偷瞄著空飯碗…`,
+      `${name}好想吃熱騰騰拉麵…快答一題法條餵他吃飯吧！`,
+    ],
+  },
+  starving: {
+    key: "starving",
+    badge: "🥀 餓扁癱軟中",
+    lines: (name) => [
+      `${name}已經餓到像麻糬一樣扁在地上了…救命呀～`,
+      `${name}頭昏眼花舉起空碗：再不吃飯就要融化了…`,
+    ],
+  },
+  grumpy: {
+    key: "grumpy",
+    badge: "😤 鬧脾氣中",
+    lines: (name) => [
+      `${name}鼓起臉頰坐在地上踢腳：哼，好久沒陪我玩了！`,
+      `${name}把六法全書蓋在頭上生悶氣…答題陪他玩樂或出遊吧！`,
+    ],
+  },
+  sulking: {
+    key: "sulking",
+    badge: "💢 背對生悶氣",
+    lines: (name) => [
+      `${name}轉身背對你不理人了，頭上冒出氣噗噗小烏雲…`,
+      `${name}雙手抱胸躲在角落不看鏡頭：快去答題哄哄他！`,
+    ],
+  },
+};
+
+const DAILY_STATES = [
+  IDLE_MODE_META.sleep,
+  IDLE_MODE_META.daydream,
+  IDLE_MODE_META.study,
+  IDLE_MODE_META.phone,
 ];
 
 const MEALS = {
@@ -192,11 +247,30 @@ const LUCKY_FORTUNES = [
 const PET_META = {
   bubu: {
     name: "布布",
+    // 10 idle/mood video slots per pet (set path when MP4 is ready, null falls back to images[])
+    videos: {
+      study: "assets/videos/bubu_study.mp4",
+      sleep: "assets/videos/bubu_sleep.mp4",
+      daydream: "assets/videos/bubu_daydream.mp4",
+      phone: null, // 預留: assets/videos/bubu_phone.mp4
+      hungry: null, // 預留: assets/videos/bubu_hungry.mp4
+      starving: null, // 預留: assets/videos/bubu_starving.mp4
+      grumpy: null, // 預留: assets/videos/bubu_grumpy.mp4
+      sulking: null, // 預留: assets/videos/bubu_sulking.mp4
+      cheer: null, // 預留 (好感40+): assets/videos/bubu_cheer.mp4
+      clingy: null, // 預留 (好感80+): assets/videos/bubu_clingy.mp4
+    },
     images: {
       sleep: "assets/scenes/bubu_sleep.webp",
       daydream: "assets/scenes/bubu_daydream.webp",
       study: "assets/scenes/bubu_study.webp",
       phone: "assets/scenes/bubu_phone.webp",
+      hungry: "assets/scenes/bubu_daydream.webp",
+      starving: "assets/scenes/bubu_sleep.webp",
+      grumpy: "assets/scenes/bubu_daydream.webp",
+      sulking: "assets/scenes/bubu_sleep.webp",
+      cheer: "assets/scenes/bubu_study.webp",
+      clingy: "assets/scenes/bubu_phone.webp",
       ramen: "assets/scenes/bubu_ramen.webp",
       burger: "assets/scenes/bubu_burger.webp",
       chicken: "assets/scenes/bubu_chicken.webp",
@@ -206,11 +280,30 @@ const PET_META = {
   },
   yier: {
     name: "一二",
+    // 10 idle/mood video slots per pet (set path when MP4 is ready, null falls back to images[])
+    videos: {
+      study: "assets/videos/yier_study.mp4",
+      sleep: "assets/videos/yier_sleep.mp4",
+      daydream: null, // 預留: assets/videos/yier_daydream.mp4
+      phone: null, // 預留: assets/videos/yier_phone.mp4
+      hungry: null, // 預留: assets/videos/yier_hungry.mp4
+      starving: null, // 預留: assets/videos/yier_starving.mp4
+      grumpy: null, // 預留: assets/videos/yier_grumpy.mp4
+      sulking: null, // 預留: assets/videos/yier_sulking.mp4
+      cheer: null, // 預留 (好感40+): assets/videos/yier_cheer.mp4
+      clingy: null, // 預留 (好感80+): assets/videos/yier_clingy.mp4
+    },
     images: {
       sleep: "assets/scenes/yier_sleep.webp",
       daydream: "assets/scenes/yier_daydream.webp",
       study: "assets/scenes/yier_study.webp",
       phone: "assets/scenes/yier_phone.webp",
+      hungry: "assets/scenes/yier_daydream.webp",
+      starving: "assets/scenes/yier_sleep.webp",
+      grumpy: "assets/scenes/yier_daydream.webp",
+      sulking: "assets/scenes/yier_sleep.webp",
+      cheer: "assets/scenes/yier_study.webp",
+      clingy: "assets/scenes/yier_phone.webp",
       ramen: "assets/scenes/yier_ramen.webp",
       burger: "assets/scenes/yier_burger.webp",
       chicken: "assets/scenes/yier_chicken.webp",
@@ -537,6 +630,7 @@ const el = {
   petStage: document.getElementById("pet-stage"),
   activityBadge: document.getElementById("activity-badge"),
   petImg: document.getElementById("pet-img"),
+  petVideo: document.getElementById("pet-video"),
   serveTray: document.getElementById("serve-tray"),
   serveEmoji: document.getElementById("serve-emoji"),
   serveText: document.getElementById("serve-text"),
@@ -914,17 +1008,101 @@ function pickDialogue(key, fallback) {
   return fallback;
 }
 
+function setPetStageMedia(mediaKey, animatePop = false) {
+  const meta = PET_META[state.activePet];
+  const videoPath = meta.videos?.[mediaKey] || null;
+  const imgPath = meta.images?.[mediaKey] || meta.images.study;
+
+  if (el.petVideo && videoPath) {
+    el.petImg.hidden = true;
+    el.petVideo.hidden = false;
+    el.petVideo.muted = true;
+    el.petVideo.loop = true;
+    el.petVideo.playsInline = true;
+    if (el.petVideo.dataset.videoSrc !== videoPath) {
+      el.petVideo.dataset.videoSrc = videoPath;
+      el.petVideo.src = videoPath;
+      el.petVideo.load();
+    }
+    el.petVideo.onerror = () => {
+      el.petVideo.hidden = true;
+      el.petImg.hidden = false;
+      el.petImg.src = imgPath;
+    };
+    el.petVideo.play().catch(() => {});
+    if (animatePop) {
+      el.petVideo.classList.remove("pop");
+      void el.petVideo.offsetWidth;
+      el.petVideo.classList.add("pop");
+    }
+    return;
+  }
+
+  if (el.petVideo) {
+    el.petVideo.pause();
+    el.petVideo.hidden = true;
+  }
+  el.petImg.hidden = false;
+  el.petImg.src = imgPath;
+  if (animatePop) {
+    el.petImg.classList.remove("pop");
+    void el.petImg.offsetWidth;
+    el.petImg.classList.add("pop");
+  }
+}
+
+function resolveIdleModeKey(pet, idx = currentDailyIdx) {
+  const hunger = pet?.hunger ?? 100;
+  const mood = pet?.mood ?? 100;
+  const affection = pet?.affection ?? 75;
+  const meta = PET_META[state.activePet];
+
+  // Priority 1: Zero emergency states
+  if (hunger <= 0) return "starving";
+  if (mood <= 0) return "sulking";
+
+  // Priority 2: Low warning states (< 50, pick whichever is lower)
+  if (hunger < 50 || mood < 50) {
+    return hunger <= mood ? "hungry" : "grumpy";
+  }
+
+  // Priority 3: Healthy daily rotation + high-affection video unlocks
+  const pool = ["sleep", "daydream", "study", "phone"];
+  if (affection >= 40 && meta.videos?.cheer) pool.push("cheer");
+  if (affection >= 80 && meta.videos?.clingy) pool.push("clingy");
+  return pool[idx % pool.length];
+}
+
 function showDailyState(idx = currentDailyIdx) {
   isBusyAction = false;
-  currentDailyIdx = idx % DAILY_STATES.length;
-  const daily = DAILY_STATES[currentDailyIdx];
+  const pet = state.pets[state.activePet];
   const meta = PET_META[state.activePet];
-  const lines = daily.lines(meta.name);
-  const fallbackLine = lines[Math.floor(Math.random() * lines.length)];
+  const affection = pet?.affection ?? 75;
 
-  el.activityBadge.textContent = daily.badge;
-  el.petImg.src = meta.images[daily.key];
-  setDialogue(el.speechBubble, pickDialogue(state.activePet, fallbackLine));
+  currentDailyIdx = idx % 12;
+  const modeKey = resolveIdleModeKey(pet, currentDailyIdx);
+  const modeMeta = IDLE_MODE_META[modeKey] || IDLE_MODE_META.study;
+  const lines = modeMeta.lines(meta.name);
+  let fallbackLine = lines[Math.floor(Math.random() * lines.length)];
+
+  // Affection 0-39: shy / tsundere tone during healthy daily modes
+  if (affection < 40 && ["sleep", "daydream", "study", "phone"].includes(modeKey)) {
+    const shyLines = [
+      `${meta.name}偷偷瞄了你一眼又趕快看回法條…（好感度磨合中）`,
+      `${meta.name}小小聲說：才、才不是在等你答題陪我呢！`,
+    ];
+    fallbackLine = shyLines[Math.floor(Math.random() * shyLines.length)];
+  }
+
+  el.activityBadge.textContent = modeMeta.badge;
+  setPetStageMedia(modeKey, false);
+
+  // Urgent/low states always show their contextual line; healthy states use rich dialogue pool
+  const isSpecialState = ["starving", "sulking", "hungry", "grumpy", "cheer", "clingy"].includes(modeKey);
+  setDialogue(
+    el.speechBubble,
+    isSpecialState ? fallbackLine : pickDialogue(state.activePet, fallbackLine)
+  );
 }
 
 function startDailyLoop() {
@@ -933,17 +1111,13 @@ function startDailyLoop() {
     if (activeTab === "pet" && !isBusyAction && el.quizModal.hidden && el.mealModal.hidden && el.shopModal.hidden) {
       showDailyState(currentDailyIdx + 1);
     }
-  }, 18000);
+  }, 20000);
 }
 
 function setPetActionPose(pose, badge, speech, durationMs = 5200) {
   isBusyAction = true;
-  const meta = PET_META[state.activePet];
   el.activityBadge.textContent = badge;
-  el.petImg.src = meta.images[pose];
-  el.petImg.classList.remove("pop");
-  void el.petImg.offsetWidth;
-  el.petImg.classList.add("pop");
+  setPetStageMedia(pose, true);
   if (speech) setDialogue(el.speechBubble, speech);
 
   if (poseTimer) clearTimeout(poseTimer);

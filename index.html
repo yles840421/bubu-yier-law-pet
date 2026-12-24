@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon" href="assets/bubu-idle.png" />
   <link rel="manifest" href="manifest.webmanifest" />
 
-  <link rel="stylesheet" href="style.css?v=23" />
+  <link rel="stylesheet" href="style.css?v=24" />
 </head>
 <body ontouchstart="">
   <div class="app-shell">
@@ -60,6 +60,7 @@
         <div class="pet-stage" id="pet-stage" role="button" tabindex="0" aria-label="摸摸寵物">
           <span id="activity-badge" class="activity-badge">📖 看書中</span>
           <img id="pet-img" src="assets/scenes/bubu_study.webp" alt="布布" class="pet-img" />
+          <video id="pet-video" class="pet-video" autoplay loop muted playsinline webkit-playsinline hidden></video>
           <div id="serve-tray" class="serve-tray" hidden>
             <span id="serve-emoji" class="serve-emoji">🍜</span>
             <span id="serve-text" class="serve-text">熱騰騰拉麵上菜囉！</span>
@@ -649,6 +650,6 @@
 
   <div id="app-toast" class="app-toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="app.js?v=23"></script>
+  <script type="module" src="app.js?v=24"></script>
 </body>
 </html>
