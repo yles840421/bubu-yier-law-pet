@@ -247,18 +247,21 @@ const LUCKY_FORTUNES = [
 const PET_META = {
   bubu: {
     name: "布布",
-    // 10 idle/mood video slots per pet (set path when MP4 is ready, null falls back to images[])
+    // 10 idle/mood + 3 meal video slots per pet (set path when MP4 is ready, null falls back to images[])
     videos: {
       study: "assets/videos/bubu_study.mp4",
       sleep: "assets/videos/bubu_sleep.mp4",
       daydream: "assets/videos/bubu_daydream.mp4",
-      phone: null, // 預留: assets/videos/bubu_phone.mp4
+      phone: "assets/videos/bubu_phone.mp4",
       hungry: null, // 預留: assets/videos/bubu_hungry.mp4
-      starving: null, // 預留: assets/videos/bubu_starving.mp4
-      grumpy: null, // 預留: assets/videos/bubu_grumpy.mp4
-      sulking: null, // 預留: assets/videos/bubu_sulking.mp4
+      starving: "assets/videos/bubu_starving.mp4",
+      grumpy: "assets/videos/bubu_grumpy.mp4",
+      sulking: "assets/videos/bubu_sulking.mp4",
       cheer: null, // 預留 (好感40+): assets/videos/bubu_cheer.mp4
       clingy: null, // 預留 (好感80+): assets/videos/bubu_clingy.mp4
+      ramen: "assets/videos/bubu_ramen.mp4",
+      burger: null, // 預留: assets/videos/bubu_burger.mp4
+      chicken: null, // 預留: assets/videos/bubu_chicken.mp4
     },
     images: {
       sleep: "assets/scenes/bubu_sleep.webp",
@@ -280,7 +283,7 @@ const PET_META = {
   },
   yier: {
     name: "一二",
-    // 10 idle/mood video slots per pet (set path when MP4 is ready, null falls back to images[])
+    // 10 idle/mood + 3 meal video slots per pet (set path when MP4 is ready, null falls back to images[])
     videos: {
       study: "assets/videos/yier_study.mp4",
       sleep: "assets/videos/yier_sleep.mp4",
@@ -292,6 +295,9 @@ const PET_META = {
       sulking: null, // 預留: assets/videos/yier_sulking.mp4
       cheer: null, // 預留 (好感40+): assets/videos/yier_cheer.mp4
       clingy: null, // 預留 (好感80+): assets/videos/yier_clingy.mp4
+      ramen: null, // 預留: assets/videos/yier_ramen.mp4
+      burger: null, // 預留: assets/videos/yier_burger.mp4
+      chicken: null, // 預留: assets/videos/yier_chicken.mp4
     },
     images: {
       sleep: "assets/scenes/yier_sleep.webp",
@@ -1136,7 +1142,8 @@ function playServeMealAnimation(meal) {
 
   setTimeout(() => {
     el.serveTray.hidden = true;
-    setPetActionPose(meal.key, `${meal.emoji} 大口進食中`, meal.eatLine(name), 6000);
+    const hasMealVideo = Boolean(PET_META[state.activePet]?.videos?.[meal.key]);
+    setPetActionPose(meal.key, `${meal.emoji} 大口進食中`, meal.eatLine(name), hasMealVideo ? 10000 : 6000);
     spawnParticles(meal.emoji, 6);
     spawnParticles("✨", 4);
   }, 1150);
