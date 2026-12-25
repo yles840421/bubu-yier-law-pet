@@ -2179,25 +2179,35 @@ button,
   transform: scale(0.96);
 }
 
-/* 3D Card-Back -> Card-Front Spin Reveal (5s fast-to-slow) */
+/* 3D Card-Back -> Card-Front Spin Reveal (5s fast-to-slow, GPU-accelerated) */
 .gacha-3d-slot {
   perspective: 900px;
+  -webkit-perspective: 900px;
   width: 100%;
+  contain: layout style;
 }
 
 .gacha-3d-inner {
   position: relative;
   width: 100%;
   transform-style: preserve-3d;
-  animation: gachaCardSpinReveal 5s cubic-bezier(0.06, 0.86, 0.16, 1) var(--reveal-delay, 0ms) both;
+  -webkit-transform-style: preserve-3d;
+  will-change: transform, opacity;
+  transform: rotateY(180deg) scale(0.82);
+  opacity: 0;
 }
 
-.gacha-reveal-grid.single .gacha-3d-inner {
-  animation-duration: 5s;
+.gacha-reveal-grid.is-spinning .gacha-3d-inner {
+  animation: gachaCardSpinReveal 5s cubic-bezier(0.16, 0.82, 0.25, 1) var(--reveal-delay, 0ms) both;
 }
 
-.gacha-3d-slot.is-ssr .gacha-3d-inner {
+.gacha-reveal-grid.is-spinning .gacha-3d-slot.is-ssr .gacha-3d-inner {
   animation-duration: 5.2s;
+}
+
+/* Pause expensive box-shadow / sweep repaints while 3D spinning on mobile */
+.gacha-reveal-grid.is-spinning:not(.is-skipped) .gc-card.rarity-SSR {
+  animation: none !important;
 }
 
 .gacha-reveal-grid.is-skipped .gacha-3d-inner,
@@ -2205,20 +2215,29 @@ button,
   animation: none !important;
   opacity: 1 !important;
   transform: rotateY(0deg) scale(1) !important;
+  will-change: auto;
 }
 
 @keyframes gachaCardSpinReveal {
   0% {
     opacity: 0;
-    transform: translateY(14px) scale(0.75) rotateY(180deg);
+    transform: translate3d(0, 12px, 0) scale(0.78) rotateY(180deg);
   }
   8% {
     opacity: 1;
-    transform: translateY(0) scale(0.96) rotateY(540deg);
+    transform: translate3d(0, 0, 0) scale(0.96) rotateY(720deg);
+  }
+  35% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1) rotateY(1800deg);
+  }
+  70% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1.02) rotateY(2520deg);
   }
   100% {
     opacity: 1;
-    transform: translateY(0) scale(1) rotateY(2880deg);
+    transform: translate3d(0, 0, 0) scale(1) rotateY(2880deg);
   }
 }
 
@@ -2226,6 +2245,7 @@ button,
   position: relative;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
+  transform: rotateY(0deg) translateZ(1px);
 }
 
 .gacha-3d-back {

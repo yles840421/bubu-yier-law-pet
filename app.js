@@ -2517,6 +2517,29 @@ function buildGacha3DSpinSlot(cardEl, rarity, idx, isMulti) {
 
 let lastGachaWasTest = false;
 let gachaSpinFinishTimer = null;
+let activeSkipSpinHandler = null;
+
+function preloadGachaCardArts(results) {
+  const tasks = results.map((r) => {
+    const src = typeof READY_GACHA_ART !== "undefined" && READY_GACHA_ART.has(r.card.id)
+      ? r.card.img
+      : null;
+    if (!src) return Promise.resolve();
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        if (typeof img.decode === "function") {
+          img.decode().then(resolve).catch(resolve);
+        } else {
+          resolve();
+        }
+      };
+      img.onerror = resolve;
+      img.src = src;
+    });
+  });
+  return Promise.all(tasks);
+}
 
 function pullGacha(count = 1, { isTest = false } = {}) {
   const cost = count === 10 ? GACHA_TEN_COST : GACHA_COST;
@@ -2593,6 +2616,9 @@ function pullGacha(count = 1, { isTest = false } = {}) {
     gachaSpinFinishTimer = null;
   }
 
+  // Start preloading & decoding all drawn card images while the intro video plays
+  const preloadPromise = preloadGachaCardArts(results);
+
   const hitSSR = results.some((r) => r.card.rarity === "SSR");
   const hitSR = results.some((r) => r.card.rarity === "SR");
   const hitStageEvolve = results.some((r) => r.rankedUp && (r.newRank === 6 || r.newRank === 11 || r.newRank === 15));
@@ -2609,10 +2635,17 @@ function pullGacha(count = 1, { isTest = false } = {}) {
   el.gachaResultModal.hidden = false;
 
   let revealed = false;
-  const revealCards = () => {
+  const revealCards = async () => {
     if (revealed) return;
     revealed = true;
     stopGachaIntroVideo();
+    if (el.gachaResultModal.hidden) return;
+
+    // Wait briefly (max 350ms) for image decoding so 3D spin starts butter-smooth with 0 lag
+    await Promise.race([
+      preloadPromise,
+      new Promise((r) => setTimeout(r, 350)),
+    ]);
     if (el.gachaResultModal.hidden) return;
 
     el.gachaCapsuleStage.hidden = true;
@@ -2632,6 +2665,7 @@ function pullGacha(count = 1, { isTest = false } = {}) {
     el.gachaRevealGrid.className = `gacha-reveal-grid ${count === 1 ? "single" : "multi"}`;
     el.gachaRevealGrid.innerHTML = "";
 
+    const frag = document.createDocumentFragment();
     results.forEach((res, idx) => {
       let badgeHtml = isTest ? `<span class="gc-status-tag new">TEST</span>` : `<span class="gc-status-tag new">NEW!</span>`;
       if (!isTest && !res.isNew) {
@@ -2650,37 +2684,46 @@ function pullGacha(count = 1, { isTest = false } = {}) {
         statusBadge: badgeHtml,
       });
       const spinSlot = buildGacha3DSpinSlot(cardEl, res.card.rarity, idx, count === 10);
-      el.gachaRevealGrid.appendChild(spinSlot);
+      frag.appendChild(spinSlot);
     });
+    el.gachaRevealGrid.appendChild(frag);
 
     let spinDone = false;
     const skipSpinNow = () => {
       if (spinDone) return;
       spinDone = true;
+      activeSkipSpinHandler = null;
       if (gachaSpinFinishTimer) {
         clearTimeout(gachaSpinFinishTimer);
         gachaSpinFinishTimer = null;
       }
+      el.gachaRevealGrid.classList.remove("is-spinning");
       el.gachaRevealGrid.classList.add("is-skipped");
       if (el.gachaSkipSpinBar) el.gachaSkipSpinBar.hidden = true;
     };
 
+    activeSkipSpinHandler = skipSpinNow;
     if (el.gachaSkipSpinBar) el.gachaSkipSpinBar.hidden = false;
     if (el.gachaSkipSpinBtn) el.gachaSkipSpinBtn.onclick = skipSpinNow;
-    el.gachaRevealGrid.addEventListener("click", (ev) => {
-      if (!spinDone) {
-        ev.stopPropagation();
-        skipSpinNow();
-      }
-    }, { capture: true });
+
+    // Trigger 5s 3D spin only after initial layout & paint so frame 0 isn't dropped
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        if (!spinDone && !el.gachaResultModal.hidden) {
+          el.gachaRevealGrid.classList.add("is-spinning");
+          playGachaRevealChime(hitSSR, hitSR);
+        }
+      });
+    });
 
     const maxWaitMs = (count === 10 ? 9 * 95 : 0) + (hitSSR ? 5350 : 5100);
     gachaSpinFinishTimer = setTimeout(() => {
       spinDone = true;
+      activeSkipSpinHandler = null;
+      el.gachaRevealGrid.classList.remove("is-spinning");
+      el.gachaRevealGrid.classList.add("is-skipped");
       if (el.gachaSkipSpinBar) el.gachaSkipSpinBar.hidden = true;
     }, maxWaitMs);
-
-    playGachaRevealChime(hitSSR, hitSR);
 
     // Highlight newly unlocked rank dialogue right in the reveal modal
     if (el.gachaRankupPreview) {
@@ -3162,6 +3205,18 @@ if (el.closeGachaResult) {
   });
 }
 if (el.closeGachaDetail) el.closeGachaDetail.addEventListener("click", () => (el.gachaDetailModal.hidden = true));
+if (el.gachaRevealGrid) {
+  el.gachaRevealGrid.addEventListener(
+    "click",
+    (ev) => {
+      if (typeof activeSkipSpinHandler === "function") {
+        ev.stopPropagation();
+        activeSkipSpinHandler();
+      }
+    },
+    { capture: true }
+  );
+}
 if (el.gachaAgainBtn) el.gachaAgainBtn.addEventListener("click", () => pullGacha(lastGachaPullCount, { isTest: lastGachaWasTest }));
 if (el.gachaGotoAlbumBtn) {
   el.gachaGotoAlbumBtn.addEventListener("click", () => {
