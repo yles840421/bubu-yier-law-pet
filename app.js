@@ -745,6 +745,8 @@ const el = {
   propShopGrid: document.getElementById("prop-shop-grid"),
   closePropShop: document.getElementById("close-prop-shop"),
   // Gacha modals
+  gachaTest1: document.getElementById("gacha-test-1"),
+  gachaTest10: document.getElementById("gacha-test-10"),
   gachaResultModal: document.getElementById("gacha-result-modal"),
   gachaResultTitle: document.getElementById("gacha-result-title"),
   closeGachaResult: document.getElementById("close-gacha-result"),
@@ -754,6 +756,8 @@ const el = {
   gachaIntroVideo: document.getElementById("gacha-intro-video"),
   gachaSkipVideo: document.getElementById("gacha-skip-video"),
   gachaRevealBody: document.getElementById("gacha-reveal-body"),
+  gachaSkipSpinBar: document.getElementById("gacha-skip-spin-bar"),
+  gachaSkipSpinBtn: document.getElementById("gacha-skip-spin-btn"),
   gachaRevealGrid: document.getElementById("gacha-reveal-grid"),
   gachaRankupPreview: document.getElementById("gacha-rankup-preview"),
   gachaRevealSummary: document.getElementById("gacha-reveal-summary"),
@@ -2511,38 +2515,52 @@ function buildGacha3DSpinSlot(cardEl, rarity, idx, isMulti) {
   return slot;
 }
 
-function pullGacha(count = 1) {
+let lastGachaWasTest = false;
+let gachaSpinFinishTimer = null;
+
+function pullGacha(count = 1, { isTest = false } = {}) {
   const cost = count === 10 ? GACHA_TEN_COST : GACHA_COST;
-  if (state.coins < cost) {
+  if (!isTest && state.coins < cost) {
     showToast(`熊幣不足！需要 🪙${cost}（目前 🪙${state.coins}），快去答題賺熊幣吧！`);
     return;
   }
 
-  state.coins -= cost;
+  if (!isTest) {
+    state.coins -= cost;
+  }
   lastGachaPullCount = count;
+  lastGachaWasTest = isTest;
 
   const results = [];
   let newCount = 0;
   let rankUpCount = 0;
   let totalDupPts = 0;
   let hasHighRarity = false;
+  let simPity = state.gacha.pity;
 
   for (let i = 0; i < count; i++) {
-    state.gacha.totalPulls += 1;
-    state.gacha.pity += 1;
-    let rarity = rollSingleGachaRarity(state.gacha.pity);
+    simPity += 1;
+    let rarity = rollSingleGachaRarity(simPity);
     // Guarantee at least one SR/SSR on 10-pull last slot if none hit yet
     if (count === 10 && i === 9 && !hasHighRarity && rarity !== "SR" && rarity !== "SSR") {
       rarity = Math.random() < 0.22 ? "SSR" : "SR";
     }
     if (rarity === "SR" || rarity === "SSR") {
       hasHighRarity = true;
-      state.gacha.pity = 0;
+      simPity = 0;
     }
 
     // Uniform independent probability across all cards in the tier (owned status NEVER alters draw odds)
     const pool = GACHA_CARDS.filter((c) => c.rarity === rarity);
     const card = pool[Math.floor(Math.random() * pool.length)];
+
+    if (isTest) {
+      results.push({ card, isNew: true, oldRank: 0, newRank: 1, rankedUp: false, gainedPts: 0 });
+      continue;
+    }
+
+    state.gacha.totalPulls += 1;
+    state.gacha.pity = simPity;
     const prevOwned = Number(state.gacha.owned[card.id] || 0);
     const isNew = prevOwned === 0;
     const oldRank = getCardRank(prevOwned);
@@ -2563,23 +2581,31 @@ function pullGacha(count = 1) {
     results.push({ card, isNew, oldRank, newRank, rankedUp, gainedPts });
   }
 
-  saveState();
-  render();
+  if (!isTest) {
+    saveState();
+    render();
+  }
 
   if (!el.gachaResultModal) return;
   stopGachaIntroVideo();
+  if (gachaSpinFinishTimer) {
+    clearTimeout(gachaSpinFinishTimer);
+    gachaSpinFinishTimer = null;
+  }
 
   const hitSSR = results.some((r) => r.card.rarity === "SSR");
   const hitSR = results.some((r) => r.card.rarity === "SR");
   const hitStageEvolve = results.some((r) => r.rankedUp && (r.newRank === 6 || r.newRank === 11 || r.newRank === 15));
+  const testPrefix = isTest ? "🧪[測試] " : "";
 
   el.gachaResultTitle.textContent = hitSSR
-    ? "👑 扭蛋機暴走中！金色光芒湧出…"
+    ? `${testPrefix}👑 扭蛋機暴走中！金色光芒湧出…`
     : count === 10
-    ? "✨ 十連扭蛋開啟中…"
-    : "🎰 幸運扭蛋開啟中…";
+    ? `${testPrefix}✨ 十連扭蛋開啟中…`
+    : `${testPrefix}🎰 幸運扭蛋開啟中…`;
   el.gachaCapsuleStage.hidden = false;
   el.gachaRevealBody.hidden = true;
+  if (el.gachaSkipSpinBar) el.gachaSkipSpinBar.hidden = true;
   el.gachaResultModal.hidden = false;
 
   let revealed = false;
@@ -2592,23 +2618,23 @@ function pullGacha(count = 1) {
     el.gachaCapsuleStage.hidden = true;
     el.gachaRevealBody.hidden = false;
     el.gachaResultTitle.textContent = hitSSR
-      ? "👑 金光爆發！抽到 SSR 傳說紀念卡！！"
+      ? `${testPrefix}👑 金光爆發！抽到 SSR 傳說紀念卡！！`
       : hitStageEvolve
-      ? "🌟 華麗進階！卡牌星級突破並解鎖新對話！"
+      ? `${testPrefix}🌟 華麗進階！卡牌星級突破並解鎖新對話！`
       : hitSR
-      ? "💜 紫光閃耀！抽到 SR 超稀有紀念卡！"
+      ? `${testPrefix}💜 紫光閃耀！抽到 SR 超稀有紀念卡！`
       : rankUpCount > 0 && count === 1
-      ? `⭐ 卡牌升星至 ${getRankInfo(results[0].newRank).label}！`
+      ? `${testPrefix}⭐ 卡牌升星至 ${getRankInfo(results[0].newRank).label}！`
       : count === 10
-      ? "🎉 十連扭蛋結果出爐！"
-      : "🎉 恭喜獲得布布與一二紀念卡！";
+      ? `${testPrefix}🎉 十連扭蛋結果出爐！`
+      : `${testPrefix}🎉 恭喜獲得布布與一二紀念卡！`;
 
     el.gachaRevealGrid.className = `gacha-reveal-grid ${count === 1 ? "single" : "multi"}`;
     el.gachaRevealGrid.innerHTML = "";
 
     results.forEach((res, idx) => {
-      let badgeHtml = `<span class="gc-status-tag new">NEW!</span>`;
-      if (!res.isNew) {
+      let badgeHtml = isTest ? `<span class="gc-status-tag new">TEST</span>` : `<span class="gc-status-tag new">NEW!</span>`;
+      if (!isTest && !res.isNew) {
         if (res.rankedUp) {
           const rInfo = getRankInfo(res.newRank);
           const tagTxt = res.newRank === 6 || res.newRank === 11 ? `${rInfo.shortLabel}進階!` : `${rInfo.shortLabel} UP!`;
@@ -2620,18 +2646,45 @@ function pullGacha(count = 1) {
       const cardEl = buildGachaCardElement(res.card, {
         owned: true,
         rank: res.newRank,
-        showRank: true,
+        showRank: !isTest,
         statusBadge: badgeHtml,
       });
       const spinSlot = buildGacha3DSpinSlot(cardEl, res.card.rarity, idx, count === 10);
       el.gachaRevealGrid.appendChild(spinSlot);
     });
 
+    let spinDone = false;
+    const skipSpinNow = () => {
+      if (spinDone) return;
+      spinDone = true;
+      if (gachaSpinFinishTimer) {
+        clearTimeout(gachaSpinFinishTimer);
+        gachaSpinFinishTimer = null;
+      }
+      el.gachaRevealGrid.classList.add("is-skipped");
+      if (el.gachaSkipSpinBar) el.gachaSkipSpinBar.hidden = true;
+    };
+
+    if (el.gachaSkipSpinBar) el.gachaSkipSpinBar.hidden = false;
+    if (el.gachaSkipSpinBtn) el.gachaSkipSpinBtn.onclick = skipSpinNow;
+    el.gachaRevealGrid.addEventListener("click", (ev) => {
+      if (!spinDone) {
+        ev.stopPropagation();
+        skipSpinNow();
+      }
+    }, { capture: true });
+
+    const maxWaitMs = (count === 10 ? 9 * 95 : 0) + (hitSSR ? 5350 : 5100);
+    gachaSpinFinishTimer = setTimeout(() => {
+      spinDone = true;
+      if (el.gachaSkipSpinBar) el.gachaSkipSpinBar.hidden = true;
+    }, maxWaitMs);
+
     playGachaRevealChime(hitSSR, hitSR);
 
     // Highlight newly unlocked rank dialogue right in the reveal modal
     if (el.gachaRankupPreview) {
-      const rankUps = results.filter((r) => r.rankedUp);
+      const rankUps = isTest ? [] : results.filter((r) => r.rankedUp);
       if (rankUps.length > 0) {
         const featured = rankUps.sort((a, b) => b.newRank - a.newRank)[0];
         const rInfo = getRankInfo(featured.newRank);
@@ -2646,16 +2699,23 @@ function pullGacha(count = 1) {
       }
     }
 
-    const parts = [];
-    if (newCount > 0) parts.push(`新卡 ${newCount} 張`);
-    if (rankUpCount > 0) parts.push(`升星 ${rankUpCount} 次（解鎖新對話！）`);
-    if (totalDupPts > 0) parts.push(`重複 +${totalDupPts} ✨點數`);
-    parts.push(`圖鑑 ${getOwnedGachaIds().length}/${GACHA_CARDS.length}`);
-    el.gachaRevealSummary.textContent = parts.join("・");
+    if (isTest) {
+      el.gachaRevealSummary.textContent = "🧪 測試模式預覽（不扣熊幣、抽到的卡片不會存入圖鑑）";
+      if (el.gachaAgainBtn) {
+        el.gachaAgainBtn.textContent = count === 10 ? "🧪 再測十連 (免費)" : "🧪 再測 1 次 (免費)";
+      }
+    } else {
+      const parts = [];
+      if (newCount > 0) parts.push(`新卡 ${newCount} 張`);
+      if (rankUpCount > 0) parts.push(`升星 ${rankUpCount} 次（解鎖新對話！）`);
+      if (totalDupPts > 0) parts.push(`重複 +${totalDupPts} ✨點數`);
+      parts.push(`圖鑑 ${getOwnedGachaIds().length}/${GACHA_CARDS.length}`);
+      el.gachaRevealSummary.textContent = parts.join("・");
 
-    if (el.gachaAgainBtn) {
-      el.gachaAgainBtn.textContent =
-        count === 10 ? `✨ 再來十連 (🪙${GACHA_TEN_COST})` : `🎡 再抽 1 次 (🪙${GACHA_COST})`;
+      if (el.gachaAgainBtn) {
+        el.gachaAgainBtn.textContent =
+          count === 10 ? `✨ 再來十連 (🪙${GACHA_TEN_COST})` : `🎡 再抽 1 次 (🪙${GACHA_COST})`;
+      }
     }
   };
 
@@ -2667,7 +2727,7 @@ function pullGacha(count = 1) {
     el.gachaVideoBox.classList.toggle("is-ssr", hitSSR);
   }
   if (el.gachaVideoBadge) {
-    el.gachaVideoBadge.textContent = hitSSR ? "👑 SSR 暴走大獎降臨！" : "🎰 雙熊轉動扭蛋機中…";
+    el.gachaVideoBadge.textContent = hitSSR ? `${testPrefix}👑 SSR 暴走大獎降臨！` : `${testPrefix}🎰 雙熊轉動扭蛋機中…`;
   }
 
   if (el.gachaIntroVideo) {
@@ -3091,6 +3151,8 @@ onActivate(el.dateLockOverlay, () => openQuiz("date"));
 // Gacha & Prop Shop listeners
 if (el.gachaPull1) el.gachaPull1.addEventListener("click", () => pullGacha(1));
 if (el.gachaPull10) el.gachaPull10.addEventListener("click", () => pullGacha(10));
+if (el.gachaTest1) el.gachaTest1.addEventListener("click", () => pullGacha(1, { isTest: true }));
+if (el.gachaTest10) el.gachaTest10.addEventListener("click", () => pullGacha(10, { isTest: true }));
 if (el.openGachaAlbum) el.openGachaAlbum.addEventListener("click", openGachaAlbumModal);
 if (el.closeGachaAlbum) el.closeGachaAlbum.addEventListener("click", () => (el.gachaAlbumModal.hidden = true));
 if (el.closeGachaResult) {
@@ -3100,7 +3162,7 @@ if (el.closeGachaResult) {
   });
 }
 if (el.closeGachaDetail) el.closeGachaDetail.addEventListener("click", () => (el.gachaDetailModal.hidden = true));
-if (el.gachaAgainBtn) el.gachaAgainBtn.addEventListener("click", () => pullGacha(lastGachaPullCount));
+if (el.gachaAgainBtn) el.gachaAgainBtn.addEventListener("click", () => pullGacha(lastGachaPullCount, { isTest: lastGachaWasTest }));
 if (el.gachaGotoAlbumBtn) {
   el.gachaGotoAlbumBtn.addEventListener("click", () => {
     el.gachaResultModal.hidden = true;

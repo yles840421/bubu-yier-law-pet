@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon" href="assets/bubu-idle.png" />
   <link rel="manifest" href="manifest.webmanifest" />
 
-  <link rel="stylesheet" href="style.css?v=27" />
+  <link rel="stylesheet" href="style.css?v=28" />
 </head>
 <body ontouchstart="">
   <div class="app-shell">
@@ -242,6 +242,13 @@
               <span class="gacha-cost">🪙 1,800</span>
             </button>
           </div>
+          <div class="gacha-test-row">
+            <span class="gacha-test-label">🧪 視覺測試（不扣幣・不入圖鑑）</span>
+            <div class="gacha-test-btns">
+              <button type="button" id="gacha-test-1" class="gacha-test-btn">測試單抽</button>
+              <button type="button" id="gacha-test-10" class="gacha-test-btn">測試十連</button>
+            </div>
+          </div>
         </section>
 
         <!-- Exam Power-Up Prop Shop (10 Items) -->
@@ -428,6 +435,9 @@
         </div>
       </div>
       <div id="gacha-reveal-body" class="gacha-reveal-body" hidden>
+        <div id="gacha-skip-spin-bar" class="gacha-skip-spin-bar" hidden>
+          <button type="button" id="gacha-skip-spin-btn" class="gacha-skip-spin-btn">⚡ 點擊跳過轉牌（直接開獎）</button>
+        </div>
         <div id="gacha-reveal-grid" class="gacha-reveal-grid"></div>
         <div id="gacha-rankup-preview" class="gacha-rankup-preview" hidden></div>
         <div id="gacha-reveal-summary" class="gacha-reveal-summary"></div>
@@ -653,6 +663,6 @@
 
   <div id="app-toast" class="app-toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="app.js?v=27"></script>
+  <script type="module" src="app.js?v=28"></script>
 </body>
 </html>
