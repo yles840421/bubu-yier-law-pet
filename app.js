@@ -62,7 +62,8 @@ import {
   claimCoopReward,
   getFriendAffinityInfo,
   addFriendAffinity,
-} from "./friends_social.js?v=36";
+  postChallengeNote,
+} from "./friends_social.js?v=37";
 
 const SAVE_KEY = "bubu_yier_law_pet_v1";
 
@@ -3560,6 +3561,46 @@ async function ensureContractQuestionsLoaded() {
   return contractQuestionsPromise;
 }
 
+let pastExamQuestions = [];
+let pastExamQuestionsPromise = null;
+
+async function ensurePastExamQuestionsLoaded() {
+  if (pastExamQuestions.length > 0) return pastExamQuestions;
+  if (pastExamQuestionsPromise) return pastExamQuestionsPromise;
+  pastExamQuestionsPromise = fetch("data/past_exam_questions.json?v=37")
+    .then((r) => (r.ok ? r.json() : []))
+    .then(async (data) => {
+      if (Array.isArray(data) && data.length > 0) {
+        pastExamQuestions = data;
+        return pastExamQuestions;
+      }
+      await ensureQuestionsLoaded();
+      return questions;
+    })
+    .catch(async () => {
+      await ensureQuestionsLoaded();
+      return questions;
+    });
+  return pastExamQuestionsPromise;
+}
+
+function findSocialQuestionById(id) {
+  return (
+    pastExamQuestions.find((q) => q.id === id) ||
+    questions.find((q) => q.id === id) ||
+    contractQuestions.find((q) => q.id === id) ||
+    null
+  );
+}
+
+function formatLongLegalStem(raw) {
+  const txt = String(raw || "").trim();
+  if (!txt || txt.includes("\n") || txt.length < 95) return txt;
+  return txt
+    .replace(/([。！？])(?=\s*(?:試問|下列|關於|依|甲|乙|丙|丁|A|B))/g, "$1\n")
+    .replace(/\n{3,}/g, "\n\n");
+}
+
 const social = {
   myProfile: null,
   friendData: { accepted: [], incoming: [], outgoing: [], profiles: {} },
@@ -3578,6 +3619,10 @@ const social = {
   mealGiftKey: "ramen",
   pkSession: null,
   pkTimerId: null,
+  showAllPkHistory: false,
+  showAllCoopHistory: false,
+  reviewTarget: null,
+  reviewFilter: "all",
 };
 
 const sel = (id) => document.getElementById(id);
@@ -3852,7 +3897,8 @@ function renderPkSubTab() {
     pkBox.innerHTML = `<div class="cloud-auth-hint" style="text-align:center;padding:10px;">目前還沒有 PK 紀錄，快選一位好友下戰書吧！</div>`;
     return;
   }
-  pkBox.innerHTML = social.pkList
+  const visible = social.showAllPkHistory ? social.pkList : social.pkList.slice(0, 5);
+  const cardsHtml = visible
     .map((c) => {
       const iAmChallenger = c.challengerUid === user.uid;
       const peerName = iAmChallenger ? c.opponentName : c.challengerName;
@@ -3879,17 +3925,28 @@ function renderPkSubTab() {
       const badge = isWin ? "🏆 獲勝" : isTie ? "🤝 平手" : "💪 惜敗";
       const rewardCoins = isWin ? 50 : isTie ? 25 : 15;
       const claimed = (c.rewardClaimedBy || []).includes(user.uid);
+      const noteCount = (c.notes || []).length;
       return `<div class="friend-item-card">
         <div class="cloud-user-name">${badge} vs ${escapeHtml(peerName)}（${escapeHtml(subLabel)}）</div>
         <div class="friend-item-stats">你：${myScore}/10（${(myTime / 1000).toFixed(1)}秒）｜對方：${opScore}/10（${(opTime / 1000).toFixed(1)}秒）</div>
-        ${
-          claimed
-            ? `<div class="friend-item-stats">✅ 已領取對戰獎勵 🪙+${rewardCoins}</div>`
-            : `<button type="button" class="friend-mini-btn" data-claim-pk="${escapeHtml(c.id)}">🎁 領取獎勵 🪙+${rewardCoins}</button>`
-        }
+        <div class="friend-item-actions">
+          ${
+            claimed
+              ? `<span class="friend-item-stats">✅ 已領 🪙+${rewardCoins}</span>`
+              : `<button type="button" class="friend-mini-btn" data-claim-pk="${escapeHtml(c.id)}">🎁 領獎勵 🪙+${rewardCoins}</button>`
+          }
+          <button type="button" class="friend-mini-btn ghost" data-review-pk="${escapeHtml(c.id)}">📝 檢討與留言${noteCount ? ` (${noteCount})` : ""}</button>
+        </div>
       </div>`;
     })
     .join("");
+  const toggleBtn =
+    social.pkList.length > 5
+      ? `<button type="button" class="friend-mini-btn ghost" data-toggle-pk-history="1" style="width:100%;margin-top:4px;">${
+          social.showAllPkHistory ? "🔼 收合歷史紀錄" : `📜 查看全部 PK 歷史（共 ${social.pkList.length} 場）`
+        }</button>`
+      : "";
+  pkBox.innerHTML = cardsHtml + toggleBtn;
 }
 
 function renderCoopSubTab() {
@@ -3901,7 +3958,8 @@ function renderCoopSubTab() {
     coopBox.innerHTML = `<div class="cloud-auth-hint" style="text-align:center;padding:10px;">尚未有協力通關紀錄，快邀戰友一起挑戰 20 題吧！</div>`;
     return;
   }
-  coopBox.innerHTML = social.coopList
+  const visible = social.showAllCoopHistory ? social.coopList : social.coopList.slice(0, 5);
+  const cardsHtml = visible
     .map((c) => {
       const iAmCreator = c.creatorUid === user.uid;
       const peerName = iAmCreator ? c.partnerName : c.creatorName;
@@ -3920,19 +3978,30 @@ function renderCoopSubTab() {
         </div>`;
       }
       const claimed = (c.rewardClaimedBy || []).includes(user.uid);
+      const noteCount = (c.notes || []).length;
       return `<div class="friend-item-card">
         <div class="cloud-user-name">${c.passed ? "🎉 共同上榜通關" : "💪 未達 15 題門檻"} vs ${escapeHtml(peerName)}（${escapeHtml(subLabel)}）</div>
         <div class="friend-item-stats">合計答對：${c.totalScore}/20 題（${c.creatorName} ${c.creatorScore}/10 ＋ ${c.partnerName} ${c.partnerScore}/10）${c.passed ? "・已記錄避開重複題" : ""}</div>
-        ${
-          c.passed
-            ? claimed
-              ? `<div class="friend-item-stats">✅ 已領取協力寶箱 🪙+60＋✨+15</div>`
-              : `<button type="button" class="friend-mini-btn" data-claim-coop="${escapeHtml(c.id)}">🎁 領協力寶箱 🪙+60＋✨+15</button>`
-            : ""
-        }
+        <div class="friend-item-actions">
+          ${
+            c.passed
+              ? claimed
+                ? `<span class="friend-item-stats">✅ 已領 🪙+60＋✨+15</span>`
+                : `<button type="button" class="friend-mini-btn" data-claim-coop="${escapeHtml(c.id)}">🎁 領寶箱 🪙+60＋✨+15</button>`
+              : ""
+          }
+          <button type="button" class="friend-mini-btn ghost" data-review-coop="${escapeHtml(c.id)}">📝 檢討與留言${noteCount ? ` (${noteCount})` : ""}</button>
+        </div>
       </div>`;
     })
     .join("");
+  const toggleBtn =
+    social.coopList.length > 5
+      ? `<button type="button" class="friend-mini-btn ghost" data-toggle-coop-history="1" style="width:100%;margin-top:4px;">${
+          social.showAllCoopHistory ? "🔼 收合歷史紀錄" : `📜 查看全部協力歷史（共 ${social.coopList.length} 場）`
+        }</button>`
+      : "";
+  coopBox.innerHTML = cardsHtml + toggleBtn;
 }
 
 function renderLeaderboardSubTab() {
@@ -4159,7 +4228,29 @@ function renderPkQuestion() {
   sel("pk-progress-text").textContent = `第 ${s.index + 1} / ${s.questions.length} 題`;
   sel("pk-score-text").textContent = `答對 ${s.score} 題`;
   sel("pk-question-subject").textContent = q.subject || "司律";
-  sel("pk-question-text").textContent = q.question;
+
+  const srcEl = sel("pk-question-source");
+  if (srcEl) {
+    if (q.source) {
+      srcEl.textContent = q.source;
+      srcEl.hidden = false;
+    } else {
+      srcEl.hidden = true;
+    }
+  }
+
+  const scrollBox = sel("pk-question-scroll");
+  if (scrollBox) {
+    scrollBox.scrollTop = 0;
+    scrollBox.classList.remove("expanded");
+  }
+  const expandBtn = sel("pk-expand-btn");
+  if (expandBtn) {
+    expandBtn.textContent = "🔍 展開閱讀";
+    expandBtn.hidden = String(q.question || "").length < 85;
+  }
+
+  sel("pk-question-text").textContent = formatLongLegalStem(q.question);
   const optBox = sel("pk-options-box");
   optBox.innerHTML = "";
   q.options.forEach((opt, idx) => {
@@ -4176,6 +4267,9 @@ async function handlePkAnswer(selectedIdx) {
   const s = social.pkSession;
   if (!s || s.locked) return;
   s.locked = true;
+  if (!Array.isArray(s.answers)) s.answers = [];
+  s.answers.push(selectedIdx);
+
   const q = s.questions[s.index];
   const isCorrect = selectedIdx === q.answer;
   if (isCorrect) {
@@ -4235,10 +4329,11 @@ async function handlePkAnswer(selectedIdx) {
             creatorQuestionIds: s.questions.map((x) => x.id),
             partnerQuestionIds: s.partnerQuestionIds,
             score: s.score,
+            answers: s.answers,
           });
           showToast(`🤝 協力接力已送出！你答對 ${s.score}/10 題，等戰友答完後 10 題！`, 3200);
         } else {
-          const res = await submitCoopPartnerResult(s.challenge, s.score);
+          const res = await submitCoopPartnerResult(s.challenge, s.score, s.answers);
           await addFriendAffinity(s.challenge.pairId || makePairId(user.uid, s.challenge.creatorUid), 12);
           showToast(
             res.passed
@@ -4255,10 +4350,11 @@ async function handlePkAnswer(selectedIdx) {
           questionIds: s.questions.map((x) => x.id),
           score: s.score,
           timeMs: totalMs,
+          answers: s.answers,
         });
         showToast(`⚔️ 戰書已送出！你答對 ${s.score}/10 題（${(totalMs / 1000).toFixed(1)}秒）`, 3200);
       } else {
-        const winnerUid = await submitOpponentPkResult(s.challenge, user.uid, s.score, totalMs);
+        const winnerUid = await submitOpponentPkResult(s.challenge, user.uid, s.score, totalMs, s.answers);
         await addFriendAffinity(makePairId(user.uid, s.challenge.challengerUid), 10);
         const msg =
           winnerUid === user.uid
@@ -4283,6 +4379,7 @@ function launchSocialQuizModal({ kind, mode, title, questionsList, extra = {} })
     kind,
     mode,
     questions: questionsList,
+    answers: [],
     index: 0,
     score: 0,
     locked: false,
@@ -4301,17 +4398,17 @@ function launchSocialQuizModal({ kind, mode, title, questionsList, extra = {} })
 }
 
 async function startPkMatch({ mode, opponentProfile, subject, challenge }) {
+  const poolSource = await ensurePastExamQuestionsLoaded();
   await ensureQuestionsLoaded();
   let picked = [];
   if (mode === "accept" && challenge) {
-    const byId = new Map(questions.map((q) => [q.id, q]));
-    picked = (challenge.questionIds || []).map((id) => byId.get(id)).filter(Boolean);
+    picked = (challenge.questionIds || []).map((id) => findSocialQuestionById(id)).filter(Boolean);
     if (picked.length < 5) {
       showToast("⚠️ 找不到該場 PK 的題目，請重新整理題庫", 2600);
       return;
     }
   } else {
-    const pool = subject === "ALL" ? [...questions] : questions.filter((q) => q.subject === subject);
+    const pool = subject === "ALL" ? [...poolSource] : poolSource.filter((q) => q.subject === subject);
     for (let i = pool.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [pool[i], pool[j]] = [pool[j], pool[i]];
@@ -4332,10 +4429,10 @@ async function startPkMatch({ mode, opponentProfile, subject, challenge }) {
 }
 
 async function startCoopMatch({ mode, partnerProfile, subject, challenge }) {
+  const poolSource = await ensurePastExamQuestionsLoaded();
   await ensureQuestionsLoaded();
   if (mode === "accept" && challenge) {
-    const byId = new Map(questions.map((q) => [q.id, q]));
-    const picked = (challenge.partnerQuestionIds || []).map((id) => byId.get(id)).filter(Boolean);
+    const picked = (challenge.partnerQuestionIds || []).map((id) => findSocialQuestionById(id)).filter(Boolean);
     if (picked.length < 5) {
       showToast("⚠️ 找不到該場協力題目，請重新整理題庫", 2600);
       return;
@@ -4352,7 +4449,7 @@ async function startCoopMatch({ mode, partnerProfile, subject, challenge }) {
 
   const pairId = makePairId(social.myProfile.uid, partnerProfile.uid);
   const passedSet = await loadCoopPassedIds(pairId);
-  const basePool = subject === "ALL" ? questions : questions.filter((q) => q.subject === subject);
+  const basePool = subject === "ALL" ? poolSource : poolSource.filter((q) => q.subject === subject);
   let unpassed = basePool.filter((q) => !passedSet.has(q.id));
   if (unpassed.length < 20) {
     unpassed = [...basePool];
@@ -4400,6 +4497,149 @@ async function startContractQuiz(contract, kind) {
     questionsList: picked,
     extra: { contract },
   });
+}
+
+async function openExamReviewModal(kind, challengeId) {
+  await ensurePastExamQuestionsLoaded();
+  await ensureQuestionsLoaded();
+  const list = kind === "pk" ? social.pkList : social.coopList;
+  const ch = list.find((x) => x.id === challengeId);
+  if (!ch) return;
+  social.reviewTarget = { kind, challenge: ch };
+  social.reviewFilter = "all";
+  sel("exam-review-filter")
+    ?.querySelectorAll("button[data-rfilter]")
+    .forEach((b) => b.classList.toggle("active", b.dataset.rfilter === "all"));
+
+  const titleEl = sel("exam-review-title");
+  const sumEl = sel("exam-review-summary");
+  const subLabel = ch.subject === "ALL" ? "全科" : ch.subject;
+  if (kind === "pk") {
+    if (titleEl) titleEl.textContent = `📝 PK 試卷檢討（${subLabel}）`;
+    if (sumEl) {
+      sumEl.textContent = `${ch.challengerName} ${ch.challengerScore}/10 題 vs ${ch.opponentName} ${ch.opponentScore}/10 題`;
+    }
+  } else {
+    if (titleEl) titleEl.textContent = `📝 協力試卷檢討（${subLabel}）`;
+    if (sumEl) {
+      sumEl.textContent = `${ch.creatorName} ${ch.creatorScore}/10 ＋ ${ch.partnerName} ${ch.partnerScore}/10 ＝ 合計 ${ch.totalScore}/20 題`;
+    }
+  }
+  renderExamReviewList();
+  const modal = sel("exam-review-modal");
+  if (modal) modal.hidden = false;
+}
+
+function renderExamReviewList() {
+  const listEl = sel("exam-review-list");
+  if (!listEl || !social.reviewTarget) return;
+  const { kind, challenge: ch } = social.reviewTarget;
+  const user = getCurrentCloudUser();
+  const notes = Array.isArray(ch.notes) ? ch.notes : [];
+  const letters = ["A", "B", "C", "D"];
+
+  let items = [];
+  if (kind === "pk") {
+    const qIds = ch.questionIds || [];
+    const cAns = ch.challengerAnswers || [];
+    const oAns = ch.opponentAnswers || [];
+    items = qIds.map((id, idx) => ({
+      idx: idx + 1,
+      id,
+      q: findSocialQuestionById(id),
+      players: [
+        { name: ch.challengerName || "發起人", isMe: ch.challengerUid === user?.uid, ans: cAns[idx] },
+        { name: ch.opponentName || "應戰者", isMe: ch.opponentUid === user?.uid, ans: oAns[idx] },
+      ],
+    }));
+  } else {
+    const cIds = ch.creatorQuestionIds || [];
+    const pIds = ch.partnerQuestionIds || [];
+    const cAns = ch.creatorAnswers || [];
+    const pAns = ch.partnerAnswers || [];
+    items = [
+      ...cIds.map((id, idx) => ({
+        idx: idx + 1,
+        id,
+        q: findSocialQuestionById(id),
+        players: [{ name: `${ch.creatorName || "創題者"}（前10題）`, isMe: ch.creatorUid === user?.uid, ans: cAns[idx] }],
+      })),
+      ...pIds.map((id, idx) => ({
+        idx: cIds.length + idx + 1,
+        id,
+        q: findSocialQuestionById(id),
+        players: [{ name: `${ch.partnerName || "接力者"}（後10題）`, isMe: ch.partnerUid === user?.uid, ans: pAns[idx] }],
+      })),
+    ];
+  }
+
+  const filtered = items.filter((it) => {
+    if (social.reviewFilter !== "wrong") return true;
+    if (!it.q) return false;
+    return it.players.some((p) => typeof p.ans === "number" && p.ans !== it.q.answer);
+  });
+
+  if (!filtered.length) {
+    listEl.innerHTML = `<div class="cloud-auth-hint" style="text-align:center;padding:18px;">${
+      social.reviewFilter === "wrong" ? "🎉 太強了！這份試卷沒有錯題可看！" : "找不到題目資料"
+    }</div>`;
+    return;
+  }
+
+  listEl.innerHTML = filtered
+    .map((it) => {
+      const q = it.q;
+      if (!q) {
+        return `<div class="review-q-card"><div class="review-q-head"><span>第 ${it.idx} 題</span><span>題目不存在</span></div></div>`;
+      }
+      const qNotes = notes.filter((n) => n.qId === q.id);
+      const picksHtml = it.players
+        .map((p) => {
+          const hasAns = typeof p.ans === "number" && p.ans >= 0 && p.ans < 4;
+          const ok = hasAns && p.ans === q.answer;
+          const cls = hasAns ? (ok ? "ok" : "bad") : "";
+          const label = hasAns ? `${letters[p.ans]} ${ok ? "⭕" : "❌"}` : "未紀錄";
+          return `<span class="review-pick-tag ${cls}">${escapeHtml(p.name)}：${label}</span>`;
+        })
+        .join("");
+
+      const optsHtml = (q.options || [])
+        .map((opt, oi) => {
+          const isCorr = oi === q.answer;
+          const wrongPicked = !isCorr && it.players.some((p) => p.ans === oi);
+          const cls = isCorr ? "is-correct" : wrongPicked ? "is-wrong" : "";
+          return `<div class="review-opt-row ${cls}"><span>${letters[oi]}. ${escapeHtml(opt)}</span><span>${isCorr ? "✅" : wrongPicked ? "❌" : ""}</span></div>`;
+        })
+        .join("");
+
+      const notesHtml = qNotes.length
+        ? qNotes
+            .map(
+              (n) =>
+                `<div class="review-note-item"><span class="review-note-author">${escapeHtml(n.name)}：</span>${escapeHtml(n.text)}</div>`
+            )
+            .join("")
+        : `<div class="cloud-auth-hint" style="margin:0;">還沒有留言，寫下這題的爭點或心得吧！</div>`;
+
+      return `<div class="review-q-card">
+        <div class="review-q-head">
+          <span>第 ${it.idx} 題・${escapeHtml(q.subject || "司律")}</span>
+          <span>${escapeHtml(q.source || "")}</span>
+        </div>
+        <div class="review-q-stem">${escapeHtml(formatLongLegalStem(q.question))}</div>
+        <div class="review-picks">${picksHtml}</div>
+        <div class="review-opts">${optsHtml}</div>
+        ${q.note ? `<div class="review-q-note">💡 解析：${escapeHtml(q.note)}</div>` : ""}
+        <div class="review-notes-box">
+          ${notesHtml}
+          <div class="friend-inline-form" style="margin-top:2px;">
+            <input type="text" class="friend-input" maxlength="140" placeholder="針對這題留言討論…" data-rnote-input="${escapeHtml(q.id)}" />
+            <button type="button" class="friend-mini-btn" data-rnote-send="${escapeHtml(q.id)}">留言</button>
+          </div>
+        </div>
+      </div>`;
+    })
+    .join("");
 }
 
 function bindSocialEvents() {
@@ -4646,6 +4886,16 @@ function bindSocialEvents() {
           showToast("🎁 已領取協力通關寶箱：🪙+60 ＋ ✨+15 扭蛋點數！", 2600);
           await refreshSocialHub();
         }
+      } else if (btn.dataset.reviewPk) {
+        await openExamReviewModal("pk", btn.dataset.reviewPk);
+      } else if (btn.dataset.reviewCoop) {
+        await openExamReviewModal("coop", btn.dataset.reviewCoop);
+      } else if (btn.dataset.togglePkHistory) {
+        social.showAllPkHistory = !social.showAllPkHistory;
+        renderPkSubTab();
+      } else if (btn.dataset.toggleCoopHistory) {
+        social.showAllCoopHistory = !social.showAllCoopHistory;
+        renderCoopSubTab();
       }
     });
   }
@@ -4814,7 +5064,16 @@ function bindSocialEvents() {
     });
   }
 
-  // PK / Co-op / Contract abort button
+  // PK / Co-op / Contract abort & long-stem expand button
+  const pkExpandBtn = sel("pk-expand-btn");
+  if (pkExpandBtn) {
+    pkExpandBtn.addEventListener("click", () => {
+      const box = sel("pk-question-scroll");
+      if (!box) return;
+      const expanded = box.classList.toggle("expanded");
+      pkExpandBtn.textContent = expanded ? "🔽 收合題幹" : "🔍 展開閱讀";
+    });
+  }
   const closePkBtn = sel("close-pk-quiz");
   if (closePkBtn) {
     closePkBtn.addEventListener("click", () => {
@@ -4822,6 +5081,50 @@ function bindSocialEvents() {
       stopPkTimer();
       social.pkSession = null;
       sel("pk-quiz-modal").hidden = true;
+    });
+  }
+
+  // Shared Exam Review Modal listeners
+  const reviewModal = sel("exam-review-modal");
+  const closeReviewBtn = sel("close-exam-review");
+  if (closeReviewBtn) closeReviewBtn.addEventListener("click", () => (reviewModal.hidden = true));
+  if (reviewModal) {
+    reviewModal.addEventListener("click", (e) => {
+      if (e.target === reviewModal) reviewModal.hidden = true;
+    });
+  }
+  const reviewFilter = sel("exam-review-filter");
+  if (reviewFilter) {
+    reviewFilter.addEventListener("click", (e) => {
+      const chip = e.target.closest("button[data-rfilter]");
+      if (!chip) return;
+      social.reviewFilter = chip.dataset.rfilter;
+      reviewFilter.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b === chip));
+      renderExamReviewList();
+    });
+  }
+  const reviewList = sel("exam-review-list");
+  if (reviewList) {
+    reviewList.addEventListener("click", async (e) => {
+      const btn = e.target.closest("button[data-rnote-send]");
+      if (!btn || !social.reviewTarget || !social.myProfile) return;
+      const qId = btn.dataset.rnoteSend;
+      const input = reviewList.querySelector(`input[data-rnote-input="${CSS.escape(qId)}"]`);
+      if (!input) return;
+      const { kind, challenge } = social.reviewTarget;
+      const colName = kind === "pk" ? "pkChallenges" : "coopChallenges";
+      try {
+        const noteObj = await postChallengeNote(colName, challenge.id, qId, social.myProfile, input.value);
+        if (!Array.isArray(challenge.notes)) challenge.notes = [];
+        challenge.notes.push(noteObj);
+        input.value = "";
+        renderExamReviewList();
+        if (kind === "pk") renderPkSubTab();
+        else renderCoopSubTab();
+        showToast("💬 已新增題目討論留言！", 1800);
+      } catch (err) {
+        showToast(`⚠️ ${err.message}`, 2200);
+      }
     });
   }
 }

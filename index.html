@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon" href="assets/bubu-idle.png" />
   <link rel="manifest" href="manifest.webmanifest" />
 
-  <link rel="stylesheet" href="style.css?v=36" />
+  <link rel="stylesheet" href="style.css?v=37" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body ontouchstart="">
@@ -727,7 +727,7 @@
     </div>
   </div>
 
-  <!-- 10-Question PK Quiz Modal -->
+  <!-- 10-Question PK / Co-op / Contract Quiz Modal -->
   <div id="pk-quiz-modal" class="modal-backdrop" hidden>
     <div class="modal-card pk-card" role="dialog" aria-modal="true">
       <div class="modal-header">
@@ -739,14 +739,38 @@
         <span id="pk-score-text">答對 0 題</span>
         <span id="pk-timer-text">⏱️ 0.0 秒</span>
       </div>
-      <div id="pk-question-subject" class="quiz-subject-pill">民法</div>
-      <p id="pk-question-text" class="quiz-question"></p>
-      <div id="pk-options-box" class="quiz-options"></div>
+      <div class="pk-question-toolbar">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <div id="pk-question-subject" class="quiz-subject-pill">民法</div>
+          <span id="pk-question-source" class="pk-source-badge" hidden></span>
+        </div>
+        <button type="button" id="pk-expand-btn" class="pk-expand-btn">🔍 展開閱讀</button>
+      </div>
+      <div id="pk-question-scroll" class="pk-question-scroll">
+        <div id="pk-question-text" class="quiz-question pk-question-body"></div>
+      </div>
+      <div id="pk-options-box" class="quiz-options pk-options-dock"></div>
+    </div>
+  </div>
+
+  <!-- Shared Exam Review & Discussion Modal -->
+  <div id="exam-review-modal" class="modal-backdrop" hidden>
+    <div class="modal-card friends-card review-card" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3 id="exam-review-title">📝 雙人試卷檢討與討論</h3>
+        <button type="button" id="close-exam-review" class="close-btn" aria-label="關閉">✕</button>
+      </div>
+      <div id="exam-review-summary" class="cloud-auth-hint" style="margin-bottom:8px;"></div>
+      <div class="chip-group" id="exam-review-filter" style="margin-bottom:10px;">
+        <button type="button" class="chip active" data-rfilter="all">全部題目</button>
+        <button type="button" class="chip" data-rfilter="wrong">只看錯題</button>
+      </div>
+      <div id="exam-review-list" class="review-list"></div>
     </div>
   </div>
 
   <div id="app-toast" class="app-toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="app.js?v=36"></script>
+  <script type="module" src="app.js?v=37"></script>
 </body>
 </html>

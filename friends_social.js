@@ -371,6 +371,7 @@ export async function createPkChallenge({
   questionIds,
   score,
   timeMs,
+  answers = [],
 }) {
   const pairId = makePairId(myProfile.uid, opponentProfile.uid);
   const docRef = await addDoc(collection(db, "pkChallenges"), {
@@ -384,8 +385,11 @@ export async function createPkChallenge({
     questionIds,
     challengerScore: score,
     challengerTimeMs: timeMs,
+    challengerAnswers: answers,
     opponentScore: null,
     opponentTimeMs: null,
+    opponentAnswers: [],
+    notes: [],
     status: "waiting_opponent",
     winnerUid: "",
     rewardClaimedBy: [],
@@ -395,7 +399,7 @@ export async function createPkChallenge({
   return docRef.id;
 }
 
-export async function submitOpponentPkResult(challenge, myUid, score, timeMs) {
+export async function submitOpponentPkResult(challenge, myUid, score, timeMs, answers = []) {
   let winnerUid = "TIE";
   if (score > challenge.challengerScore) winnerUid = myUid;
   else if (score < challenge.challengerScore) winnerUid = challenge.challengerUid;
@@ -405,6 +409,7 @@ export async function submitOpponentPkResult(challenge, myUid, score, timeMs) {
   await updateDoc(doc(db, "pkChallenges", challenge.id), {
     opponentScore: score,
     opponentTimeMs: timeMs,
+    opponentAnswers: answers,
     status: "completed",
     winnerUid,
     completedAt: serverTimestamp(),
@@ -436,7 +441,7 @@ export async function loadMyPkChallenges(myUid) {
   const q = query(
     collection(db, "pkChallenges"),
     where("users", "array-contains", myUid),
-    limit(30)
+    limit(100)
   );
   const snap = await getDocs(q);
   const list = [];
@@ -685,7 +690,7 @@ export async function loadCoopPassedIds(pairId) {
 }
 
 export async function loadCoopChallenges(myUid) {
-  const q = query(collection(db, "coopChallenges"), where("users", "array-contains", myUid), limit(25));
+  const q = query(collection(db, "coopChallenges"), where("users", "array-contains", myUid), limit(100));
   const snap = await getDocs(q);
   const list = [];
   snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
@@ -700,6 +705,7 @@ export async function createCoopChallenge({
   creatorQuestionIds,
   partnerQuestionIds,
   score,
+  answers = [],
 }) {
   const pairId = makePairId(myProfile.uid, partnerProfile.uid);
   const docRef = await addDoc(collection(db, "coopChallenges"), {
@@ -713,7 +719,10 @@ export async function createCoopChallenge({
     creatorQuestionIds,
     partnerQuestionIds,
     creatorScore: score,
+    creatorAnswers: answers,
     partnerScore: null,
+    partnerAnswers: [],
+    notes: [],
     totalScore: score,
     passed: false,
     status: "waiting_partner",
@@ -724,11 +733,12 @@ export async function createCoopChallenge({
   return docRef.id;
 }
 
-export async function submitCoopPartnerResult(challenge, score) {
+export async function submitCoopPartnerResult(challenge, score, answers = []) {
   const totalScore = (challenge.creatorScore || 0) + score;
   const passed = totalScore >= 15;
   await updateDoc(doc(db, "coopChallenges", challenge.id), {
     partnerScore: score,
+    partnerAnswers: answers,
     totalScore,
     passed,
     status: "completed",
@@ -760,4 +770,21 @@ export async function claimCoopReward(challengeId, myUid) {
   await updateDoc(doc(db, "coopChallenges", challengeId), {
     rewardClaimedBy: arrayUnion(myUid),
   });
+}
+
+// ===== Shared Exam Review Notes (雙人試卷單題討論留言) =====
+export async function postChallengeNote(collectionName, challengeId, questionId, myProfile, text) {
+  const clean = String(text || "").trim().slice(0, 140);
+  if (!clean) throw new Error("請輸入留言內容喔！");
+  const noteObj = {
+    qId: questionId,
+    uid: myProfile.uid,
+    name: myProfile.displayName || "小熊友",
+    text: clean,
+    at: Date.now(),
+  };
+  await updateDoc(doc(db, collectionName, challengeId), {
+    notes: arrayUnion(noteObj),
+  });
+  return noteObj;
 }
