@@ -3232,3 +3232,124 @@ button,
   min-height: 44px;
   margin-bottom: 8px;
 }
+
+/* ===== v33 Social Extensions: 5-Tab Bar, Guestbook, Meal Gifts, Study Contract, Co-op ===== */
+.friends-tabs {
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+}
+
+.friends-tab-btn {
+  padding: 7px 2px;
+  font-size: 0.74rem;
+}
+
+.stamp-picker {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.stamp-btn {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1.5px solid #e6d5c5;
+  background: #fff8f0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #5a4032;
+  cursor: pointer;
+}
+
+.stamp-btn.active {
+  background: #ff8c61;
+  border-color: #ff8c61;
+  color: #fff;
+}
+
+.guestbook-list {
+  max-height: 280px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.guestbook-item {
+  background: #fff9f2;
+  border: 1.5px solid #ead8c7;
+  border-radius: 12px;
+  padding: 8px 10px;
+}
+
+.guestbook-item-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #8c4a27;
+  margin-bottom: 4px;
+}
+
+.guestbook-item-text {
+  font-size: 0.85rem;
+  color: #3a271c;
+  line-height: 1.4;
+}
+
+.meal-gift-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.meal-gift-opt {
+  padding: 10px 6px;
+  border-radius: 12px;
+  border: 2px solid #ead8c7;
+  background: #fff9f2;
+  font-size: 0.8rem;
+  color: #3a271c;
+  cursor: pointer;
+  text-align: center;
+}
+
+.meal-gift-opt.active {
+  border-color: #ff8c61;
+  background: #fff0e5;
+}
+
+.contract-milestones {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  margin-top: 4px;
+}
+
+.contract-ms-btn {
+  padding: 5px 4px;
+  border-radius: 8px;
+  border: 1px solid #e6d5c5;
+  background: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #6b5344;
+  cursor: pointer;
+  text-align: center;
+}
+
+.contract-ms-btn.ready {
+  background: #fff3cd;
+  border-color: #f59e0b;
+  color: #b45309;
+}
+
+.contract-ms-btn.done {
+  background: #e6f6ec;
+  border-color: #86efac;
+  color: #15803d;
+  cursor: default;
+}

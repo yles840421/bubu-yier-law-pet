@@ -16,7 +16,7 @@ import {
   arrayUnion,
   serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
-import { db } from "./firebase_sync.js?v=32";
+import { db } from "./firebase_sync.js?v=33";
 
 export const CHEER_STICKERS = [
   { id: "gavel", emoji: "⚖️", text: "布布幫你敲法槌加油！" },
@@ -365,4 +365,305 @@ export function buildLeaderboard(myProfile, friendProfilesMap, metric = "totalCo
   }
   rows.sort((a, b) => (b[metric] || 0) - (a[metric] || 0));
   return rows;
+}
+
+// ===== 1. Friend Guestbook (公開打氣留言板 + 親一個/抱一下小印章) =====
+export const GUESTBOOK_STAMPS = [
+  { id: "kiss", emoji: "😘", label: "親一個" },
+  { id: "hug", emoji: "🫂", label: "抱一下" },
+  { id: "coffee", emoji: "☕", label: "遞咖啡" },
+  { id: "fire", emoji: "🔥", label: "衝刺中" },
+];
+
+export async function loadGuestbook(targetUid) {
+  const q = query(
+    collection(db, "profiles", targetUid, "guestbook"),
+    orderBy("createdAt", "desc"),
+    limit(25)
+  );
+  const snap = await getDocs(q);
+  const list = [];
+  snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
+  return list;
+}
+
+export async function postGuestbookNote(targetUid, myProfile, stampId, text) {
+  const clean = String(text || "").trim().slice(0, 120);
+  const stamp = GUESTBOOK_STAMPS.find((s) => s.id === stampId) || GUESTBOOK_STAMPS[0];
+  if (!clean) throw new Error("請輸入留言內容喔！");
+  await addDoc(collection(db, "profiles", targetUid, "guestbook"), {
+    authorUid: myProfile.uid,
+    authorName: myProfile.displayName || "小熊友",
+    authorPhoto: myProfile.photoURL || "",
+    stampId: stamp.id,
+    stampEmoji: stamp.emoji,
+    stampLabel: stamp.label,
+    text: clean,
+    createdAt: serverTimestamp(),
+  });
+}
+
+// ===== 4. Free Daily Meal Gift (應援拉麵/漢堡/炸雞免費餵食) =====
+export async function sendMealGift(myProfile, targetUid, mealKey, message, dateKey) {
+  const giftId = `${myProfile.uid}_${targetUid}_${dateKey}`;
+  const ref = doc(db, "mealGifts", giftId);
+  const snap = await getDoc(ref);
+  if (snap.exists()) {
+    throw new Error("今天已經送過這位好友應援餐點囉！");
+  }
+  const cleanMsg = String(message || "").trim().slice(0, 60) || "加油！吃飽繼續衝司律！";
+  await setDoc(ref, {
+    id: giftId,
+    fromUid: myProfile.uid,
+    fromName: myProfile.displayName || "小熊友",
+    toUid: targetUid,
+    mealKey,
+    message: cleanMsg,
+    dateKey,
+    claimed: false,
+    createdAt: serverTimestamp(),
+  });
+}
+
+export async function loadTodayMealGifts(myUid, dateKey) {
+  const qIn = query(
+    collection(db, "mealGifts"),
+    where("toUid", "==", myUid),
+    where("dateKey", "==", dateKey)
+  );
+  const qOut = query(
+    collection(db, "mealGifts"),
+    where("fromUid", "==", myUid),
+    where("dateKey", "==", dateKey)
+  );
+  const [inSnap, outSnap] = await Promise.all([getDocs(qIn), getDocs(qOut)]);
+  const received = [];
+  const sentToUids = new Set();
+  inSnap.forEach((d) => received.push({ id: d.id, ...d.data() }));
+  outSnap.forEach((d) => sentToUids.add(d.data().toUid));
+  return { received, sentToUids };
+}
+
+export async function claimMealGift(giftId) {
+  await updateDoc(doc(db, "mealGifts", giftId), { claimed: true });
+}
+
+// ===== 3. Daily 10Q Study Contract + Nudge + Hell Makeup Exam =====
+export const CONTRACT_MILESTONES = [
+  { days: 3, reward: 50 },
+  { days: 7, reward: 120 },
+  { days: 14, reward: 260 },
+  { days: 30, reward: 600 },
+];
+
+export async function loadStudyContracts(myUid) {
+  const q = query(collection(db, "studyContracts"), where("users", "array-contains", myUid));
+  const snap = await getDocs(q);
+  const list = [];
+  snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
+  return list;
+}
+
+export async function createStudyContract(myProfile, partnerProfile) {
+  const pairId = makePairId(myProfile.uid, partnerProfile.uid);
+  const ref = doc(db, "studyContracts", pairId);
+  const snap = await getDoc(ref);
+  if (snap.exists()) {
+    throw new Error("你們已經締結共學連勝契約囉！");
+  }
+  await setDoc(ref, {
+    pairId,
+    users: [myProfile.uid, partnerProfile.uid].sort(),
+    names: {
+      [myProfile.uid]: myProfile.displayName || "小熊友",
+      [partnerProfile.uid]: partnerProfile.displayName || "好友",
+    },
+    streak: 0,
+    brokenPrevStreak: 0,
+    lastCompletedDate: "",
+    daily: {},
+    claimedMilestones: {},
+    nudge: null,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+}
+
+export function isContractStreakBroken(contract, todayKey, yesterdayKey) {
+  if (!contract) return false;
+  if ((contract.brokenPrevStreak || 0) > 0) return true;
+  if (
+    (contract.streak || 0) > 0 &&
+    contract.lastCompletedDate &&
+    contract.lastCompletedDate !== todayKey &&
+    contract.lastCompletedDate !== yesterdayKey
+  ) {
+    return true;
+  }
+  return false;
+}
+
+export async function submitContractDaily(contract, myUid, score, dateKey, yesterdayKey) {
+  const ref = doc(db, "studyContracts", contract.id);
+  const snap = await getDoc(ref);
+  const cur = snap.exists() ? snap.data() : contract;
+  const daily = { ...(cur.daily || {}) };
+  const todayScores = { ...(daily[dateKey] || {}), [myUid]: score };
+  daily[dateKey] = todayScores;
+
+  const partnerUid = (cur.users || []).find((u) => u !== myUid);
+  const myPass = (todayScores[myUid] || 0) >= 5;
+  const partnerPass = partnerUid ? (todayScores[partnerUid] || 0) >= 5 : false;
+
+  let streak = cur.streak || 0;
+  let brokenPrevStreak = cur.brokenPrevStreak || 0;
+  let lastCompletedDate = cur.lastCompletedDate || "";
+  let streakIncreased = false;
+
+  // Detect if previous streak had already broken before today
+  if (streak > 0 && lastCompletedDate && lastCompletedDate !== dateKey && lastCompletedDate !== yesterdayKey) {
+    brokenPrevStreak = Math.max(brokenPrevStreak, streak);
+    streak = 0;
+  }
+
+  if (myPass && partnerPass && lastCompletedDate !== dateKey) {
+    streak += 1;
+    lastCompletedDate = dateKey;
+    streakIncreased = true;
+  }
+
+  await updateDoc(ref, {
+    daily,
+    streak,
+    brokenPrevStreak,
+    lastCompletedDate,
+    updatedAt: serverTimestamp(),
+  });
+  return { streak, streakIncreased, myPass, partnerPass };
+}
+
+export async function sendStudyNudge(contractId, myProfile) {
+  await updateDoc(doc(db, "studyContracts", contractId), {
+    nudge: {
+      fromUid: myProfile.uid,
+      fromName: myProfile.displayName || "戰友",
+      at: Date.now(),
+    },
+    updatedAt: serverTimestamp(),
+  });
+}
+
+export async function submitHellMakeup(contract, score, total, yesterdayKey) {
+  const passed = total > 0 && score / total >= 0.5;
+  if (!passed) return { passed: false, restoredStreak: contract.streak || 0 };
+
+  const ref = doc(db, "studyContracts", contract.id);
+  const snap = await getDoc(ref);
+  const cur = snap.exists() ? snap.data() : contract;
+  const restored = Math.max(cur.streak || 0, cur.brokenPrevStreak || 0, 1);
+
+  await updateDoc(ref, {
+    streak: restored,
+    brokenPrevStreak: 0,
+    lastCompletedDate: yesterdayKey,
+    updatedAt: serverTimestamp(),
+  });
+  return { passed: true, restoredStreak: restored };
+}
+
+export async function claimContractMilestone(contract, myUid, days) {
+  const ref = doc(db, "studyContracts", contract.id);
+  const claimedMap = { ...(contract.claimedMilestones || {}) };
+  const mine = Array.isArray(claimedMap[myUid]) ? [...claimedMap[myUid]] : [];
+  if (mine.includes(days)) return false;
+  mine.push(days);
+  claimedMap[myUid] = mine;
+  await updateDoc(ref, { claimedMilestones: claimedMap, updatedAt: serverTimestamp() });
+  return true;
+}
+
+// ===== 5. Co-op 20Q Relay Challenge (雙人協力通關 + 記錄已通過題目不重複) =====
+export async function loadCoopPassedIds(pairId) {
+  const snap = await getDoc(doc(db, "coopHistory", pairId));
+  if (!snap.exists()) return new Set();
+  const arr = snap.data().passedIds;
+  return new Set(Array.isArray(arr) ? arr : []);
+}
+
+export async function loadCoopChallenges(myUid) {
+  const q = query(collection(db, "coopChallenges"), where("users", "array-contains", myUid), limit(25));
+  const snap = await getDocs(q);
+  const list = [];
+  snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
+  list.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+  return list;
+}
+
+export async function createCoopChallenge({
+  myProfile,
+  partnerProfile,
+  subject,
+  creatorQuestionIds,
+  partnerQuestionIds,
+  score,
+}) {
+  const pairId = makePairId(myProfile.uid, partnerProfile.uid);
+  const docRef = await addDoc(collection(db, "coopChallenges"), {
+    pairId,
+    users: [myProfile.uid, partnerProfile.uid].sort(),
+    creatorUid: myProfile.uid,
+    creatorName: myProfile.displayName || "小熊友",
+    partnerUid: partnerProfile.uid,
+    partnerName: partnerProfile.displayName || "好友",
+    subject,
+    creatorQuestionIds,
+    partnerQuestionIds,
+    creatorScore: score,
+    partnerScore: null,
+    totalScore: score,
+    passed: false,
+    status: "waiting_partner",
+    rewardClaimedBy: [],
+    createdAt: serverTimestamp(),
+    completedAt: null,
+  });
+  return docRef.id;
+}
+
+export async function submitCoopPartnerResult(challenge, score) {
+  const totalScore = (challenge.creatorScore || 0) + score;
+  const passed = totalScore >= 15;
+  await updateDoc(doc(db, "coopChallenges", challenge.id), {
+    partnerScore: score,
+    totalScore,
+    passed,
+    status: "completed",
+    completedAt: serverTimestamp(),
+  });
+
+  if (passed) {
+    const all20Ids = [
+      ...(challenge.creatorQuestionIds || []),
+      ...(challenge.partnerQuestionIds || []),
+    ];
+    if (all20Ids.length > 0) {
+      await setDoc(
+        doc(db, "coopHistory", challenge.pairId),
+        {
+          pairId: challenge.pairId,
+          users: challenge.users,
+          passedIds: arrayUnion(...all20Ids),
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true }
+      );
+    }
+  }
+  return { totalScore, passed };
+}
+
+export async function claimCoopReward(challengeId, myUid) {
+  await updateDoc(doc(db, "coopChallenges", challengeId), {
+    rewardClaimedBy: arrayUnion(myUid),
+  });
 }

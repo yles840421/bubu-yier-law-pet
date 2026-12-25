@@ -22,9 +22,11 @@ import {
   forceCloudSave,
   pullCloudState,
   getCurrentCloudUser,
-} from "./firebase_sync.js?v=32";
+} from "./firebase_sync.js?v=33";
 import {
   CHEER_STICKERS,
+  GUESTBOOK_STAMPS,
+  CONTRACT_MILESTONES,
   makePairId,
   syncUserProfile,
   updateMyNickname,
@@ -41,7 +43,24 @@ import {
   claimPkReward,
   loadMyPkChallenges,
   buildLeaderboard,
-} from "./friends_social.js?v=32";
+  loadGuestbook,
+  postGuestbookNote,
+  sendMealGift,
+  loadTodayMealGifts,
+  claimMealGift,
+  loadStudyContracts,
+  createStudyContract,
+  isContractStreakBroken,
+  submitContractDaily,
+  sendStudyNudge,
+  submitHellMakeup,
+  claimContractMilestone,
+  loadCoopPassedIds,
+  loadCoopChallenges,
+  createCoopChallenge,
+  submitCoopPartnerResult,
+  claimCoopReward,
+} from "./friends_social.js?v=33";
 
 const SAVE_KEY = "bubu_yier_law_pet_v1";
 
@@ -885,6 +904,11 @@ function showToast(message, durationMs = 2400) {
 
 function todayKey() {
   const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function yesterdayKey() {
+  const d = new Date(Date.now() - 24 * 60 * 60 * 1000);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
@@ -3517,16 +3541,39 @@ if (el.googleSignoutBtn) {
   });
 }
 
-// ===== Friends, Chat, 10Q PK, Leaderboard & Daily Cheer UI =====
+// ===== Friends, Guestbook, Meal Gifts, Study Contract, PK, Co-op & Leaderboard UI =====
+let contractQuestions = [];
+let contractQuestionsPromise = null;
+
+async function ensureContractQuestionsLoaded() {
+  if (contractQuestions.length > 0) return contractQuestions;
+  if (contractQuestionsPromise) return contractQuestionsPromise;
+  contractQuestionsPromise = fetch("data/contract_questions.json?v=33")
+    .then((r) => (r.ok ? r.json() : []))
+    .then((data) => {
+      if (Array.isArray(data) && data.length > 0) contractQuestions = data;
+      return contractQuestions;
+    })
+    .catch(() => []);
+  return contractQuestionsPromise;
+}
+
 const social = {
   myProfile: null,
   friendData: { accepted: [], incoming: [], outgoing: [], profiles: {} },
   cheers: { received: [], sentToUids: new Set() },
+  mealGifts: { received: [], sentToUids: new Set() },
+  studyContracts: [],
   pkList: [],
+  coopList: [],
   activeTab: "list",
   lbMetric: "totalCorrect",
   chatUnsub: null,
   chatPairId: null,
+  guestbookTargetUid: null,
+  guestbookStamp: "kiss",
+  mealGiftTargetUid: null,
+  mealGiftKey: "ramen",
   pkSession: null,
   pkTimerId: null,
 };
@@ -3562,20 +3609,68 @@ function updateFriendsBadgeDot() {
   }
   const hasReq = (social.friendData.incoming || []).length > 0;
   const hasCheer = (social.cheers.received || []).some((c) => !c.claimed);
+  const hasMeal = (social.mealGifts.received || []).some((m) => !m.claimed);
+  const hasNudge = (social.studyContracts || []).some(
+    (c) => c.nudge && c.nudge.fromUid !== user.uid && Date.now() - (c.nudge.at || 0) < 24 * 3600 * 1000
+  );
   const hasPk = (social.pkList || []).some(
     (c) =>
       (c.status === "waiting_opponent" && c.opponentUid === user.uid) ||
       (c.status === "completed" && !(c.rewardClaimedBy || []).includes(user.uid))
   );
-  dot.hidden = !(hasReq || hasCheer || hasPk);
+  const hasCoop = (social.coopList || []).some(
+    (c) =>
+      (c.status === "waiting_partner" && c.partnerUid === user.uid) ||
+      (c.status === "completed" && c.passed && !(c.rewardClaimedBy || []).includes(user.uid))
+  );
+  dot.hidden = !(hasReq || hasCheer || hasMeal || hasNudge || hasPk || hasCoop);
 }
 
 function renderFriendsSubTab() {
+  const user = getCurrentCloudUser();
   const myCodeEl = sel("my-friend-code");
   const nickInput = sel("my-nickname-input");
   if (myCodeEl && social.myProfile) myCodeEl.textContent = social.myProfile.friendCode || "------";
   if (nickInput && social.myProfile && !nickInput.value) {
     nickInput.value = social.myProfile.displayName || "";
+  }
+
+  // 0a. Study nudges banner
+  const nudgeBox = sel("study-nudges-inbox-area");
+  if (nudgeBox && user) {
+    const today = todayKey();
+    const activeNudges = (social.studyContracts || []).filter((c) => {
+      const n = c.nudge;
+      if (!n || n.fromUid === user.uid) return false;
+      if (Date.now() - (n.at || 0) > 24 * 3600 * 1000) return false;
+      const myScore = c.daily?.[today]?.[user.uid] || 0;
+      return myScore < 5;
+    });
+    nudgeBox.innerHTML = activeNudges
+      .map(
+        (c) => `
+      <div class="cheer-banner">
+        <span>🔨 <strong>${escapeHtml(c.nudge.fromName)}</strong> 敲法槌催你快去完成今天的共學 10 題！</span>
+        <button type="button" class="friend-mini-btn" data-goto-study="1">去寫題</button>
+      </div>`
+      )
+      .join("");
+  }
+
+  // 0b. Received free meal gifts inbox
+  const mealBox = sel("meal-gifts-inbox-area");
+  if (mealBox) {
+    const unclaimedMeals = (social.mealGifts.received || []).filter((m) => !m.claimed);
+    mealBox.innerHTML = unclaimedMeals
+      .map((m) => {
+        const meal = MEALS[m.mealKey] || MEALS.ramen;
+        return `
+      <div class="cheer-banner">
+        <span>${meal.emoji} <strong>${escapeHtml(m.fromName)}</strong> 送你「${meal.name}」：${escapeHtml(m.message || "")}</span>
+        <button type="button" class="friend-mini-btn" data-claim-meal="${escapeHtml(m.id)}">免費餵食！</button>
+      </div>`;
+      })
+      .join("");
   }
 
   // 1. Received daily cheers inbox
@@ -3624,6 +3719,7 @@ function renderFriendsSubTab() {
         .map((f) => {
           const p = social.friendData.profiles[f.otherUid] || { uid: f.otherUid, displayName: "好友" };
           const cheered = social.cheers.sentToUids.has(f.otherUid);
+          const sentMeal = social.mealGifts.sentToUids.has(f.otherUid);
           return `
         <div class="friend-item-card">
           <div class="friend-item-top">
@@ -3634,8 +3730,12 @@ function renderFriendsSubTab() {
             </div>
           </div>
           <div class="friend-item-actions">
+            <button type="button" class="friend-mini-btn ghost" data-guestbook-uid="${escapeHtml(f.otherUid)}">📋 留言板</button>
+            <button type="button" class="friend-mini-btn ghost" data-meal-uid="${escapeHtml(f.otherUid)}" ${sentMeal ? "disabled" : ""}>${sentMeal ? "🍱 已送餐" : "🍱 送餐點"}</button>
             <button type="button" class="friend-mini-btn ghost" data-cheer-uid="${escapeHtml(f.otherUid)}" ${cheered ? "disabled" : ""}>${cheered ? "🐾 已打氣" : "🐾 打氣+10"}</button>
-            <button type="button" class="friend-mini-btn ghost" data-chat-uid="${escapeHtml(f.otherUid)}">💬 小紙條</button>
+          </div>
+          <div class="friend-item-actions">
+            <button type="button" class="friend-mini-btn ghost" data-chat-uid="${escapeHtml(f.otherUid)}">💬 私訊</button>
             <button type="button" class="friend-mini-btn" data-pk-uid="${escapeHtml(f.otherUid)}">⚔️ PK</button>
           </div>
         </div>`;
@@ -3645,22 +3745,85 @@ function renderFriendsSubTab() {
   }
 }
 
-function renderPkSubTab() {
-  const select = sel("pk-opponent-select");
-  if (select) {
-    const prev = select.value;
-    const acc = social.friendData.accepted || [];
-    select.innerHTML =
-      `<option value="">選擇挑戰好友…</option>` +
-      acc
-        .map((f) => {
-          const p = social.friendData.profiles[f.otherUid] || {};
-          return `<option value="${escapeHtml(f.otherUid)}">${escapeHtml(p.displayName || "好友")}</option>`;
-        })
-        .join("");
-    if (prev) select.value = prev;
+function populateFriendSelect(selectId, placeholder) {
+  const select = sel(selectId);
+  if (!select) return;
+  const prev = select.value;
+  const acc = social.friendData.accepted || [];
+  select.innerHTML =
+    `<option value="">${placeholder}</option>` +
+    acc
+      .map((f) => {
+        const p = social.friendData.profiles[f.otherUid] || {};
+        return `<option value="${escapeHtml(f.otherUid)}">${escapeHtml(p.displayName || "好友")}</option>`;
+      })
+      .join("");
+  if (prev) select.value = prev;
+}
+
+function renderStudyContractsSubTab() {
+  populateFriendSelect("contract-partner-select", "選擇共學戰友…");
+  const box = sel("study-contracts-area");
+  const user = getCurrentCloudUser();
+  if (!box || !user) return;
+  if (!social.studyContracts.length) {
+    box.innerHTML = `<div class="cloud-auth-hint" style="text-align:center;padding:10px;">尚未締結共學契約，選一位戰友開始每天 10 題連勝吧！</div>`;
+    return;
   }
 
+  const today = todayKey();
+  const yest = yesterdayKey();
+  box.innerHTML = social.studyContracts
+    .map((c) => {
+      const partnerUid = (c.users || []).find((u) => u !== user.uid) || "";
+      const partnerName =
+        social.friendData.profiles[partnerUid]?.displayName || c.names?.[partnerUid] || "戰友";
+      const myToday = c.daily?.[today]?.[user.uid];
+      const partnerToday = c.daily?.[today]?.[partnerUid];
+      const myDone = (myToday ?? -1) >= 5;
+      const partnerDone = (partnerToday ?? -1) >= 5;
+      const broken = isContractStreakBroken(c, today, yest);
+      const displayStreak = broken ? 0 : c.streak || 0;
+      const lostStreak = broken ? Math.max(c.brokenPrevStreak || 0, c.streak || 0) : 0;
+      const myClaimed = c.claimedMilestones?.[user.uid] || [];
+
+      const msHtml = CONTRACT_MILESTONES.map((m) => {
+        const claimed = myClaimed.includes(m.days);
+        const ready = !claimed && displayStreak >= m.days;
+        return `<button type="button" class="contract-ms-btn ${claimed ? "done" : ready ? "ready" : ""}" ${
+          ready ? `data-claim-contract-ms="${escapeHtml(c.id)}:${m.days}"` : "disabled"
+        }>${m.days}天<br />${claimed ? "✅已領" : `🪙+${m.reward}`}</button>`;
+      }).join("");
+
+      return `<div class="friend-item-card">
+        <div class="cloud-user-name">🔥 與 ${escapeHtml(partnerName)} 的共學契約・連勝 ${displayStreak} 天</div>
+        <div class="friend-item-stats">今日進度（需各對 ≥5/10 題）：你 ${myToday !== undefined ? `${myToday}/10${myDone ? "✅" : ""}` : "未作答"} ｜ 戰友 ${partnerToday !== undefined ? `${partnerToday}/10${partnerDone ? "✅" : ""}` : "未作答"}</div>
+        ${
+          broken
+            ? `<div class="friend-item-stats" style="color:#a62639;">💔 原 ${lostStreak} 天連勝中斷！可挑戰「😈 地獄補考（20題≥50%）」拿惡魔法槌補回！</div>`
+            : ""
+        }
+        <div class="friend-item-actions">
+          <button type="button" class="friend-mini-btn" data-contract-daily="${escapeHtml(c.id)}">${myDone ? "📖 再刷今日10題" : "📖 寫今日10題"}</button>
+          ${
+            !partnerDone
+              ? `<button type="button" class="friend-mini-btn ghost" data-contract-nudge="${escapeHtml(c.id)}">🔨 敲法槌催讀書</button>`
+              : ""
+          }
+          ${
+            broken
+              ? `<button type="button" class="friend-mini-btn" style="background:#7c3aed;" data-contract-hell="${escapeHtml(c.id)}">😈 地獄補考(20題)</button>`
+              : ""
+          }
+        </div>
+        <div class="contract-milestones">${msHtml}</div>
+      </div>`;
+    })
+    .join("");
+}
+
+function renderPkSubTab() {
+  populateFriendSelect("pk-opponent-select", "選擇挑戰好友…");
   const pkBox = sel("pk-challenges-area");
   const user = getCurrentCloudUser();
   if (!pkBox || !user) return;
@@ -3708,6 +3871,49 @@ function renderPkSubTab() {
     .join("");
 }
 
+function renderCoopSubTab() {
+  populateFriendSelect("coop-partner-select", "選擇協力好友…");
+  const coopBox = sel("coop-challenges-area");
+  const user = getCurrentCloudUser();
+  if (!coopBox || !user) return;
+  if (!social.coopList.length) {
+    coopBox.innerHTML = `<div class="cloud-auth-hint" style="text-align:center;padding:10px;">尚未有協力通關紀錄，快邀戰友一起挑戰 20 題吧！</div>`;
+    return;
+  }
+  coopBox.innerHTML = social.coopList
+    .map((c) => {
+      const iAmCreator = c.creatorUid === user.uid;
+      const peerName = iAmCreator ? c.partnerName : c.creatorName;
+      const subLabel = c.subject === "ALL" ? "全科" : c.subject;
+      if (c.status === "waiting_partner") {
+        if (iAmCreator) {
+          return `<div class="friend-item-card">
+            <div class="cloud-user-name">🤝 與 ${escapeHtml(peerName)} 協力（${escapeHtml(subLabel)} 20題）</div>
+            <div class="friend-item-stats">你已先答對 ${c.creatorScore}/10 題・等待戰友接力完成後 10 題…</div>
+          </div>`;
+        }
+        return `<div class="friend-item-card">
+          <div class="cloud-user-name">🤝 ${escapeHtml(peerName)} 邀你協力通關！（${escapeHtml(subLabel)}）</div>
+          <div class="friend-item-stats">戰友已完成前 10 題（答對 ${c.creatorScore}/10），換你接力答後 10 題（合計 ≥15 題通關）！</div>
+          <button type="button" class="friend-mini-btn" data-accept-coop="${escapeHtml(c.id)}">🤝 接力挑戰後 10 題！</button>
+        </div>`;
+      }
+      const claimed = (c.rewardClaimedBy || []).includes(user.uid);
+      return `<div class="friend-item-card">
+        <div class="cloud-user-name">${c.passed ? "🎉 共同上榜通關" : "💪 未達 15 題門檻"} vs ${escapeHtml(peerName)}（${escapeHtml(subLabel)}）</div>
+        <div class="friend-item-stats">合計答對：${c.totalScore}/20 題（${c.creatorName} ${c.creatorScore}/10 ＋ ${c.partnerName} ${c.partnerScore}/10）${c.passed ? "・已記錄避開重複題" : ""}</div>
+        ${
+          c.passed
+            ? claimed
+              ? `<div class="friend-item-stats">✅ 已領取協力寶箱 🪙+60＋✨+15</div>`
+              : `<button type="button" class="friend-mini-btn" data-claim-coop="${escapeHtml(c.id)}">🎁 領協力寶箱 🪙+60＋✨+15</button>`
+            : ""
+        }
+      </div>`;
+    })
+    .join("");
+}
+
 function renderLeaderboardSubTab() {
   const lbBox = sel("leaderboard-area");
   if (!lbBox) return;
@@ -3749,22 +3955,82 @@ async function refreshSocialHub() {
   if (main) main.hidden = false;
   try {
     social.myProfile = await syncUserProfile(user, getMyProfileStats());
-    const [friendData, cheers, pkList] = await Promise.all([
+    const today = todayKey();
+    const [friendData, cheers, mealGifts, studyContracts, pkList, coopList] = await Promise.all([
       loadFriendshipsAndProfiles(user.uid),
-      loadTodayCheers(user.uid, todayKey()),
+      loadTodayCheers(user.uid, today),
+      loadTodayMealGifts(user.uid, today),
+      loadStudyContracts(user.uid),
       loadMyPkChallenges(user.uid),
+      loadCoopChallenges(user.uid),
     ]);
     social.friendData = friendData;
     social.cheers = cheers;
+    social.mealGifts = mealGifts;
+    social.studyContracts = studyContracts;
     social.pkList = pkList;
+    social.coopList = coopList;
     renderFriendsSubTab();
+    renderStudyContractsSubTab();
     renderPkSubTab();
+    renderCoopSubTab();
     renderLeaderboardSubTab();
     updateFriendsBadgeDot();
   } catch (err) {
     console.error("Social hub refresh error:", err);
     showToast("⚠️ 讀取好友資料失敗，請確認 Firestore 安全規則已更新", 3000);
   }
+}
+
+async function openGuestbookModal(targetUid, displayName) {
+  social.guestbookTargetUid = targetUid;
+  const titleEl = sel("guestbook-title");
+  if (titleEl) titleEl.textContent = `📋 ${displayName || "小熊友"}的小窩留言板`;
+
+  const picker = sel("guestbook-stamp-picker");
+  if (picker) {
+    picker.innerHTML = GUESTBOOK_STAMPS.map(
+      (s) =>
+        `<button type="button" class="stamp-btn ${social.guestbookStamp === s.id ? "active" : ""}" data-stamp-id="${s.id}">${s.emoji} ${s.label}</button>`
+    ).join("");
+  }
+
+  const listEl = sel("guestbook-list");
+  if (listEl) listEl.innerHTML = `<div class="cloud-auth-hint" style="text-align:center;">載入留言中…</div>`;
+  const modal = sel("guestbook-modal");
+  if (modal) modal.hidden = false;
+
+  try {
+    const entries = await loadGuestbook(targetUid);
+    if (!listEl) return;
+    if (!entries.length) {
+      listEl.innerHTML = `<div class="cloud-auth-hint" style="text-align:center;padding:18px;">還沒有留言，快貼第一張「親一個／抱一下」便利貼吧！</div>`;
+      return;
+    }
+    listEl.innerHTML = entries
+      .map(
+        (e) => `<div class="guestbook-item">
+        <div class="guestbook-item-head">
+          <span>${escapeHtml(e.stampEmoji || "💬")} ${escapeHtml(e.authorName || "小熊友")}・${escapeHtml(e.stampLabel || "")}</span>
+        </div>
+        <div class="guestbook-item-text">${escapeHtml(e.text)}</div>
+      </div>`
+      )
+      .join("");
+  } catch (err) {
+    console.error("Guestbook load error:", err);
+    if (listEl) listEl.innerHTML = `<div class="cloud-auth-hint" style="text-align:center;">讀取留言失敗，請確認 Firestore 規則已更新</div>`;
+  }
+}
+
+function openMealGiftModal(targetUid, displayName) {
+  social.mealGiftTargetUid = targetUid;
+  const titleEl = sel("meal-gift-title");
+  if (titleEl) titleEl.textContent = `🍱 送應援餐點給 ${displayName || "好友"}`;
+  const msgEl = sel("meal-gift-msg");
+  if (msgEl) msgEl.value = "";
+  const modal = sel("meal-gift-modal");
+  if (modal) modal.hidden = false;
 }
 
 function openFriendChat(friendUid) {
@@ -3855,9 +4121,9 @@ async function handlePkAnswer(selectedIdx) {
   if (isCorrect) {
     s.score += 1;
     state.totalCorrect += 1;
-    recordSolved(q.id);
+    if (s.kind === "pk" || s.kind === "coop") recordSolved(q.id);
   } else {
-    recordMistake(q.id);
+    if (s.kind === "pk" || s.kind === "coop") recordMistake(q.id);
   }
   state.totalAnswered += 1;
   saveState();
@@ -3876,12 +4142,50 @@ async function handlePkAnswer(selectedIdx) {
       renderPkQuestion();
       return;
     }
-    // PK Finished!
     stopPkTimer();
     const totalMs = Date.now() - s.startedAt;
     sel("pk-quiz-modal").hidden = true;
+    const user = getCurrentCloudUser();
     try {
-      if (s.mode === "create") {
+      if (s.kind === "contract_daily") {
+        const res = await submitContractDaily(s.contract, user.uid, s.score, todayKey(), yesterdayKey());
+        showToast(
+          res.streakIncreased
+            ? `🔥 太強了！雙方今日達標，共學連勝推進至 ${res.streak} 天！`
+            : res.myPass
+            ? `✅ 今日共學達標（${s.score}/10 題）！等戰友完成就能連勝 +1！`
+            : `📝 今日共學作答 ${s.score}/10 題（需 ≥5 題達標，可再重考一次！）`,
+          3400
+        );
+      } else if (s.kind === "contract_hell") {
+        const res = await submitHellMakeup(s.contract, s.score, s.questions.length, yesterdayKey());
+        showToast(
+          res.passed
+            ? `😈 地獄補考通過（${s.score}/${s.questions.length} 題）！獲得惡魔法槌，連勝已恢復為 ${res.restoredStreak} 天！`
+            : `💀 地獄補考未達 50%（${s.score}/${s.questions.length} 題），調整狀態後再戰一次！`,
+          3600
+        );
+      } else if (s.kind === "coop") {
+        if (s.mode === "create") {
+          await createCoopChallenge({
+            myProfile: social.myProfile,
+            partnerProfile: s.partnerProfile,
+            subject: s.subject,
+            creatorQuestionIds: s.questions.map((x) => x.id),
+            partnerQuestionIds: s.partnerQuestionIds,
+            score: s.score,
+          });
+          showToast(`🤝 協力接力已送出！你答對 ${s.score}/10 題，等戰友答完後 10 題！`, 3200);
+        } else {
+          const res = await submitCoopPartnerResult(s.challenge, s.score);
+          showToast(
+            res.passed
+              ? `🎉 協力通關成功！合計 ${res.totalScore}/20 題（≥15），快去領 🪙+60＋✨+15！`
+              : `💪 協力合計 ${res.totalScore}/20 題（差一點點到 15 題，下次再戰！）`,
+            3400
+          );
+        }
+      } else if (s.mode === "create") {
         await createPkChallenge({
           myProfile: social.myProfile,
           opponentProfile: s.opponentProfile,
@@ -3892,7 +4196,6 @@ async function handlePkAnswer(selectedIdx) {
         });
         showToast(`⚔️ 戰書已送出！你答對 ${s.score}/10 題（${(totalMs / 1000).toFixed(1)}秒）`, 3200);
       } else {
-        const user = getCurrentCloudUser();
         const winnerUid = await submitOpponentPkResult(s.challenge, user.uid, s.score, totalMs);
         const msg =
           winnerUid === user.uid
@@ -3905,11 +4208,33 @@ async function handlePkAnswer(selectedIdx) {
       social.pkSession = null;
       await refreshSocialHub();
     } catch (err) {
-      console.error("PK submit error:", err);
-      showToast("⚠️ PK 成績送出失敗，請檢查網路", 2600);
+      console.error("Social quiz submit error:", err);
+      showToast("⚠️ 成績送出失敗，請檢查網路", 2600);
       social.pkSession = null;
     }
   }, 550);
+}
+
+function launchSocialQuizModal({ kind, mode, title, questionsList, extra = {} }) {
+  social.pkSession = {
+    kind,
+    mode,
+    questions: questionsList,
+    index: 0,
+    score: 0,
+    locked: false,
+    startedAt: Date.now(),
+    ...extra,
+  };
+  sel("pk-quiz-title").textContent = title;
+  sel("pk-quiz-modal").hidden = false;
+  stopPkTimer();
+  social.pkTimerId = setInterval(() => {
+    if (!social.pkSession) return;
+    const sec = ((Date.now() - social.pkSession.startedAt) / 1000).toFixed(1);
+    sel("pk-timer-text").textContent = `⏱️ ${sec} 秒`;
+  }, 100);
+  renderPkQuestion();
 }
 
 async function startPkMatch({ mode, opponentProfile, subject, challenge }) {
@@ -3930,30 +4255,88 @@ async function startPkMatch({ mode, opponentProfile, subject, challenge }) {
     }
     picked = pool.slice(0, 10);
   }
-
-  social.pkSession = {
+  launchSocialQuizModal({
+    kind: "pk",
     mode,
-    opponentProfile,
-    subject: mode === "accept" ? challenge.subject : subject,
-    challenge: challenge || null,
-    questions: picked,
-    index: 0,
-    score: 0,
-    locked: false,
-    startedAt: Date.now(),
-  };
-  sel("pk-quiz-title").textContent =
-    mode === "accept"
-      ? `⚔️ 應戰 ${challenge.challengerName}`
-      : `⚔️ 挑戰 ${opponentProfile.displayName || "好友"}`;
-  sel("pk-quiz-modal").hidden = false;
-  stopPkTimer();
-  social.pkTimerId = setInterval(() => {
-    if (!social.pkSession) return;
-    const sec = ((Date.now() - social.pkSession.startedAt) / 1000).toFixed(1);
-    sel("pk-timer-text").textContent = `⏱️ ${sec} 秒`;
-  }, 100);
-  renderPkQuestion();
+    title: mode === "accept" ? `⚔️ 應戰 ${challenge.challengerName}` : `⚔️ 挑戰 ${opponentProfile.displayName || "好友"}`,
+    questionsList: picked,
+    extra: {
+      opponentProfile,
+      subject: mode === "accept" ? challenge.subject : subject,
+      challenge: challenge || null,
+    },
+  });
+}
+
+async function startCoopMatch({ mode, partnerProfile, subject, challenge }) {
+  await ensureQuestionsLoaded();
+  if (mode === "accept" && challenge) {
+    const byId = new Map(questions.map((q) => [q.id, q]));
+    const picked = (challenge.partnerQuestionIds || []).map((id) => byId.get(id)).filter(Boolean);
+    if (picked.length < 5) {
+      showToast("⚠️ 找不到該場協力題目，請重新整理題庫", 2600);
+      return;
+    }
+    launchSocialQuizModal({
+      kind: "coop",
+      mode: "accept",
+      title: `🤝 與 ${challenge.creatorName} 協力接力`,
+      questionsList: picked,
+      extra: { challenge },
+    });
+    return;
+  }
+
+  const pairId = makePairId(social.myProfile.uid, partnerProfile.uid);
+  const passedSet = await loadCoopPassedIds(pairId);
+  const basePool = subject === "ALL" ? questions : questions.filter((q) => q.subject === subject);
+  let unpassed = basePool.filter((q) => !passedSet.has(q.id));
+  if (unpassed.length < 20) {
+    unpassed = [...basePool];
+    showToast("🎉 你們已協力通關該科大部分題目，本場將自動從全池補充題目！", 2600);
+  } else {
+    unpassed = [...unpassed];
+  }
+  for (let i = unpassed.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [unpassed[i], unpassed[j]] = [unpassed[j], unpassed[i]];
+  }
+  const creatorPicked = unpassed.slice(0, 10);
+  const partnerPickedIds = unpassed.slice(10, 20).map((q) => q.id);
+
+  launchSocialQuizModal({
+    kind: "coop",
+    mode: "create",
+    title: `🤝 邀 ${partnerProfile.displayName || "好友"} 協力挑戰`,
+    questionsList: creatorPicked,
+    extra: {
+      partnerProfile,
+      subject,
+      partnerQuestionIds: partnerPickedIds,
+    },
+  });
+}
+
+async function startContractQuiz(contract, kind) {
+  await ensureContractQuestionsLoaded();
+  if (!contractQuestions.length) {
+    showToast("⚠️ 共學專用題庫尚未載入，請稍後重試", 2400);
+    return;
+  }
+  const needCount = kind === "contract_hell" ? 20 : 10;
+  const pool = [...contractQuestions];
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  const picked = pool.slice(0, Math.min(needCount, pool.length));
+  launchSocialQuizModal({
+    kind,
+    mode: kind,
+    title: kind === "contract_hell" ? "😈 地獄補考（20 題達 50% 恢復連勝）" : "🔥 每日共學契約（10 題達 5 題即過關）",
+    questionsList: picked,
+    extra: { contract },
+  });
 }
 
 function bindSocialEvents() {
@@ -3977,18 +4360,27 @@ function bindSocialEvents() {
   if (gateSignIn) gateSignIn.addEventListener("click", () => signInGoogle().catch(() => {}));
 
   // Sub-tabs
-  document.querySelectorAll(".friends-tab-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      social.activeTab = btn.dataset.ftab;
-      document.querySelectorAll(".friends-tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
-      ["list", "pk", "rank"].forEach((t) => {
-        const panel = sel(`ftab-${t}`);
-        if (panel) panel.hidden = t !== social.activeTab;
-      });
+  const switchSocialTab = (tabName) => {
+    social.activeTab = tabName;
+    document.querySelectorAll(".friends-tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.ftab === tabName));
+    ["list", "study", "pk", "coop", "rank"].forEach((t) => {
+      const panel = sel(`ftab-${t}`);
+      if (panel) panel.hidden = t !== social.activeTab;
     });
+  };
+  document.querySelectorAll(".friends-tab-btn").forEach((btn) => {
+    btn.addEventListener("click", () => switchSocialTab(btn.dataset.ftab));
   });
 
-  // Copy code / nickname / send request
+  // My guestbook & copy code / nickname / send request
+  const myGbBtn = sel("my-guestbook-btn");
+  if (myGbBtn) {
+    myGbBtn.addEventListener("click", () => {
+      const user = getCurrentCloudUser();
+      if (user) openGuestbookModal(user.uid, social.myProfile?.displayName || "我");
+    });
+  }
+
   const copyBtn = sel("copy-friend-code");
   if (copyBtn) {
     copyBtn.addEventListener("click", () => {
@@ -4036,7 +4428,27 @@ function bindSocialEvents() {
     });
   }
 
-  // Delegated clicks inside Friends modal (cheers, requests, friend actions, PK actions)
+  // Create study contract
+  const createContractBtn = sel("create-contract-btn");
+  if (createContractBtn) {
+    createContractBtn.addEventListener("click", async () => {
+      const pUid = sel("contract-partner-select")?.value;
+      if (!pUid) {
+        showToast("請先選擇一位共學戰友！", 2000);
+        return;
+      }
+      const pProfile = social.friendData.profiles[pUid] || { uid: pUid, displayName: "戰友" };
+      try {
+        await createStudyContract(social.myProfile, pProfile);
+        showToast(`🔥 已與 ${pProfile.displayName} 締結每日共學契約！`, 2400);
+        await refreshSocialHub();
+      } catch (err) {
+        showToast(`⚠️ ${err.message}`, 2400);
+      }
+    });
+  }
+
+  // Delegated clicks inside Friends modal
   if (modal) {
     modal.addEventListener("click", async (e) => {
       const btn = e.target.closest("button");
@@ -4044,7 +4456,27 @@ function bindSocialEvents() {
       const user = getCurrentCloudUser();
       if (!user) return;
 
-      if (btn.dataset.claimCheer) {
+      if (btn.dataset.gotoStudy) {
+        switchSocialTab("study");
+      } else if (btn.dataset.claimMeal) {
+        const gift = (social.mealGifts.received || []).find((m) => m.id === btn.dataset.claimMeal);
+        if (!gift) return;
+        await claimMealGift(gift.id);
+        const meal = MEALS[gift.mealKey] || MEALS.ramen;
+        const pet = state.pets[state.activePet];
+        pet.hunger = clamp(pet.hunger + meal.hunger);
+        pet.mood = clamp(pet.mood + meal.mood);
+        pet.affection = clamp((pet.affection ?? 75) + 10);
+        addXp(pet, meal.xp);
+        state.coins += meal.coins;
+        state.feedCount += 1;
+        saveState();
+        render();
+        modal.hidden = true;
+        switchTab("pet");
+        playServeMealAnimation(meal);
+        showToast(`🍱 已免費享用 ${gift.fromName} 送的${meal.name}！`, 2600);
+      } else if (btn.dataset.claimCheer) {
         await claimCheerReward(btn.dataset.claimCheer);
         state.coins += 10;
         saveState();
@@ -4053,12 +4485,18 @@ function bindSocialEvents() {
         await refreshSocialHub();
       } else if (btn.dataset.acceptReq) {
         await respondFriendRequest(btn.dataset.acceptReq, true);
-        showToast("🎉 已成為好友！可以互傳紙條與 PK 囉！", 2400);
+        showToast("🎉 已成為好友！可以互送餐點、留言與 PK 囉！", 2400);
         await refreshSocialHub();
       } else if (btn.dataset.declineReq) {
         await respondFriendRequest(btn.dataset.declineReq, false);
         showToast("已婉拒好友邀請", 1800);
         await refreshSocialHub();
+      } else if (btn.dataset.guestbookUid) {
+        const p = social.friendData.profiles[btn.dataset.guestbookUid] || {};
+        openGuestbookModal(btn.dataset.guestbookUid, p.displayName || "好友");
+      } else if (btn.dataset.mealUid) {
+        const p = social.friendData.profiles[btn.dataset.mealUid] || {};
+        openMealGiftModal(btn.dataset.mealUid, p.displayName || "好友");
       } else if (btn.dataset.cheerUid) {
         try {
           await sendDailyCheer(social.myProfile, btn.dataset.cheerUid, todayKey());
@@ -4076,9 +4514,7 @@ function bindSocialEvents() {
       } else if (btn.dataset.chatUid) {
         openFriendChat(btn.dataset.chatUid);
       } else if (btn.dataset.pkUid) {
-        // Switch to PK tab and preselect this friend
-        const pkTabBtn = document.querySelector('.friends-tab-btn[data-ftab="pk"]');
-        if (pkTabBtn) pkTabBtn.click();
+        switchSocialTab("pk");
         const opSel = sel("pk-opponent-select");
         if (opSel) opSel.value = btn.dataset.pkUid;
       } else if (btn.dataset.acceptPk) {
@@ -4099,11 +4535,58 @@ function bindSocialEvents() {
         render();
         showToast(`🎁 已領取 PK 獎勵 🪙+${coins}！`, 2400);
         await refreshSocialHub();
+      } else if (btn.dataset.contractDaily) {
+        const c = social.studyContracts.find((x) => x.id === btn.dataset.contractDaily);
+        if (c) {
+          modal.hidden = true;
+          await startContractQuiz(c, "contract_daily");
+        }
+      } else if (btn.dataset.contractNudge) {
+        await sendStudyNudge(btn.dataset.contractNudge, social.myProfile);
+        showToast("🔨 已敲法槌提醒戰友去讀書！", 2200);
+      } else if (btn.dataset.contractHell) {
+        const c = social.studyContracts.find((x) => x.id === btn.dataset.contractHell);
+        if (c) {
+          modal.hidden = true;
+          await startContractQuiz(c, "contract_hell");
+        }
+      } else if (btn.dataset.claimContractMs) {
+        const [cid, daysStr] = btn.dataset.claimContractMs.split(":");
+        const days = Number(daysStr);
+        const c = social.studyContracts.find((x) => x.id === cid);
+        const ms = CONTRACT_MILESTONES.find((m) => m.days === days);
+        if (c && ms) {
+          const ok = await claimContractMilestone(c, user.uid, days);
+          if (ok) {
+            state.coins += ms.reward;
+            saveState();
+            render();
+            showToast(`🔥 領取共學 ${days} 天獎勵 🪙+${ms.reward}！`, 2400);
+            await refreshSocialHub();
+          }
+        }
+      } else if (btn.dataset.acceptCoop) {
+        const ch = social.coopList.find((x) => x.id === btn.dataset.acceptCoop);
+        if (ch) {
+          modal.hidden = true;
+          await startCoopMatch({ mode: "accept", challenge: ch });
+        }
+      } else if (btn.dataset.claimCoop) {
+        const ch = social.coopList.find((x) => x.id === btn.dataset.claimCoop);
+        if (ch) {
+          await claimCoopReward(ch.id, user.uid);
+          state.coins += 60;
+          state.gacha.points = (state.gacha.points || 0) + 15;
+          saveState();
+          render();
+          showToast("🎁 已領取協力通關寶箱：🪙+60 ＋ ✨+15 扭蛋點數！", 2600);
+          await refreshSocialHub();
+        }
       }
     });
   }
 
-  // Start new PK button
+  // Start new PK & Co-op buttons
   const startPkBtn = sel("start-pk-btn");
   if (startPkBtn) {
     startPkBtn.addEventListener("click", async () => {
@@ -4116,6 +4599,92 @@ function bindSocialEvents() {
       const opProfile = social.friendData.profiles[opUid] || { uid: opUid, displayName: "好友" };
       if (modal) modal.hidden = true;
       await startPkMatch({ mode: "create", opponentProfile: opProfile, subject: sub });
+    });
+  }
+
+  const startCoopBtn = sel("start-coop-btn");
+  if (startCoopBtn) {
+    startCoopBtn.addEventListener("click", async () => {
+      const pUid = sel("coop-partner-select")?.value;
+      const sub = sel("coop-subject-select")?.value || "ALL";
+      if (!pUid) {
+        showToast("請先選擇一位協力戰友！", 2200);
+        return;
+      }
+      const pProfile = social.friendData.profiles[pUid] || { uid: pUid, displayName: "戰友" };
+      if (modal) modal.hidden = true;
+      await startCoopMatch({ mode: "create", partnerProfile: pProfile, subject: sub });
+    });
+  }
+
+  // Guestbook modal listeners
+  const gbModal = sel("guestbook-modal");
+  const closeGb = sel("close-guestbook");
+  if (closeGb) closeGb.addEventListener("click", () => (gbModal.hidden = true));
+  if (gbModal) {
+    gbModal.addEventListener("click", (e) => {
+      if (e.target === gbModal) gbModal.hidden = true;
+    });
+  }
+  const stampPicker = sel("guestbook-stamp-picker");
+  if (stampPicker) {
+    stampPicker.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-stamp-id]");
+      if (!btn) return;
+      social.guestbookStamp = btn.dataset.stampId;
+      stampPicker.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b === btn));
+    });
+  }
+  const postGbBtn = sel("guestbook-post-btn");
+  if (postGbBtn) {
+    postGbBtn.addEventListener("click", async () => {
+      const input = sel("guestbook-input");
+      if (!social.guestbookTargetUid || !social.myProfile || !input) return;
+      try {
+        await postGuestbookNote(social.guestbookTargetUid, social.myProfile, social.guestbookStamp, input.value);
+        input.value = "";
+        showToast("📋 已貼上打氣留言！", 1800);
+        await openGuestbookModal(
+          social.guestbookTargetUid,
+          social.friendData.profiles[social.guestbookTargetUid]?.displayName || "小熊友"
+        );
+      } catch (err) {
+        showToast(`⚠️ ${err.message}`, 2200);
+      }
+    });
+  }
+
+  // Meal Gift modal listeners
+  const mealModal = sel("meal-gift-modal");
+  const closeMealBtn = sel("close-meal-gift");
+  if (closeMealBtn) closeMealBtn.addEventListener("click", () => (mealModal.hidden = true));
+  if (mealModal) {
+    mealModal.addEventListener("click", (e) => {
+      if (e.target === mealModal) mealModal.hidden = true;
+    });
+  }
+  const mealOpts = sel("meal-gift-options");
+  if (mealOpts) {
+    mealOpts.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-meal-gift]");
+      if (!btn) return;
+      social.mealGiftKey = btn.dataset.mealGift;
+      mealOpts.querySelectorAll("button").forEach((b) => b.classList.toggle("active", b === btn));
+    });
+  }
+  const sendMealBtn = sel("send-meal-gift-btn");
+  if (sendMealBtn) {
+    sendMealBtn.addEventListener("click", async () => {
+      if (!social.mealGiftTargetUid || !social.myProfile) return;
+      const msg = sel("meal-gift-msg")?.value || "";
+      try {
+        await sendMealGift(social.myProfile, social.mealGiftTargetUid, social.mealGiftKey, msg, todayKey());
+        if (mealModal) mealModal.hidden = true;
+        showToast("🍱 已免費送出應援餐點給好友！", 2400);
+        await refreshSocialHub();
+      } catch (err) {
+        showToast(`⚠️ ${err.message}`, 2200);
+      }
     });
   }
 
@@ -4165,11 +4734,11 @@ function bindSocialEvents() {
     });
   }
 
-  // PK abort button
+  // PK / Co-op / Contract abort button
   const closePkBtn = sel("close-pk-quiz");
   if (closePkBtn) {
     closePkBtn.addEventListener("click", () => {
-      if (!confirm("確定要放棄這場 PK 挑戰嗎？")) return;
+      if (!confirm("確定要放棄這場挑戰嗎？")) return;
       stopPkTimer();
       social.pkSession = null;
       sel("pk-quiz-modal").hidden = true;

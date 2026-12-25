@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon" href="assets/bubu-idle.png" />
   <link rel="manifest" href="manifest.webmanifest" />
 
-  <link rel="stylesheet" href="style.css?v=32" />
+  <link rel="stylesheet" href="style.css?v=33" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body ontouchstart="">
@@ -565,11 +565,13 @@
       <div id="friends-main-area" hidden>
         <div class="friends-tabs" role="tablist">
           <button type="button" class="friends-tab-btn active" data-ftab="list">👥 好友</button>
-          <button type="button" class="friends-tab-btn" data-ftab="pk">⚔️ PK 賽</button>
+          <button type="button" class="friends-tab-btn" data-ftab="study">🔥 共學</button>
+          <button type="button" class="friends-tab-btn" data-ftab="pk">⚔️ PK</button>
+          <button type="button" class="friends-tab-btn" data-ftab="coop">🤝 協力</button>
           <button type="button" class="friends-tab-btn" data-ftab="rank">🏆 排行</button>
         </div>
 
-        <!-- Sub-tab 1: Friends & Daily Cheers -->
+        <!-- Sub-tab 1: Friends, Meal Gifts & Daily Cheers -->
         <div id="ftab-list">
           <div class="my-code-card">
             <div class="my-code-row">
@@ -577,7 +579,10 @@
                 <div style="font-size:0.75rem;color:#7c6252;">我的專屬好友碼</div>
                 <div id="my-friend-code" class="my-code-value">------</div>
               </div>
-              <button type="button" id="copy-friend-code" class="friend-mini-btn">複製代碼</button>
+              <div style="display:flex;gap:6px;">
+                <button type="button" id="my-guestbook-btn" class="friend-mini-btn ghost">📋 留言板</button>
+                <button type="button" id="copy-friend-code" class="friend-mini-btn">複製代碼</button>
+              </div>
             </div>
             <div class="friend-inline-form">
               <input type="text" id="my-nickname-input" class="friend-input" maxlength="16" placeholder="自訂顯示暱稱" />
@@ -589,12 +594,29 @@
             </div>
           </div>
 
+          <div id="study-nudges-inbox-area"></div>
+          <div id="meal-gifts-inbox-area"></div>
           <div id="cheers-inbox-area"></div>
           <div id="friend-requests-area"></div>
           <div id="friends-list-area" class="friend-list-stack"></div>
         </div>
 
-        <!-- Sub-tab 2: 10Q Async Law PK -->
+        <!-- Sub-tab 2: Daily 10Q Study Contract + Hell Makeup Exam -->
+        <div id="ftab-study" hidden>
+          <div class="pk-setup-box">
+            <div style="font-weight:700;font-size:0.88rem;color:#3a271c;">🔥 締結每日共學連勝契約</div>
+            <p class="cloud-auth-hint" style="margin:0;">每日從「契約專用題庫」答 10 題，雙方各對滿 5 題即連勝 +1！達 3/7/14/30 天領獎；中斷可挑戰「地獄補考（20 題達 50%）」用惡魔法槌補回連勝！</p>
+            <div class="friend-inline-form">
+              <select id="contract-partner-select" class="pk-select">
+                <option value="">選擇共學戰友…</option>
+              </select>
+              <button type="button" id="create-contract-btn" class="friend-mini-btn">締結契約</button>
+            </div>
+          </div>
+          <div id="study-contracts-area" class="friend-list-stack"></div>
+        </div>
+
+        <!-- Sub-tab 3: 10Q Async Law PK -->
         <div id="ftab-pk" hidden>
           <div class="pk-setup-box">
             <div style="font-weight:700;font-size:0.88rem;color:#3a271c;">⚔️ 發起 10 題司律同題 PK</div>
@@ -616,7 +638,30 @@
           <div id="pk-challenges-area" class="friend-list-stack"></div>
         </div>
 
-        <!-- Sub-tab 3: Friends Leaderboard -->
+        <!-- Sub-tab 4: 20Q Co-op Relay Challenge (Non-repeating passed questions) -->
+        <div id="ftab-coop" hidden>
+          <div class="pk-setup-box">
+            <div style="font-weight:700;font-size:0.88rem;color:#3a271c;">🤝 雙人協力 20 題通關挑戰</div>
+            <p class="cloud-auth-hint" style="margin:0;">兩人各答 10 題（總計 20 題，自動避開雙方已通關過的題目），合計答對 ≥ 15 題即雙雙通關，各領 🪙+60＋✨+15！</p>
+            <select id="coop-partner-select" class="pk-select">
+              <option value="">選擇協力好友…</option>
+            </select>
+            <select id="coop-subject-select" class="pk-select">
+              <option value="ALL">全部司律考科（各自 10 題）</option>
+              <option value="民法">民法</option>
+              <option value="刑法">刑法</option>
+              <option value="憲法">憲法</option>
+              <option value="行政法">行政法</option>
+              <option value="商法">商法</option>
+              <option value="刑事訴訟法">刑事訴訟法</option>
+              <option value="民事訴訟法">民事訴訟法</option>
+            </select>
+            <button type="button" id="start-coop-btn" class="primary-btn">🤝 先答 10 題並邀戰友接力！</button>
+          </div>
+          <div id="coop-challenges-area" class="friend-list-stack"></div>
+        </div>
+
+        <!-- Sub-tab 5: Friends Leaderboard -->
         <div id="ftab-rank" hidden>
           <div class="chip-group" id="lb-metric-chips" style="margin-bottom:10px;">
             <button type="button" class="chip active" data-metric="totalCorrect">累計答對</button>
@@ -626,6 +671,42 @@
           </div>
           <div id="leaderboard-area" class="friend-list-stack"></div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Friend Public Guestbook Modal -->
+  <div id="guestbook-modal" class="modal-backdrop" hidden>
+    <div class="modal-card chat-card" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3 id="guestbook-title">📋 小窩打氣留言板</h3>
+        <button type="button" id="close-guestbook" class="close-btn" aria-label="關閉">✕</button>
+      </div>
+      <div id="guestbook-stamp-picker" class="stamp-picker"></div>
+      <div class="friend-inline-form" style="margin-bottom:10px;">
+        <input type="text" id="guestbook-input" class="friend-input" maxlength="120" placeholder="貼張打氣便利貼到小窩…" />
+        <button type="button" id="guestbook-post-btn" class="friend-mini-btn">貼上</button>
+      </div>
+      <div id="guestbook-list" class="guestbook-list"></div>
+    </div>
+  </div>
+
+  <!-- Free Meal Gift Modal -->
+  <div id="meal-gift-modal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3 id="meal-gift-title">🍱 送應援餐點給好友</h3>
+        <button type="button" id="close-meal-gift" class="close-btn" aria-label="關閉">✕</button>
+      </div>
+      <p class="cloud-auth-hint">每天免費送一份應援餐點，好友領取後可直接幫他的雙熊免費餵食並播放進食畫面！</p>
+      <div id="meal-gift-options" class="meal-gift-grid">
+        <button type="button" class="meal-gift-opt active" data-meal-gift="ramen">🍜<br /><strong>應援拉麵</strong></button>
+        <button type="button" class="meal-gift-opt" data-meal-gift="burger">🍔<br /><strong>應援漢堡</strong></button>
+        <button type="button" class="meal-gift-opt" data-meal-gift="chicken">🍗<br /><strong>應援炸雞</strong></button>
+      </div>
+      <div class="friend-inline-form" style="margin-top:10px;">
+        <input type="text" id="meal-gift-msg" class="friend-input" maxlength="60" placeholder="附上加油小語（可留空）" />
+        <button type="button" id="send-meal-gift-btn" class="friend-mini-btn">送出！</button>
       </div>
     </div>
   </div>
@@ -666,6 +747,6 @@
 
   <div id="app-toast" class="app-toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="app.js?v=32"></script>
+  <script type="module" src="app.js?v=33"></script>
 </body>
 </html>
