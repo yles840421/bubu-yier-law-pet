@@ -400,6 +400,7 @@ function defaultState() {
     totalAnswered: 0,
     totalCorrect: 0,
     subjectFilter: "ALL",
+    questionBankMode: "past",
     lastUpdated: now,
     lastDecayAt: now,
     lastLuckyDate: "",
@@ -753,6 +754,8 @@ const el = {
   quizFeedback: document.getElementById("quiz-feedback"),
   feedbackTitle: document.getElementById("feedback-title"),
   feedbackNote: document.getElementById("feedback-note"),
+  feedbackStatutes: document.getElementById("feedback-statutes"),
+  bankToggleBtn: document.getElementById("bank-toggle-btn"),
   quizContinue: document.getElementById("quiz-continue"),
   closeQuiz: document.getElementById("close-quiz"),
   // Shop modal
@@ -1528,6 +1531,14 @@ function render() {
   if (el.dotYier) el.dotYier.hidden = !needsCare(state.pets.yier);
 
   el.coinCount.textContent = state.coins;
+  if (el.bankToggleBtn) {
+    const isPast = state.questionBankMode !== "ai";
+    el.bankToggleBtn.textContent = isPast ? "📜 考古題" : "🤖 原題庫";
+    el.bankToggleBtn.classList.toggle("is-past", isPast);
+    el.bankToggleBtn.title = isPast
+      ? "目前：司律歷屆考古題（點此切換 AI 題庫）"
+      : "目前：AI 精選題庫（點此切換司律考古題）";
+  }
   el.petName.textContent = meta.name;
   el.petTitle.textContent = `Lv.${pet.level} ${getLevelTitle(pet.level)}`;
 
@@ -1610,19 +1621,27 @@ function switchPet(petKey) {
   render();
 }
 
+function getActiveSoloPool() {
+  if (state.questionBankMode === "ai") return questions;
+  return pastExamQuestions.length > 0 ? pastExamQuestions : questions;
+}
+
 function pickQuestion(fromMistakes = false, excludeId = null) {
   if (fromMistakes && state.mistakes.length > 0) {
     const candidates = state.mistakes.filter((id) => id !== excludeId);
     const poolIds = candidates.length > 0 ? candidates : state.mistakes;
     const mId = poolIds[Math.floor(Math.random() * poolIds.length)];
-    const found = questions.find((q) => q.id === mId);
+    const found =
+      pastExamQuestions.find((q) => q.id === mId) ||
+      questions.find((q) => q.id === mId);
     if (found) return found;
   }
+  const activePool = getActiveSoloPool();
   const pool =
     state.subjectFilter === "ALL"
-      ? questions
-      : questions.filter((q) => q.subject === state.subjectFilter);
-  const base = pool.length > 0 ? pool : questions;
+      ? activePool
+      : activePool.filter((q) => q.subject === state.subjectFilter);
+  const base = pool.length > 0 ? pool : activePool;
   if (base.length === 0) return null;
 
   const solvedSet = new Set(Array.isArray(state.solvedIds) ? state.solvedIds : []);
@@ -1985,7 +2004,9 @@ async function openQuiz(actionKey, extra = null) {
   }
 
   // Always show immediate visual feedback inside the modal if questions are still downloading
-  if (questions.length === 0) {
+  const needPast = state.questionBankMode !== "ai";
+  const poolEmpty = needPast ? pastExamQuestions.length === 0 : questions.length === 0;
+  if (poolEmpty) {
     el.quizSubject.textContent = "載入中";
     el.quizGoal.textContent = goalText;
     el.blitzTimer.hidden = true;
@@ -1997,9 +2018,12 @@ async function openQuiz(actionKey, extra = null) {
     el.quizOptions.innerHTML = `<div class="quiz-loading"><div class="quiz-spinner"></div><span>題庫下載中，馬上就好！</span></div>`;
     el.quizModal.hidden = false;
 
-    await ensureQuestionsLoaded();
+    await Promise.all([
+      ensureQuestionsLoaded(),
+      needPast ? ensurePastExamQuestionsLoaded() : Promise.resolve(),
+    ]);
     if (reqId !== quizRequestToken || el.quizModal.hidden) return;
-    if (usingFallbackQuestions) {
+    if (usingFallbackQuestions && !needPast) {
       showToast("網路較慢，先切換離線精選題庫讓你繼續玩！");
     }
   } else if (usingFallbackQuestions) {
@@ -2079,6 +2103,7 @@ function finishBlitz() {
     : `⚡ 時間到！本局答對 ${score} 題，獲得 🪙 +${reward}${dblTxt}！`;
   el.feedbackTitle.style.color = "#1D6E42";
   el.feedbackNote.textContent = "布布與一二都被你的超快手速嚇到了！";
+  if (el.feedbackStatutes) el.feedbackStatutes.innerHTML = "";
   el.quizContinue.textContent = "領取獎勵並返回";
   el.quizFeedback.hidden = false;
 }
@@ -2261,7 +2286,11 @@ function handleAnswer(selectedIdx) {
     el.quizContinue.textContent = "記起來了，返回";
   }
 
-  el.feedbackNote.textContent = currentQuiz.question.note || "繼續加油，下一題一定會對！";
+  const rawExp = currentQuiz.question.explanation || currentQuiz.question.note || "繼續加油，下一題一定會對！";
+  el.feedbackNote.innerHTML = renderInteractiveExplanationHtml(rawExp);
+  if (el.feedbackStatutes) {
+    el.feedbackStatutes.innerHTML = renderStatutePillsAndDrawer(currentQuiz.question.statutes || []);
+  }
   el.quizFeedback.hidden = false;
   saveState();
   render();
@@ -3567,7 +3596,7 @@ let pastExamQuestionsPromise = null;
 async function ensurePastExamQuestionsLoaded() {
   if (pastExamQuestions.length > 0) return pastExamQuestions;
   if (pastExamQuestionsPromise) return pastExamQuestionsPromise;
-  pastExamQuestionsPromise = fetch("data/past_exam_questions.json?v=37")
+  pastExamQuestionsPromise = fetch("data/past_exam_questions.json?v=39")
     .then((r) => (r.ok ? r.json() : []))
     .then(async (data) => {
       if (Array.isArray(data) && data.length > 0) {
@@ -3582,6 +3611,202 @@ async function ensurePastExamQuestionsLoaded() {
       return questions;
     });
   return pastExamQuestionsPromise;
+}
+
+// ===== Taiwan Laws Full Text Index & Clickable Statute Expansion =====
+let lawIndex = null;
+let lawIndexPromise = null;
+
+const LAW_ALIASES = {
+  民訴: "民事訴訟法",
+  民事訴訟: "民事訴訟法",
+  刑訴: "刑事訴訟法",
+  刑事訴訟: "刑事訴訟法",
+  行訴: "行政訴訟法",
+  行程法: "行政程序法",
+  證交法: "證券交易法",
+  強執法: "強制執行法",
+  強執: "強制執行法",
+  家事法: "家事事件法",
+  涉民法: "涉外民事法律適用法",
+  涉民: "涉外民事法律適用法",
+  地制法: "地方制度法",
+  憲增: "憲法增修條文",
+  憲法增修: "憲法增修條文",
+  律倫: "律師倫理規範",
+};
+
+function normalizeLawName(raw) {
+  const s = String(raw || "").replace(/[\s\u3000]+/g, "").trim();
+  return LAW_ALIASES[s] || s;
+}
+
+function cnNumToArabic(str) {
+  const map = { 零: 0, 〇: 0, 一: 1, 二: 2, 兩: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
+  const unit = { 十: 10, 百: 100, 千: 1000 };
+  if (/^\d+$/.test(str)) return str;
+  let total = 0;
+  let cur = 0;
+  for (const ch of str) {
+    if (ch in map) {
+      cur = map[ch];
+    } else if (ch in unit) {
+      total += (cur === 0 ? 1 : cur) * unit[ch];
+      cur = 0;
+    }
+  }
+  return String(total + cur);
+}
+
+function normalizeArticleKey(raw) {
+  let s = String(raw || "")
+    .replace(/[\s\u3000]+/g, "")
+    .replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
+  if (s.includes("前言")) return "前言";
+  s = s.replace(/^第/, "");
+  const m = s.match(/^([0-9零〇一二兩三四五六七八九十百千]+)條(?:之([0-9零〇一二兩三四五六七八九十百千]+))?/);
+  if (m) {
+    const main = cnNumToArabic(m[1]);
+    const sub = m[2] ? `-${cnNumToArabic(m[2])}` : "";
+    return `${main}${sub}`;
+  }
+  const mDash = s.match(/^(\d+)-(\d+)條?/);
+  if (mDash) return `${mDash[1]}-${mDash[2]}`;
+  return s.replace(/條$/, "");
+}
+
+async function ensureLawsLoaded() {
+  if (lawIndex) return lawIndex;
+  if (lawIndexPromise) return lawIndexPromise;
+  lawIndexPromise = fetch("data/taiwan_laws_full_2026.json?v=39")
+    .then((r) => (r.ok ? r.json() : null))
+    .then((data) => {
+      const idx = new Map();
+      if (!data) {
+        lawIndex = idx;
+        return lawIndex;
+      }
+      const allLaws = [...(data.core_subjects || []), ...(data.supporting_laws || [])];
+      for (const law of allLaws) {
+        const artMap = new Map();
+        for (const a of law.articles || []) {
+          const key = normalizeArticleKey(a.article_no);
+          if (key) artMap.set(key, a);
+        }
+        const entry = {
+          name: law.name,
+          latest_amendment: law.latest_amendment || "",
+          articlesMap: artMap,
+        };
+        idx.set(normalizeLawName(law.name), entry);
+        if (law.full_name) idx.set(normalizeLawName(law.full_name), entry);
+      }
+      lawIndex = idx;
+      return lawIndex;
+    })
+    .catch(() => {
+      lawIndex = new Map();
+      return lawIndex;
+    });
+  return lawIndexPromise;
+}
+
+function lookupStatuteArticle(lawRaw, artRaw) {
+  if (!lawIndex) return null;
+  const lawEntry = lawIndex.get(normalizeLawName(lawRaw));
+  if (!lawEntry) return null;
+  const art = lawEntry.articlesMap.get(normalizeArticleKey(artRaw));
+  if (!art) return null;
+  return {
+    lawName: lawEntry.name,
+    latest_amendment: lawEntry.latest_amendment,
+    chapter: art.chapter || "",
+    article_no: art.article_no || artRaw,
+    content: art.content || "",
+  };
+}
+
+const KNOWN_LAW_NAMES_RE =
+  "(憲法增修條文|憲法|民事訴訟法|刑事訴訟法|行政訴訟法|行政程序法|強制執行法|證券交易法|涉外民事法律適用法|地方制度法|律師倫理規範|法官倫理規範|家事事件法|公司法|票據法|保險法|法官法|律師法|民法|刑法|民訴|刑訴|行訴|行程法|證交法|強執法|強執|家事法|涉民法|涉民|地制法|憲增)";
+
+function renderInteractiveExplanationHtml(rawText) {
+  const txt = String(rawText || "");
+  if (!txt) return "";
+  const tokenRe = new RegExp(
+    `(?:${KNOWN_LAW_NAMES_RE})?第[\\s\\u3000]*[0-9零〇一二兩三四五六七八九十百千]+(?:-[0-9]+)?條(?:之[0-9零〇一二兩三四五六七八九十百千]+)?`,
+    "g"
+  );
+  let lastLaw = "";
+  let out = "";
+  let lastIdx = 0;
+  let m;
+  while ((m = tokenRe.exec(txt)) !== null) {
+    out += escapeHtml(txt.slice(lastIdx, m.index));
+    const full = m[0];
+    const explicitLaw = m[1] || "";
+    const resolvedLaw = explicitLaw ? normalizeLawName(explicitLaw) : lastLaw;
+    if (explicitLaw) lastLaw = resolvedLaw;
+    const artPart = explicitLaw ? full.slice(explicitLaw.length) : full;
+    if (resolvedLaw) {
+      out += `<button type="button" class="statute-link" data-law="${escapeHtml(resolvedLaw)}" data-art="${escapeHtml(artPart)}">${escapeHtml(full)}</button>`;
+    } else {
+      out += escapeHtml(full);
+    }
+    lastIdx = tokenRe.lastIndex;
+  }
+  out += escapeHtml(txt.slice(lastIdx));
+  return out.replace(/\n/g, "<br />");
+}
+
+function parseStatuteToken(token) {
+  const m = String(token || "").match(/^(.+?)(第.+)$/);
+  if (!m) return null;
+  return { law: normalizeLawName(m[1]), art: m[2].trim() };
+}
+
+function renderStatutePillsAndDrawer(statutesArr = []) {
+  const pills = Array.isArray(statutesArr)
+    ? statutesArr
+        .map((st) => {
+          const parsed = parseStatuteToken(st);
+          if (!parsed) return "";
+          return `<button type="button" class="statute-pill" data-law="${escapeHtml(parsed.law)}" data-art="${escapeHtml(parsed.art)}">📜 ${escapeHtml(st)} ▾</button>`;
+        })
+        .filter(Boolean)
+        .join("")
+    : "";
+  return `${pills ? `<div class="statute-pills-row">${pills}</div>` : ""}<div class="statute-drawer" hidden></div>`;
+}
+
+async function handleStatuteClick(btn, scopeContainer) {
+  if (!btn || !scopeContainer) return;
+  const drawer = scopeContainer.querySelector(".statute-drawer");
+  if (!drawer) return;
+  const law = btn.dataset.law;
+  const art = btn.dataset.art;
+  const key = `${law}::${normalizeArticleKey(art)}`;
+  if (!drawer.hidden && drawer.dataset.activeKey === key) {
+    drawer.hidden = true;
+    drawer.dataset.activeKey = "";
+    scopeContainer.querySelectorAll(".statute-link.active, .statute-pill.active").forEach((b) => b.classList.remove("active"));
+    return;
+  }
+  scopeContainer.querySelectorAll(".statute-link.active, .statute-pill.active").forEach((b) => b.classList.remove("active"));
+  btn.classList.add("active");
+  drawer.dataset.activeKey = key;
+  drawer.hidden = false;
+  drawer.innerHTML = `<div class="statute-card-body">載入法條全文中…</div>`;
+
+  await ensureLawsLoaded();
+  const found = lookupStatuteArticle(law, art);
+  if (!found) {
+    drawer.innerHTML = `<div class="statute-card-head"><span>📜 ${escapeHtml(law)} ${escapeHtml(art)}</span></div><div class="statute-card-body">此法規暫未收錄於本機 20 部核心法條庫中。</div>`;
+    return;
+  }
+  const metaParts = [found.chapter, found.latest_amendment].filter(Boolean).join("・");
+  drawer.innerHTML = `<div class="statute-card-head"><span>📜 ${escapeHtml(found.lawName)} ${escapeHtml(found.article_no)}</span>${
+    metaParts ? `<span class="statute-meta">${escapeHtml(metaParts)}</span>` : ""
+  }</div><div class="statute-card-body">${escapeHtml(found.content)}</div>`;
 }
 
 function findSocialQuestionById(id) {
@@ -3712,12 +3937,14 @@ function updateFriendsBadgeDot(notifyToast = false) {
   const pkCount = (social.pkList || []).filter(
     (c) =>
       (c.status === "waiting_opponent" && c.opponentUid === user.uid) ||
-      (c.status === "completed" && !(c.rewardClaimedBy || []).includes(user.uid))
+      (c.status === "completed" && !(c.rewardClaimedBy || []).includes(user.uid)) ||
+      hasUnreadReviewNotes("pk", c, user.uid, seen)
   ).length;
   const coopCount = (social.coopList || []).filter(
     (c) =>
       (c.status === "waiting_partner" && c.partnerUid === user.uid) ||
-      (c.status === "completed" && c.passed && !(c.rewardClaimedBy || []).includes(user.uid))
+      (c.status === "completed" && c.passed && !(c.rewardClaimedBy || []).includes(user.uid)) ||
+      hasUnreadReviewNotes("coop", c, user.uid, seen)
   ).length;
 
   const seenGb = seen.guestbook || 0;
@@ -3778,6 +4005,39 @@ function updateFriendsBadgeDot(notifyToast = false) {
       showToast(`🔔 好友新動靜：${digest}`, 3800);
     }
   }
+}
+
+function hasUnreadReviewNotes(kind, ch, myUid, seenMap) {
+  const seenAt = seenMap[`review:${kind}:${ch.id}`] || 0;
+  return (ch.notes || []).some((n) => n.uid !== myUid && (n.at || 0) > seenAt);
+}
+
+function getFriendUnreadFlags(friendObj, user, seen) {
+  if (!user || !friendObj) return { chat: false, guestbook: false, pk: false, coop: false, any: false };
+  const fUid = friendObj.otherUid;
+  const pid = friendObj.pairId || makePairId(user.uid, fUid);
+  const chat =
+    Boolean(friendObj.lastMsgBy && friendObj.lastMsgBy !== user.uid) &&
+    (friendObj.lastMsgAt || 0) > (seen[`chat:${pid}`] || 0);
+  const seenGb = seen.guestbook || 0;
+  const guestbook = (social.myGuestbookNotes || []).some(
+    (n) => n.authorUid === fUid && getTsMs(n.createdAt) > seenGb
+  );
+  const pk = (social.pkList || []).some(
+    (c) =>
+      (c.challengerUid === fUid || c.opponentUid === fUid) &&
+      ((c.status === "waiting_opponent" && c.opponentUid === user.uid) ||
+        (c.status === "completed" && !(c.rewardClaimedBy || []).includes(user.uid)) ||
+        hasUnreadReviewNotes("pk", c, user.uid, seen))
+  );
+  const coop = (social.coopList || []).some(
+    (c) =>
+      (c.creatorUid === fUid || c.partnerUid === fUid) &&
+      ((c.status === "waiting_partner" && c.partnerUid === user.uid) ||
+        (c.status === "completed" && c.passed && !(c.rewardClaimedBy || []).includes(user.uid)) ||
+        hasUnreadReviewNotes("coop", c, user.uid, seen))
+  );
+  return { chat, guestbook, pk, coop, any: chat || guestbook || pk || coop };
 }
 
 function renderFriendsSubTab() {
@@ -3889,11 +4149,9 @@ function renderFriendsSubTab() {
           const sentMeal = social.mealGifts.sentToUids.has(f.otherUid);
           const aff = getFriendAffinityInfo(f.affinity || 0);
           const affText = aff.nextMin ? `${aff.affinity}/${aff.nextMin}` : `${aff.affinity} MAX`;
-          const pid = f.pairId || (user ? makePairId(user.uid, f.otherUid) : "");
-          const hasUnreadChat =
-            user && f.lastMsgBy && f.lastMsgBy !== user.uid && (f.lastMsgAt || 0) > (seen[`chat:${pid}`] || 0);
+          const flags = getFriendUnreadFlags(f, user, seen);
           return `
-        <div class="friend-item-card">
+        <div class="friend-item-card ${flags.any ? "has-unread" : ""}">
           <div class="friend-item-top">
             <img class="cloud-avatar" src="${escapeHtml(p.photoURL || "assets/bubu-idle.png")}" alt="頭像" referrerpolicy="no-referrer" />
             <div class="cloud-user-meta">
@@ -3908,13 +4166,13 @@ function renderFriendsSubTab() {
             <button type="button" class="cheer-corner-btn" data-cheer-uid="${escapeHtml(f.otherUid)}" ${cheered ? "disabled" : ""}>${cheered ? "🐾 已打氣" : "💖 打氣+10"}</button>
           </div>
           <div class="friend-item-actions">
-            <button type="button" class="friend-mini-btn ghost" data-guestbook-uid="${escapeHtml(f.otherUid)}">📋 留言板</button>
+            <button type="button" class="friend-mini-btn ghost" data-guestbook-uid="${escapeHtml(f.otherUid)}">📋 留言板${flags.guestbook ? '<span class="btn-unread-dot"></span>' : ""}</button>
             <button type="button" class="friend-mini-btn ghost" data-meal-uid="${escapeHtml(f.otherUid)}" ${sentMeal ? "disabled" : ""}>${sentMeal ? "🍱 已送餐" : "🍱 送餐點"}</button>
-            <button type="button" class="friend-mini-btn ghost" data-chat-uid="${escapeHtml(f.otherUid)}">💬 私訊${hasUnreadChat ? '<span class="btn-unread-dot"></span>' : ""}</button>
+            <button type="button" class="friend-mini-btn ghost" data-chat-uid="${escapeHtml(f.otherUid)}">💬 私訊${flags.chat ? '<span class="btn-unread-dot"></span>' : ""}</button>
           </div>
           <div class="friend-item-actions">
-            <button type="button" class="friend-mini-btn ghost" data-coop-uid="${escapeHtml(f.otherUid)}">🤝 協力</button>
-            <button type="button" class="friend-mini-btn" data-pk-uid="${escapeHtml(f.otherUid)}">⚔️ PK</button>
+            <button type="button" class="friend-mini-btn ghost" data-coop-uid="${escapeHtml(f.otherUid)}">🤝 協力${flags.coop ? '<span class="btn-unread-dot"></span>' : ""}</button>
+            <button type="button" class="friend-mini-btn" data-pk-uid="${escapeHtml(f.otherUid)}">⚔️ PK${flags.pk ? '<span class="btn-unread-dot"></span>' : ""}</button>
           </div>
         </div>`;
         })
@@ -4009,6 +4267,7 @@ function renderPkSubTab() {
     pkBox.innerHTML = `<div class="cloud-auth-hint" style="text-align:center;padding:10px;">目前還沒有 PK 紀錄，快選一位好友下戰書吧！</div>`;
     return;
   }
+  const seen = getSocialSeenMap();
   const visible = social.showAllPkHistory ? social.pkList : social.pkList.slice(0, 5);
   const cardsHtml = visible
     .map((c) => {
@@ -4022,7 +4281,7 @@ function renderPkSubTab() {
             <div class="friend-item-stats">你的成績：${c.challengerScore}/10 題（${(c.challengerTimeMs / 1000).toFixed(1)}秒）・等待對方應戰中…</div>
           </div>`;
         }
-        return `<div class="friend-item-card">
+        return `<div class="friend-item-card has-unread">
           <div class="cloud-user-name">🔥 ${escapeHtml(peerName)} 向你下戰書！（${escapeHtml(subLabel)} 10題）</div>
           <div class="friend-item-stats">對方已作答完畢，輪到你挑戰相同的 10 題！</div>
           <button type="button" class="friend-mini-btn" data-accept-pk="${escapeHtml(c.id)}">⚔️ 接受挑戰！</button>
@@ -4038,7 +4297,8 @@ function renderPkSubTab() {
       const rewardCoins = isWin ? 50 : isTie ? 25 : 15;
       const claimed = (c.rewardClaimedBy || []).includes(user.uid);
       const noteCount = (c.notes || []).length;
-      return `<div class="friend-item-card">
+      const hasNewNote = hasUnreadReviewNotes("pk", c, user.uid, seen);
+      return `<div class="friend-item-card ${hasNewNote || !claimed ? "has-unread" : ""}">
         <div class="cloud-user-name">${badge} vs ${escapeHtml(peerName)}（${escapeHtml(subLabel)}）</div>
         <div class="friend-item-stats">你：${myScore}/10（${(myTime / 1000).toFixed(1)}秒）｜對方：${opScore}/10（${(opTime / 1000).toFixed(1)}秒）</div>
         <div class="friend-item-actions">
@@ -4047,7 +4307,7 @@ function renderPkSubTab() {
               ? `<span class="friend-item-stats">✅ 已領 🪙+${rewardCoins}</span>`
               : `<button type="button" class="friend-mini-btn" data-claim-pk="${escapeHtml(c.id)}">🎁 領獎勵 🪙+${rewardCoins}</button>`
           }
-          <button type="button" class="friend-mini-btn ghost" data-review-pk="${escapeHtml(c.id)}">📝 檢討與留言${noteCount ? ` (${noteCount})` : ""}</button>
+          <button type="button" class="friend-mini-btn ghost" data-review-pk="${escapeHtml(c.id)}">📝 檢討與留言${noteCount ? ` (${noteCount})` : ""}${hasNewNote ? '<span class="btn-unread-dot"></span>' : ""}</button>
         </div>
       </div>`;
     })
@@ -4067,9 +4327,10 @@ function renderCoopSubTab() {
   const user = getCurrentCloudUser();
   if (!coopBox || !user) return;
   if (!social.coopList.length) {
-    coopBox.innerHTML = `<div class="cloud-auth-hint" style="text-align:center;padding:10px;">尚未有協力通關紀錄，快邀戰友一起挑戰 20 題吧！</div>`;
+    coopBox.innerHTML = `<div class="cloud-auth-hint" style="text-align:center;padding:10px;">尚未有協力通關紀錄，快邀戰友一起挑戰吧！</div>`;
     return;
   }
+  const seen = getSocialSeenMap();
   const visible = social.showAllCoopHistory ? social.coopList : social.coopList.slice(0, 5);
   const cardsHtml = visible
     .map((c) => {
@@ -4079,21 +4340,22 @@ function renderCoopSubTab() {
       if (c.status === "waiting_partner") {
         if (iAmCreator) {
           return `<div class="friend-item-card">
-            <div class="cloud-user-name">🤝 與 ${escapeHtml(peerName)} 協力（${escapeHtml(subLabel)} 20題）</div>
-            <div class="friend-item-stats">你已先答對 ${c.creatorScore}/10 題・等待戰友接力完成後 10 題…</div>
+            <div class="cloud-user-name">🤝 與 ${escapeHtml(peerName)} 協力（${escapeHtml(subLabel)} 10題）</div>
+            <div class="friend-item-stats">你已先答對 ${c.creatorScore}/10 題・等待戰友作答同一份 10 題…</div>
           </div>`;
         }
-        return `<div class="friend-item-card">
+        return `<div class="friend-item-card has-unread">
           <div class="cloud-user-name">🤝 ${escapeHtml(peerName)} 邀你協力通關！（${escapeHtml(subLabel)}）</div>
-          <div class="friend-item-stats">戰友已完成前 10 題（答對 ${c.creatorScore}/10），換你接力答後 10 題（合計 ≥15 題通關）！</div>
-          <button type="button" class="friend-mini-btn" data-accept-coop="${escapeHtml(c.id)}">🤝 接力挑戰後 10 題！</button>
+          <div class="friend-item-stats">戰友已作答完畢（答對 ${c.creatorScore}/10），換你作答同一份 10 題（合計 ≥15 題通關）！</div>
+          <button type="button" class="friend-mini-btn" data-accept-coop="${escapeHtml(c.id)}">🤝 接力挑戰同一份 10 題！</button>
         </div>`;
       }
       const claimed = (c.rewardClaimedBy || []).includes(user.uid);
       const noteCount = (c.notes || []).length;
-      return `<div class="friend-item-card">
+      const hasNewNote = hasUnreadReviewNotes("coop", c, user.uid, seen);
+      return `<div class="friend-item-card ${hasNewNote || (c.passed && !claimed) ? "has-unread" : ""}">
         <div class="cloud-user-name">${c.passed ? "🎉 共同上榜通關" : "💪 未達 15 題門檻"} vs ${escapeHtml(peerName)}（${escapeHtml(subLabel)}）</div>
-        <div class="friend-item-stats">合計答對：${c.totalScore}/20 題（${c.creatorName} ${c.creatorScore}/10 ＋ ${c.partnerName} ${c.partnerScore}/10）${c.passed ? "・已記錄避開重複題" : ""}</div>
+        <div class="friend-item-stats">合計答對：${c.totalScore}/20 題（${c.creatorName} ${c.creatorScore}/10 ＋ ${c.partnerName} ${c.partnerScore}/10）</div>
         <div class="friend-item-actions">
           ${
             c.passed
@@ -4102,7 +4364,7 @@ function renderCoopSubTab() {
                 : `<button type="button" class="friend-mini-btn" data-claim-coop="${escapeHtml(c.id)}">🎁 領寶箱 🪙+60＋✨+15</button>`
               : ""
           }
-          <button type="button" class="friend-mini-btn ghost" data-review-coop="${escapeHtml(c.id)}">📝 檢討與留言${noteCount ? ` (${noteCount})` : ""}</button>
+          <button type="button" class="friend-mini-btn ghost" data-review-coop="${escapeHtml(c.id)}">📝 檢討與留言${noteCount ? ` (${noteCount})` : ""}${hasNewNote ? '<span class="btn-unread-dot"></span>' : ""}</button>
         </div>
       </div>`;
     })
@@ -4645,6 +4907,11 @@ async function openExamReviewModal(kind, challengeId) {
   const list = kind === "pk" ? social.pkList : social.coopList;
   const ch = list.find((x) => x.id === challengeId);
   if (!ch) return;
+  markSocialSeen(`review:${kind}:${challengeId}`, Date.now());
+  renderFriendsSubTab();
+  if (kind === "pk") renderPkSubTab();
+  else renderCoopSubTab();
+  updateFriendsBadgeDot(false);
   social.reviewTarget = { kind, challenge: ch };
   social.reviewFilter = "all";
   sel("exam-review-filter")
@@ -4776,6 +5043,7 @@ function renderExamReviewList() {
             .join("")
         : `<div class="cloud-auth-hint" style="margin:0;">還沒有留言，寫下這題的爭點或心得吧！</div>`;
 
+      const expText = q.explanation || q.note || "";
       return `<div class="review-q-card">
         <div class="review-q-head">
           <span>第 ${it.idx} 題・${escapeHtml(q.subject || "司律")}</span>
@@ -4784,7 +5052,13 @@ function renderExamReviewList() {
         <div class="review-q-stem">${escapeHtml(formatLongLegalStem(q.question))}</div>
         <div class="review-picks">${picksHtml}</div>
         <div class="review-opts">${optsHtml}</div>
-        ${q.note ? `<div class="review-q-note">💡 解析：${escapeHtml(q.note)}</div>` : ""}
+        ${
+          expText || (q.statutes && q.statutes.length)
+            ? `<div class="review-q-note">💡 解析：${renderInteractiveExplanationHtml(expText)}${renderStatutePillsAndDrawer(
+                q.statutes || []
+              )}</div>`
+            : ""
+        }
         <div class="review-notes-box">
           ${notesHtml}
           <div class="friend-inline-form" style="margin-top:2px;">
@@ -5265,6 +5539,11 @@ function bindSocialEvents() {
   const reviewList = sel("exam-review-list");
   if (reviewList) {
     reviewList.addEventListener("click", async (e) => {
+      const stBtn = e.target.closest(".statute-link, .statute-pill");
+      if (stBtn) {
+        await handleStatuteClick(stBtn, stBtn.closest(".review-q-note"));
+        return;
+      }
       const btn = e.target.closest("button[data-rnote-send]");
       if (!btn || !social.reviewTarget || !social.myProfile) return;
       const qId = btn.dataset.rnoteSend;
@@ -5283,6 +5562,31 @@ function bindSocialEvents() {
         showToast("💬 已新增題目討論留言！", 1800);
       } catch (err) {
         showToast(`⚠️ ${err.message}`, 2200);
+      }
+    });
+  }
+
+  if (el.quizFeedback) {
+    el.quizFeedback.addEventListener("click", async (e) => {
+      const stBtn = e.target.closest(".statute-link, .statute-pill");
+      if (stBtn) {
+        await handleStatuteClick(stBtn, el.quizFeedback);
+      }
+    });
+  }
+
+  if (el.bankToggleBtn) {
+    el.bankToggleBtn.addEventListener("click", async () => {
+      const next = state.questionBankMode === "ai" ? "past" : "ai";
+      state.questionBankMode = next;
+      saveState();
+      render();
+      if (next === "past") {
+        await ensurePastExamQuestionsLoaded();
+        showToast("📜 已切換為「司律歷屆考古題（3,657 題）」", 2200);
+      } else {
+        await ensureQuestionsLoaded();
+        showToast("🤖 已切換為「AI 精選題庫」", 2200);
       }
     });
   }
@@ -5361,6 +5665,8 @@ async function init() {
 
   // Load questions independently from dialogues so slow/failed dialogues never block quizzes
   ensureQuestionsLoaded();
+  ensurePastExamQuestionsLoaded();
+  ensureLawsLoaded();
   loadDialogues();
   loadGachaCardDialogues();
 

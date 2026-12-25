@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon" href="assets/bubu-idle.png" />
   <link rel="manifest" href="manifest.webmanifest" />
 
-  <link rel="stylesheet" href="style.css?v=38" />
+  <link rel="stylesheet" href="style.css?v=39" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body ontouchstart="">
@@ -32,6 +32,7 @@
       <div class="page-title-pill" id="page-title-pill" hidden>💕 布布 × 一二</div>
 
       <div class="top-right">
+        <button type="button" id="bank-toggle-btn" class="bank-mini-btn" title="切換單人答題題庫">📜 考古題</button>
         <div class="coin-pill" title="熊幣">
           <span class="coin-icon">🪙</span>
           <span id="coin-count">0</span>
@@ -391,7 +392,8 @@
 
       <div id="quiz-feedback" class="quiz-feedback" hidden>
         <div id="feedback-title" class="feedback-title"></div>
-        <p id="feedback-note" class="feedback-note"></p>
+        <div id="feedback-note" class="feedback-note"></div>
+        <div id="feedback-statutes" class="feedback-statutes"></div>
         <button type="button" id="quiz-continue" class="primary-btn">太棒了！繼續</button>
       </div>
     </div>
@@ -632,6 +634,7 @@
               <option value="商法">商法</option>
               <option value="刑事訴訟法">刑事訴訟法</option>
               <option value="民事訴訟法">民事訴訟法</option>
+              <option value="其他">其他</option>
             </select>
             <button type="button" id="start-pk-btn" class="primary-btn">開始 10 題挑戰並下戰書！</button>
           </div>
@@ -647,7 +650,7 @@
               <option value="">選擇協力好友…</option>
             </select>
             <select id="coop-subject-select" class="pk-select">
-              <option value="ALL">全部司律考科（各自 10 題）</option>
+              <option value="ALL">全部司律考科（同份 10 題）</option>
               <option value="民法">民法</option>
               <option value="刑法">刑法</option>
               <option value="憲法">憲法</option>
@@ -655,6 +658,7 @@
               <option value="商法">商法</option>
               <option value="刑事訴訟法">刑事訴訟法</option>
               <option value="民事訴訟法">民事訴訟法</option>
+              <option value="其他">其他</option>
             </select>
             <button type="button" id="start-coop-btn" class="primary-btn">🤝 先答 10 題並邀戰友接力！</button>
           </div>
@@ -771,6 +775,6 @@
 
   <div id="app-toast" class="app-toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="app.js?v=38"></script>
+  <script type="module" src="app.js?v=39"></script>
 </body>
 </html>
