@@ -2107,11 +2107,7 @@ button,
 }
 
 .gacha-reveal-grid.multi .gc-name {
-  font-size: 8.5px;
-  line-height: 1.15;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  display: none;
 }
 
 .gacha-reveal-grid.multi .gc-rank-pill,
@@ -2196,7 +2192,7 @@ button,
 }
 
 .gacha-reveal-grid.is-spinning .gacha-3d-inner {
-  animation: gachaCardSpinReveal 5s cubic-bezier(0.16, 0.82, 0.25, 1) var(--reveal-delay, 0ms) both;
+  animation: gachaCardSpinReveal 5s cubic-bezier(0.10, 0.80, 0.22, 1) var(--reveal-delay, 0ms) both;
 }
 
 .gacha-reveal-grid.is-spinning .gacha-3d-slot.is-ssr .gacha-3d-inner {
@@ -2221,16 +2217,7 @@ button,
 
 @keyframes gachaCardSpinReveal {
   0% {
-    transform: translate3d(0, 12px, 0) scale(0.78) rotateY(180deg);
-  }
-  8% {
-    transform: translate3d(0, 0, 0) scale(0.96) rotateY(720deg);
-  }
-  35% {
-    transform: translate3d(0, 0, 0) scale(1) rotateY(1800deg);
-  }
-  70% {
-    transform: translate3d(0, 0, 0) scale(1.02) rotateY(2520deg);
+    transform: translate3d(0, 10px, 0) scale(0.80) rotateY(180deg);
   }
   100% {
     transform: translate3d(0, 0, 0) scale(1) rotateY(2880deg);

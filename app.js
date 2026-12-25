@@ -2742,18 +2742,30 @@ function pullGacha(count = 1, { isTest = false } = {}) {
       }
     }
 
+    const featuredHighlights = count === 10
+      ? results
+          .filter((r) => r.card.rarity === "SSR" || r.card.rarity === "SR")
+          .slice(0, 3)
+          .map((r) => `${r.card.rarity === "SSR" ? "👑" : "💜"}${r.card.name}`)
+      : [];
+    const highlightSuffix = featuredHighlights.length > 0
+      ? `（焦點：${featuredHighlights.join("、")}｜點卡片看大圖）`
+      : count === 10
+      ? "（點任一張卡片可看名稱與詳情）"
+      : "";
+
     if (isTest) {
-      el.gachaRevealSummary.textContent = "🧪 測試模式預覽（不扣熊幣、抽到的卡片不會存入圖鑑）";
+      el.gachaRevealSummary.textContent = `🧪 測試模式預覽（不扣熊幣、不入圖鑑）${highlightSuffix}`;
       if (el.gachaAgainBtn) {
         el.gachaAgainBtn.textContent = count === 10 ? "🧪 再測十連 (免費)" : "🧪 再測 1 次 (免費)";
       }
     } else {
       const parts = [];
       if (newCount > 0) parts.push(`新卡 ${newCount} 張`);
-      if (rankUpCount > 0) parts.push(`升星 ${rankUpCount} 次（解鎖新對話！）`);
+      if (rankUpCount > 0) parts.push(`升星 ${rankUpCount} 次`);
       if (totalDupPts > 0) parts.push(`重複 +${totalDupPts} ✨點數`);
       parts.push(`圖鑑 ${getOwnedGachaIds().length}/${GACHA_CARDS.length}`);
-      el.gachaRevealSummary.textContent = parts.join("・");
+      el.gachaRevealSummary.textContent = `${parts.join("・")}${highlightSuffix}`;
 
       if (el.gachaAgainBtn) {
         el.gachaAgainBtn.textContent =
