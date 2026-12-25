@@ -3688,11 +3688,12 @@ function renderFriendsSubTab() {
       .join("");
   }
 
-  // 2. Incoming friend requests
+  // 2. Incoming & outgoing friend requests
   const reqBox = sel("friend-requests-area");
   if (reqBox) {
     const inc = social.friendData.incoming || [];
-    reqBox.innerHTML = inc
+    const out = social.friendData.outgoing || [];
+    const incHtml = inc
       .map((r) => {
         const p = social.friendData.profiles[r.otherUid] || {};
         const name = p.displayName || r.requesterName || "司律小熊友";
@@ -3706,6 +3707,17 @@ function renderFriendsSubTab() {
       </div>`;
       })
       .join("");
+    const outHtml = out
+      .map((r) => {
+        const p = social.friendData.profiles[r.otherUid] || {};
+        const name = p.displayName || "對方";
+        return `
+      <div class="cheer-banner">
+        <span>⏳ 已送出好友邀請給 <strong>${escapeHtml(name)}</strong>（等待對方按「同意」後即可於選單選擇）</span>
+      </div>`;
+      })
+      .join("");
+    reqBox.innerHTML = incHtml + outHtml;
   }
 
   // 3. Accepted friends list
