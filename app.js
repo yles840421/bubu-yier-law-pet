@@ -277,15 +277,15 @@ const PET_META = {
       sleep: "assets/videos/bubu_sleep.mp4",
       daydream: "assets/videos/bubu_daydream.mp4",
       phone: "assets/videos/bubu_phone.mp4",
-      hungry: null, // 預留: assets/videos/bubu_hungry.mp4
+      hungry: "assets/videos/bubu_hungry.mp4",
       starving: "assets/videos/bubu_starving.mp4",
       grumpy: "assets/videos/bubu_grumpy.mp4",
       sulking: "assets/videos/bubu_sulking.mp4",
-      cheer: null, // 預留 (好感40+): assets/videos/bubu_cheer.mp4
-      clingy: null, // 預留 (好感80+): assets/videos/bubu_clingy.mp4
+      cheer: "assets/videos/bubu_cheer.mp4",
+      clingy: "assets/videos/bubu_clingy.mp4",
       ramen: "assets/videos/bubu_ramen.mp4",
-      burger: null, // 預留: assets/videos/bubu_burger.mp4
-      chicken: null, // 預留: assets/videos/bubu_chicken.mp4
+      burger: "assets/videos/bubu_burger.mp4",
+      chicken: "assets/videos/bubu_chicken.mp4",
     },
     images: {
       sleep: "assets/scenes/bubu_sleep.webp",
