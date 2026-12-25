@@ -3592,3 +3592,84 @@ button,
   color: #b45309;
   margin-right: 4px;
 }
+
+/* Cute Top-Right Cheer Button */
+.friend-item-top {
+  position: relative;
+  align-items: flex-start;
+}
+
+.cheer-corner-btn {
+  margin-left: auto;
+  flex-shrink: 0;
+  border: 1.5px solid #fbcfe8;
+  background: linear-gradient(135deg, #fff1f2, #ffe4e6);
+  color: #be123c;
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(244, 63, 94, 0.14);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  white-space: nowrap;
+}
+
+.cheer-corner-btn:active {
+  transform: scale(0.94);
+}
+
+.cheer-corner-btn:disabled {
+  background: #f5ebe3;
+  border-color: #e6d5c8;
+  color: #8c7060;
+  box-shadow: none;
+  cursor: default;
+}
+
+/* Unread Notification Dots & Badges */
+.friends-tab-btn,
+.friend-mini-btn {
+  position: relative;
+}
+
+.tab-unread-dot,
+.btn-unread-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 0.65rem;
+  font-weight: 800;
+  margin-left: 4px;
+  vertical-align: middle;
+}
+
+.btn-unread-dot {
+  min-width: 8px;
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  border: 1.5px solid #fff;
+}
+
+#friends-badge-dot.has-count {
+  width: auto;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  font-size: 0.64rem;
+  font-weight: 800;
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}

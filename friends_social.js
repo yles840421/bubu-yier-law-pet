@@ -318,6 +318,14 @@ export async function sendChatMessage(pairId, myProfile, text, sticker = "") {
     sticker: sticker || "",
     createdAt: serverTimestamp(),
   });
+  try {
+    await updateDoc(doc(db, "friendships", pairId), {
+      lastMsgAt: Date.now(),
+      lastMsgBy: myProfile.uid,
+    });
+  } catch {
+    // Ignore metadata update failure
+  }
 }
 
 // ===== Daily Cheer (拜訪好友小窩打氣) =====
@@ -369,6 +377,7 @@ export async function createPkChallenge({
   opponentProfile,
   subject,
   questionIds,
+  correctAnswers = [],
   score,
   timeMs,
   answers = [],
@@ -383,6 +392,7 @@ export async function createPkChallenge({
     opponentName: opponentProfile.displayName || "好友",
     subject,
     questionIds,
+    correctAnswers,
     challengerScore: score,
     challengerTimeMs: timeMs,
     challengerAnswers: answers,
@@ -399,7 +409,7 @@ export async function createPkChallenge({
   return docRef.id;
 }
 
-export async function submitOpponentPkResult(challenge, myUid, score, timeMs, answers = []) {
+export async function submitOpponentPkResult(challenge, myUid, score, timeMs, answers = [], fallbackCorrectAnswers = []) {
   let winnerUid = "TIE";
   if (score > challenge.challengerScore) winnerUid = myUid;
   else if (score < challenge.challengerScore) winnerUid = challenge.challengerUid;
@@ -414,6 +424,16 @@ export async function submitOpponentPkResult(challenge, myUid, score, timeMs, an
     winnerUid,
     completedAt: serverTimestamp(),
   });
+
+  const cAns = challenge.correctAnswers?.length ? challenge.correctAnswers : fallbackCorrectAnswers;
+  await recordPairQuestionResults(
+    challenge.pairId || makePairId(challenge.challengerUid, myUid),
+    challenge.users,
+    challenge.questionIds || [],
+    cAns,
+    challenge.challengerAnswers || [],
+    answers
+  );
 
   if (winnerUid === myUid) {
     // Increment my pkWins in my own profile
@@ -682,11 +702,47 @@ export async function claimContractMilestone(contract, myUid, days) {
 }
 
 // ===== 5. Co-op 20Q Relay Challenge (雙人協力通關 + 記錄已通過題目不重複) =====
-export async function loadCoopPassedIds(pairId) {
+export async function loadPairQuestionStats(pairId) {
   const snap = await getDoc(doc(db, "coopHistory", pairId));
-  if (!snap.exists()) return new Set();
-  const arr = snap.data().passedIds;
-  return new Set(Array.isArray(arr) ? arr : []);
+  if (!snap.exists()) return {};
+  const data = snap.data();
+  if (data.stats && typeof data.stats === "object") return data.stats;
+  // Backward compatibility: older passedIds become "both_right"
+  const legacy = {};
+  if (Array.isArray(data.passedIds)) {
+    for (const id of data.passedIds) legacy[id] = "both_right";
+  }
+  return legacy;
+}
+
+export async function recordPairQuestionResults(pairId, users, questionIds, correctAnswers, answers1, answers2) {
+  if (!pairId || !Array.isArray(questionIds) || !questionIds.length) return;
+  try {
+    const ref = doc(db, "coopHistory", pairId);
+    const snap = await getDoc(ref);
+    const existingStats = snap.exists() && snap.data().stats ? { ...snap.data().stats } : {};
+    questionIds.forEach((qId, i) => {
+      const corr = correctAnswers?.[i];
+      const a1 = answers1?.[i];
+      const a2 = answers2?.[i];
+      if (typeof corr !== "number" || typeof a1 !== "number" || typeof a2 !== "number") return;
+      const ok1 = a1 === corr;
+      const ok2 = a2 === corr;
+      existingStats[qId] = ok1 && ok2 ? "both_right" : !ok1 && !ok2 ? "both_wrong" : "one_wrong";
+    });
+    await setDoc(
+      ref,
+      {
+        pairId,
+        users,
+        stats: existingStats,
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true }
+    );
+  } catch (err) {
+    console.warn("recordPairQuestionResults skipped:", err?.message || err);
+  }
 }
 
 export async function loadCoopChallenges(myUid) {
@@ -702,8 +758,8 @@ export async function createCoopChallenge({
   myProfile,
   partnerProfile,
   subject,
-  creatorQuestionIds,
-  partnerQuestionIds,
+  questionIds,
+  correctAnswers = [],
   score,
   answers = [],
 }) {
@@ -716,8 +772,10 @@ export async function createCoopChallenge({
     partnerUid: partnerProfile.uid,
     partnerName: partnerProfile.displayName || "好友",
     subject,
-    creatorQuestionIds,
-    partnerQuestionIds,
+    questionIds,
+    correctAnswers,
+    creatorQuestionIds: questionIds,
+    partnerQuestionIds: questionIds,
     creatorScore: score,
     creatorAnswers: answers,
     partnerScore: null,
@@ -733,7 +791,7 @@ export async function createCoopChallenge({
   return docRef.id;
 }
 
-export async function submitCoopPartnerResult(challenge, score, answers = []) {
+export async function submitCoopPartnerResult(challenge, score, answers = [], fallbackCorrectAnswers = []) {
   const totalScore = (challenge.creatorScore || 0) + score;
   const passed = totalScore >= 15;
   await updateDoc(doc(db, "coopChallenges", challenge.id), {
@@ -745,24 +803,17 @@ export async function submitCoopPartnerResult(challenge, score, answers = []) {
     completedAt: serverTimestamp(),
   });
 
-  if (passed) {
-    const all20Ids = [
-      ...(challenge.creatorQuestionIds || []),
-      ...(challenge.partnerQuestionIds || []),
-    ];
-    if (all20Ids.length > 0) {
-      await setDoc(
-        doc(db, "coopHistory", challenge.pairId),
-        {
-          pairId: challenge.pairId,
-          users: challenge.users,
-          passedIds: arrayUnion(...all20Ids),
-          updatedAt: serverTimestamp(),
-        },
-        { merge: true }
-      );
-    }
-  }
+  const qIds = challenge.questionIds || challenge.creatorQuestionIds || [];
+  const cAns = challenge.correctAnswers?.length ? challenge.correctAnswers : fallbackCorrectAnswers;
+  await recordPairQuestionResults(
+    challenge.pairId,
+    challenge.users,
+    qIds,
+    cAns,
+    challenge.creatorAnswers || [],
+    answers
+  );
+
   return { totalScore, passed };
 }
 
