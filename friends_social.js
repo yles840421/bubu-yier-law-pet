@@ -14,17 +14,110 @@ import {
   getDocs,
   onSnapshot,
   arrayUnion,
+  increment,
   serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 import { db } from "./firebase_sync.js?v=33";
 
 export const CHEER_STICKERS = [
-  { id: "gavel", emoji: "⚖️", text: "布布幫你敲法槌加油！" },
-  { id: "study", emoji: "📚", text: "一二提醒你快去刷法條！" },
-  { id: "ramen", emoji: "🍜", text: "刷完這輪一起吃拉麵！" },
-  { id: "pass", emoji: "🏆", text: "司律必勝！上榜衝衝衝！" },
-  { id: "hug", emoji: "🐻", text: "累了就讓雙熊抱抱你！" },
+  { id: "s01", emoji: "⚖️", text: "布布幫你敲法槌加油！" },
+  { id: "s02", emoji: "📚", text: "一二提醒你快去刷法條！" },
+  { id: "s03", emoji: "🍜", text: "刷完這輪一起吃拉麵！" },
+  { id: "s04", emoji: "🏆", text: "司律必勝！上榜衝衝衝！" },
+  { id: "s05", emoji: "🐻", text: "累了就讓雙熊抱抱你！" },
+  { id: "s06", emoji: "☕", text: "一二幫你泡好熱美式了，繼續撐住！" },
+  { id: "s07", emoji: "🔥", text: "今天題感超燙，趁勝追擊！" },
+  { id: "s08", emoji: "📖", text: "六法翻起來，大法官都在看著你！" },
+  { id: "s09", emoji: "🍔", text: "答對十題就一起去吃雙層漢堡！" },
+  { id: "s10", emoji: "🍗", text: "布布把脆皮炸雞留給努力的你！" },
+  { id: "s11", emoji: "🧠", text: "構成要件該當性秒殺！太強了！" },
+  { id: "s12", emoji: "✍️", text: "申論爭點抓得超準，筆下生風！" },
+  { id: "s13", emoji: "🌟", text: "今天的你也離金榜更近一步了！" },
+  { id: "s14", emoji: "🛡️", text: "信賴保護啟動！雙熊守護你的進度！" },
+  { id: "s15", emoji: "⚡", text: "比例原則三步驟，解題快狠準！" },
+  { id: "s16", emoji: "🍀", text: "布布送你四葉幸運草，考題全都會！" },
+  { id: "s17", emoji: "🐼", text: "一二默默幫你畫好重點螢光筆了！" },
+  { id: "s18", emoji: "💤", text: "讀累了記得小睡 15 分鐘再戰喔！" },
+  { id: "s19", emoji: "🎯", text: "請求權基礎一條條對，穩穩拿分！" },
+  { id: "s20", emoji: "🚀", text: "二試倒數衝刺，一起火箭升空！" },
+  { id: "s21", emoji: "🧋", text: "珍珠奶茶應援送到！補滿糖分再寫一回！" },
+  { id: "s22", emoji: "🏛️", text: "憲法法庭精神同在，基本權守護神是你！" },
+  { id: "s23", emoji: "📜", text: "釋字跟憲判字都乖乖進你腦袋裡！" },
+  { id: "s24", emoji: "🔍", text: "違法性跟罪責看清楚，陷阱題退散！" },
+  { id: "s25", emoji: "💪", text: "就算錯題也沒關係，錯一次就多記住一題！" },
+  { id: "s26", emoji: "🎀", text: "布布幫你綁上必勝頭帶！" },
+  { id: "s27", emoji: "🍰", text: "寫完這科就吃塊草莓蛋糕慶祝！" },
+  { id: "s28", emoji: "🕊️", text: "善意第三人保護傘開起來，好運滿滿！" },
+  { id: "s29", emoji: "📌", text: "這個考點超重要，一二幫你釘在心上！" },
+  { id: "s30", emoji: "🎵", text: "讀書節奏剛剛好，聽著雨聲繼續刷！" },
+  { id: "s31", emoji: "🌈", text: "熬過題海就是屬於你的彩虹榜單！" },
+  { id: "s32", emoji: "🥊", text: "把刑法三階論打得落花流水吧！" },
+  { id: "s33", emoji: "📦", text: "公司證交條文打包帶走，一題都不漏！" },
+  { id: "s34", emoji: "🧭", text: "行政處分定性不迷路，雙熊當你的指南針！" },
+  { id: "s35", emoji: "💌", text: "收到來自戰友的溫暖應援小紙條！" },
+  { id: "s36", emoji: "🌙", text: "夜深了還一起拚，我們都是榜上有名的人！" },
+  { id: "s37", emoji: "☀️", text: "早安戰友！今天先來 10 題暖暖腦！" },
+  { id: "s38", emoji: "🍰", text: "民事訴訟既判力範圍，今天一定搞懂它！" },
+  { id: "s39", emoji: "🔐", text: "傳聞法則例外背熟，刑訴穩穩拿高分！" },
+  { id: "s40", emoji: "🎉", text: "連勝不能斷！布布在終點線揮旗等你！" },
+  { id: "s41", emoji: "🧸", text: "抱緊一二充個電，馬上元氣滿滿！" },
+  { id: "s42", emoji: "📝", text: "實務見解跟學說爭議一次通通拿下！" },
+  { id: "s43", emoji: "🍡", text: "雙熊遞上熱呼呼糰子，讀書辛苦啦！" },
+  { id: "s44", emoji: "🏅", text: "未來的律師／司法官，現在正在發光中！" },
+  { id: "s45", emoji: "🌊", text: "題目再難也不怕，我們一起乘風破浪！" },
+  { id: "s46", emoji: "🔔", text: "叮咚！布布提醒你喝口水伸伸懶腰！" },
+  { id: "s47", emoji: "✨", text: "你認真的樣子連 SSR 卡都要給你鼓掌！" },
+  { id: "s48", emoji: "🍲", text: "考完這回就約去吃大餐慶功！" },
+  { id: "s49", emoji: "🤝", text: "有戰友陪著刷題，一點都不孤單！" },
+  { id: "s50", emoji: "💖", text: "雙熊最喜歡努力不懈的你了，加油！" },
 ];
+
+export const FRIEND_AFFINITY_LEVELS = [
+  { level: 1, min: 0, title: "🌱 初識法友" },
+  { level: 2, min: 20, title: "📖 同窗書友" },
+  { level: 3, min: 50, title: "☕ 咖啡戰友" },
+  { level: 4, min: 90, title: "📚 六法搭檔" },
+  { level: 5, min: 140, title: "⚖️ 訴狀夥伴" },
+  { level: 6, min: 200, title: "🔥 衝刺盟友" },
+  { level: 7, min: 280, title: "🍜 宵夜飯友" },
+  { level: 8, min: 380, title: "💎 黃金戰友" },
+  { level: 9, min: 500, title: "👑 司律神隊友" },
+  { level: 10, min: 650, title: "💖 靈魂伴侶熊" },
+];
+
+export function getFriendAffinityInfo(rawAffinity = 0) {
+  const affinity = Math.max(0, Math.floor(Number(rawAffinity) || 0));
+  let cur = FRIEND_AFFINITY_LEVELS[0];
+  let next = FRIEND_AFFINITY_LEVELS[1];
+  for (let i = 0; i < FRIEND_AFFINITY_LEVELS.length; i++) {
+    if (affinity >= FRIEND_AFFINITY_LEVELS[i].min) {
+      cur = FRIEND_AFFINITY_LEVELS[i];
+      next = FRIEND_AFFINITY_LEVELS[i + 1] || null;
+    }
+  }
+  const progressPct = next
+    ? Math.min(100, Math.round(((affinity - cur.min) / (next.min - cur.min)) * 100))
+    : 100;
+  return {
+    level: cur.level,
+    title: cur.title,
+    affinity,
+    nextMin: next ? next.min : null,
+    progressPct,
+  };
+}
+
+export async function addFriendAffinity(pairId, delta) {
+  if (!pairId || !delta) return;
+  try {
+    await updateDoc(doc(db, "friendships", pairId), {
+      affinity: increment(delta),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    console.warn("addFriendAffinity skipped:", err?.message || err);
+  }
+}
 
 export function makePairId(uidA, uidB) {
   return [uidA, uidB].sort().join("_");
@@ -193,7 +286,7 @@ export async function loadFriendshipsAndProfiles(myUid) {
 }
 
 // ===== Realtime Chat (小紙條) =====
-export function subscribeChatMessages(pairId, onMessages) {
+export function subscribeChatMessages(pairId, onMessages, onError) {
   const q = query(
     collection(db, "friendships", pairId, "messages"),
     orderBy("createdAt", "desc"),
@@ -209,7 +302,8 @@ export function subscribeChatMessages(pairId, onMessages) {
     },
     (err) => {
       console.error("Chat subscribe error:", err);
-      onMessages([]);
+      if (onError) onError(err);
+      else onMessages([]);
     }
   );
 }

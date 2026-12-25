@@ -3353,3 +3353,42 @@ button,
   color: #15803d;
   cursor: default;
 }
+
+.friend-affinity-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 0.72rem;
+}
+
+.friend-affinity-badge {
+  background: #fff1f2;
+  color: #be123c;
+  border: 1px solid #fecdd3;
+  border-radius: 999px;
+  padding: 1px 7px;
+  font-weight: 700;
+}
+
+.friend-affinity-val {
+  color: #9f1239;
+  font-weight: 700;
+}
+
+.friend-affinity-bar {
+  width: 100%;
+  height: 5px;
+  background: #f5e6dc;
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 3px;
+}
+
+.friend-affinity-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #fb7185, #f43f5e);
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}

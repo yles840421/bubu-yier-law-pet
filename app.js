@@ -60,7 +60,9 @@ import {
   createCoopChallenge,
   submitCoopPartnerResult,
   claimCoopReward,
-} from "./friends_social.js?v=33";
+  getFriendAffinityInfo,
+  addFriendAffinity,
+} from "./friends_social.js?v=36";
 
 const SAVE_KEY = "bubu_yier_law_pet_v1";
 
@@ -3732,6 +3734,8 @@ function renderFriendsSubTab() {
           const p = social.friendData.profiles[f.otherUid] || { uid: f.otherUid, displayName: "好友" };
           const cheered = social.cheers.sentToUids.has(f.otherUid);
           const sentMeal = social.mealGifts.sentToUids.has(f.otherUid);
+          const aff = getFriendAffinityInfo(f.affinity || 0);
+          const affText = aff.nextMin ? `${aff.affinity}/${aff.nextMin}` : `${aff.affinity} MAX`;
           return `
         <div class="friend-item-card">
           <div class="friend-item-top">
@@ -3739,6 +3743,11 @@ function renderFriendsSubTab() {
             <div class="cloud-user-meta">
               <div class="cloud-user-name">${escapeHtml(p.displayName || "司律好友")}</div>
               <div class="friend-item-stats">🐻 Lv.${p.bubuLevel || 1}・🐼 Lv.${p.yierLevel || 1}・✅ ${p.totalCorrect || 0}題・🎴 ${p.gachaCount || 0}/50</div>
+              <div class="friend-affinity-row">
+                <span class="friend-affinity-badge">Lv.${aff.level} ${escapeHtml(aff.title)}</span>
+                <span class="friend-affinity-val">💖 ${affText}</span>
+              </div>
+              <div class="friend-affinity-bar"><div class="friend-affinity-fill" style="width:${aff.progressPct}%"></div></div>
             </div>
           </div>
           <div class="friend-item-actions">
@@ -3929,7 +3938,13 @@ function renderCoopSubTab() {
 function renderLeaderboardSubTab() {
   const lbBox = sel("leaderboard-area");
   if (!lbBox) return;
-  const rows = buildLeaderboard(social.myProfile, social.friendData.profiles, social.lbMetric);
+  const acceptedProfiles = {};
+  for (const f of social.friendData.accepted || []) {
+    if (social.friendData.profiles[f.otherUid]) {
+      acceptedProfiles[f.otherUid] = social.friendData.profiles[f.otherUid];
+    }
+  }
+  const rows = buildLeaderboard(social.myProfile, acceptedProfiles, social.lbMetric);
   const unitMap = {
     totalCorrect: "題",
     bestStreak: "連勝",
@@ -4058,6 +4073,23 @@ function openMealGiftModal(targetUid, displayName) {
   if (modal) modal.hidden = false;
 }
 
+function renderRandomChatStickers() {
+  const stickerRow = sel("chat-stickers-row");
+  if (!stickerRow || !CHEER_STICKERS.length) return;
+  const pool = [...CHEER_STICKERS];
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  const picked = pool.slice(0, 2);
+  stickerRow.innerHTML = picked
+    .map(
+      (s) =>
+        `<button type="button" class="sticker-chip" data-sticker-text="${escapeHtml(s.emoji + " " + s.text)}">${s.emoji} ${escapeHtml(s.text)}</button>`
+    )
+    .join("");
+}
+
 function openFriendChat(friendUid) {
   const user = getCurrentCloudUser();
   if (!user || !social.myProfile) return;
@@ -4071,30 +4103,33 @@ function openFriendChat(friendUid) {
   const titleEl = sel("chat-peer-title");
   if (titleEl) titleEl.textContent = `💬 與 ${peer.displayName || "好友"} 的小紙條`;
 
-  const stickerRow = sel("chat-stickers-row");
-  if (stickerRow) {
-    stickerRow.innerHTML = CHEER_STICKERS.map(
-      (s) => `<button type="button" class="sticker-chip" data-sticker-text="${escapeHtml(s.emoji + " " + s.text)}">${s.emoji} ${escapeHtml(s.text)}</button>`
-    ).join("");
-  }
+  renderRandomChatStickers();
 
   const msgBox = sel("chat-messages-box");
   if (msgBox) msgBox.innerHTML = `<div class="cloud-auth-hint" style="text-align:center;">載入中…</div>`;
 
-  social.chatUnsub = subscribeChatMessages(pairId, (msgs) => {
-    if (!msgBox) return;
-    if (!msgs.length) {
-      msgBox.innerHTML = `<div class="cloud-auth-hint" style="text-align:center;margin-top:40px;">還沒有小紙條，傳個布布貼圖打招呼吧！</div>`;
-      return;
+  social.chatUnsub = subscribeChatMessages(
+    pairId,
+    (msgs) => {
+      if (!msgBox) return;
+      if (!msgs.length) {
+        msgBox.innerHTML = `<div class="cloud-auth-hint" style="text-align:center;margin-top:40px;">還沒有小紙條，傳個布布貼圖打招呼吧！</div>`;
+        return;
+      }
+      msgBox.innerHTML = msgs
+        .map((m) => {
+          const mine = m.senderUid === user.uid;
+          return `<div class="chat-bubble ${mine ? "mine" : "theirs"}">${escapeHtml(m.text || m.sticker)}</div>`;
+        })
+        .join("");
+      msgBox.scrollTop = msgBox.scrollHeight;
+    },
+    (err) => {
+      if (msgBox) {
+        msgBox.innerHTML = `<div class="cloud-auth-hint" style="text-align:center;margin-top:32px;">⚠️ 無法讀取小紙條（${escapeHtml(err?.code || "權限不足")}），請確認 Firestore 安全規則已包含 messages 子集合！</div>`;
+      }
     }
-    msgBox.innerHTML = msgs
-      .map((m) => {
-        const mine = m.senderUid === user.uid;
-        return `<div class="chat-bubble ${mine ? "mine" : "theirs"}">${escapeHtml(m.text || m.sticker)}</div>`;
-      })
-      .join("");
-    msgBox.scrollTop = msgBox.scrollHeight;
-  });
+  );
 
   const modal = sel("friend-chat-modal");
   if (modal) modal.hidden = false;
@@ -4174,6 +4209,7 @@ async function handlePkAnswer(selectedIdx) {
     try {
       if (s.kind === "contract_daily") {
         const res = await submitContractDaily(s.contract, user.uid, s.score, todayKey(), yesterdayKey());
+        await addFriendAffinity(s.contract.pairId || s.contract.id, 10);
         showToast(
           res.streakIncreased
             ? `🔥 太強了！雙方今日達標，共學連勝推進至 ${res.streak} 天！`
@@ -4203,6 +4239,7 @@ async function handlePkAnswer(selectedIdx) {
           showToast(`🤝 協力接力已送出！你答對 ${s.score}/10 題，等戰友答完後 10 題！`, 3200);
         } else {
           const res = await submitCoopPartnerResult(s.challenge, s.score);
+          await addFriendAffinity(s.challenge.pairId || makePairId(user.uid, s.challenge.creatorUid), 12);
           showToast(
             res.passed
               ? `🎉 協力通關成功！合計 ${res.totalScore}/20 題（≥15），快去領 🪙+60＋✨+15！`
@@ -4222,6 +4259,7 @@ async function handlePkAnswer(selectedIdx) {
         showToast(`⚔️ 戰書已送出！你答對 ${s.score}/10 題（${(totalMs / 1000).toFixed(1)}秒）`, 3200);
       } else {
         const winnerUid = await submitOpponentPkResult(s.challenge, user.uid, s.score, totalMs);
+        await addFriendAffinity(makePairId(user.uid, s.challenge.challengerUid), 10);
         const msg =
           winnerUid === user.uid
             ? `🏆 PK 獲勝！你 ${s.score}/10 題擊敗對手，快去領 🪙+50！`
@@ -4525,13 +4563,14 @@ function bindSocialEvents() {
       } else if (btn.dataset.cheerUid) {
         try {
           await sendDailyCheer(social.myProfile, btn.dataset.cheerUid, todayKey());
+          await addFriendAffinity(makePairId(user.uid, btn.dataset.cheerUid), 5);
           state.coins += 10;
           for (const k of ["bubu", "yier"]) {
             state.pets[k].affection = clamp((state.pets[k].affection ?? 75) + 5);
           }
           saveState();
           render();
-          showToast("🐾 已幫好友的雙熊打氣！獲得 🪙+10、好感+5", 2400);
+          showToast("🐾 已幫好友的雙熊打氣！獲得 🪙+10、好感+5、好友感情+5", 2400);
           await refreshSocialHub();
         } catch (err) {
           showToast(`⚠️ ${err.message}`, 2200);
@@ -4667,6 +4706,9 @@ function bindSocialEvents() {
       if (!social.guestbookTargetUid || !social.myProfile || !input) return;
       try {
         await postGuestbookNote(social.guestbookTargetUid, social.myProfile, social.guestbookStamp, input.value);
+        if (social.guestbookTargetUid !== social.myProfile.uid) {
+          await addFriendAffinity(makePairId(social.myProfile.uid, social.guestbookTargetUid), 3);
+        }
         input.value = "";
         showToast("📋 已貼上打氣留言！", 1800);
         await openGuestbookModal(
@@ -4704,8 +4746,9 @@ function bindSocialEvents() {
       const msg = sel("meal-gift-msg")?.value || "";
       try {
         await sendMealGift(social.myProfile, social.mealGiftTargetUid, social.mealGiftKey, msg, todayKey());
+        await addFriendAffinity(makePairId(social.myProfile.uid, social.mealGiftTargetUid), 8);
         if (mealModal) mealModal.hidden = true;
-        showToast("🍱 已免費送出應援餐點給好友！", 2400);
+        showToast("🍱 已免費送出應援餐點給好友！好友感情+8", 2400);
         await refreshSocialHub();
       } catch (err) {
         showToast(`⚠️ ${err.message}`, 2200);
@@ -4740,7 +4783,13 @@ function bindSocialEvents() {
     const txt = input.value.trim();
     if (!txt) return;
     input.value = "";
-    await sendChatMessage(social.chatPairId, social.myProfile, txt);
+    try {
+      await sendChatMessage(social.chatPairId, social.myProfile, txt);
+      await addFriendAffinity(social.chatPairId, 2);
+    } catch (err) {
+      input.value = txt;
+      showToast(`⚠️ 傳送失敗：${err?.message || "請確認 Firestore 安全規則已更新"}`, 2800);
+    }
   };
   const chatSendBtn = sel("chat-send-btn");
   if (chatSendBtn) chatSendBtn.addEventListener("click", sendChatNow);
@@ -4755,7 +4804,13 @@ function bindSocialEvents() {
     stickerRow.addEventListener("click", async (e) => {
       const chip = e.target.closest("button[data-sticker-text]");
       if (!chip || !social.chatPairId || !social.myProfile) return;
-      await sendChatMessage(social.chatPairId, social.myProfile, chip.dataset.stickerText, "sticker");
+      try {
+        await sendChatMessage(social.chatPairId, social.myProfile, chip.dataset.stickerText, "sticker");
+        await addFriendAffinity(social.chatPairId, 2);
+        renderRandomChatStickers();
+      } catch (err) {
+        showToast(`⚠️ 貼圖傳送失敗：${err?.message || "請確認 Firestore 安全規則已更新"}`, 2800);
+      }
     });
   }
 
