@@ -2179,12 +2179,11 @@ button,
   transform: scale(0.96);
 }
 
-/* 3D Card-Back -> Card-Front Spin Reveal (5s fast-to-slow, GPU-accelerated) */
+/* 3D Card-Back -> Card-Front Spin Reveal (5s fast-to-slow, GPU-accelerated, true preserve-3d) */
 .gacha-3d-slot {
   perspective: 900px;
   -webkit-perspective: 900px;
   width: 100%;
-  contain: layout style;
 }
 
 .gacha-3d-inner {
@@ -2192,9 +2191,8 @@ button,
   width: 100%;
   transform-style: preserve-3d;
   -webkit-transform-style: preserve-3d;
-  will-change: transform, opacity;
+  will-change: transform;
   transform: rotateY(180deg) scale(0.82);
-  opacity: 0;
 }
 
 .gacha-reveal-grid.is-spinning .gacha-3d-inner {
@@ -2205,7 +2203,11 @@ button,
   animation-duration: 5.2s;
 }
 
-/* Pause expensive box-shadow / sweep repaints while 3D spinning on mobile */
+/* Disable competing cardPop / box-shadow / sweep repaints inside 3D spin so preserve-3d never flattens */
+.gacha-reveal-grid .gc-card {
+  animation: none !important;
+}
+
 .gacha-reveal-grid.is-spinning:not(.is-skipped) .gc-card.rarity-SSR {
   animation: none !important;
 }
@@ -2213,30 +2215,24 @@ button,
 .gacha-reveal-grid.is-skipped .gacha-3d-inner,
 .gacha-3d-slot.is-skipped .gacha-3d-inner {
   animation: none !important;
-  opacity: 1 !important;
   transform: rotateY(0deg) scale(1) !important;
   will-change: auto;
 }
 
 @keyframes gachaCardSpinReveal {
   0% {
-    opacity: 0;
     transform: translate3d(0, 12px, 0) scale(0.78) rotateY(180deg);
   }
   8% {
-    opacity: 1;
     transform: translate3d(0, 0, 0) scale(0.96) rotateY(720deg);
   }
   35% {
-    opacity: 1;
     transform: translate3d(0, 0, 0) scale(1) rotateY(1800deg);
   }
   70% {
-    opacity: 1;
     transform: translate3d(0, 0, 0) scale(1.02) rotateY(2520deg);
   }
   100% {
-    opacity: 1;
     transform: translate3d(0, 0, 0) scale(1) rotateY(2880deg);
   }
 }
@@ -2245,7 +2241,7 @@ button,
   position: relative;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
-  transform: rotateY(0deg) translateZ(1px);
+  transform: rotateY(0deg) translateZ(2px);
 }
 
 .gacha-3d-back {
@@ -2253,7 +2249,7 @@ button,
   inset: 0;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
-  transform: rotateY(180deg);
+  transform: rotateY(180deg) translateZ(2px);
   border-radius: 15px;
   border: 2.5px solid #D9B790;
   display: flex;
@@ -2276,7 +2272,6 @@ button,
 .gacha-back-emblem {
   font-size: 26px;
   line-height: 1;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.25));
 }
 
 .gacha-reveal-grid.multi .gacha-back-emblem {
@@ -2327,19 +2322,6 @@ button,
   background: linear-gradient(135deg, #2D1B09 0%, #7C4A10 38%, #F59E0B 65%, #3B1F08 100%);
   border-color: #FFE484;
   color: #FFF8D6;
-}
-
-.gacha-3d-back.rarity-SSR::after {
-  content: "";
-  position: absolute;
-  inset: -40%;
-  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, 0.55) 50%, transparent 65%);
-  animation: ssrBackSweep 1.2s linear infinite;
-}
-
-@keyframes ssrBackSweep {
-  0% { transform: translateX(-60%); }
-  100% { transform: translateX(60%); }
 }
 
 .gacha-reveal-summary {

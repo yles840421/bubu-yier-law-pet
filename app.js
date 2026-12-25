@@ -2419,7 +2419,7 @@ function buildGachaCardElement(card, opts = {}) {
 
   const hasArt = READY_GACHA_ART.has(card.id);
   const artHtml = owned && hasArt
-    ? `<img src="${card.img}" alt="${card.name}" loading="lazy" />`
+    ? `<img src="${card.img}" alt="${card.name}" decoding="async" />`
     : `<span class="gc-art-emoji">${owned ? card.emoji : "❔"}</span><span class="gc-art-who">${card.who}</span>`;
 
   const rightBadge = statusBadge
