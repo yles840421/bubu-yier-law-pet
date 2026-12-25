@@ -4,7 +4,7 @@ import {
   getAuth,
   GoogleAuthProvider,
   signInWithPopup,
-  signInWithRedirect,
+  signInWithCredential,
   getRedirectResult,
   signOut,
   onAuthStateChanged,
@@ -27,6 +27,8 @@ const firebaseConfig = {
   appId: "1:892672502257:web:050dca2c00567288e5bc50",
   measurementId: "G-BNSNMYY33E",
 };
+
+const GOOGLE_CLIENT_ID = "892672502257-cs6spuv4fmecl4ehf1sf0msln42imkeb.apps.googleusercontent.com";
 
 const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
@@ -134,6 +136,62 @@ export async function pullCloudState() {
   return data?.state || null;
 }
 
+let gisInitialized = false;
+
+async function handleGisCredential(response) {
+  const idToken = response?.credential;
+  if (!idToken) return;
+  notifyStatus("syncing", "正在驗證 Google 憑證…");
+  try {
+    const cred = GoogleAuthProvider.credential(idToken);
+    await signInWithCredential(auth, cred);
+  } catch (err) {
+    console.error("GIS signInWithCredential error:", err);
+    notifyStatus("error", "Google 憑證驗證失敗，請重試");
+  }
+}
+
+export function initGoogleIdentityButtons(containerIds = []) {
+  let attempts = 0;
+  const tryInit = () => {
+    const gis = window.google?.accounts?.id;
+    if (!gis) {
+      if (attempts < 24) {
+        attempts += 1;
+        setTimeout(tryInit, 250);
+      }
+      return;
+    }
+    if (!gisInitialized) {
+      gis.initialize({
+        client_id: GOOGLE_CLIENT_ID,
+        callback: handleGisCredential,
+        auto_select: false,
+        cancel_on_tap_outside: true,
+        ux_mode: "popup",
+      });
+      gisInitialized = true;
+    }
+    for (const id of containerIds) {
+      const el = document.getElementById(id);
+      if (!el || el.dataset.gisRendered === "1") continue;
+      el.innerHTML = "";
+      gis.renderButton(el, {
+        type: "standard",
+        theme: "outline",
+        size: "large",
+        text: "signin_with",
+        shape: "pill",
+        logo_alignment: "left",
+        locale: "zh-TW",
+        width: 260,
+      });
+      el.dataset.gisRendered = "1";
+    }
+  };
+  tryInit();
+}
+
 export async function signInGoogle() {
   notifyStatus("syncing", "正在開啟 Google 登入…");
   try {
@@ -144,8 +202,14 @@ export async function signInGoogle() {
       code === "auth/popup-blocked" ||
       code === "auth/operation-not-supported-in-this-environment"
     ) {
-      await signInWithRedirect(auth, googleProvider);
-      return;
+      // Trigger GIS One Tap / avoid broken cross-origin signInWithRedirect on iOS PWA
+      try {
+        window.google?.accounts?.id?.prompt();
+      } catch {
+        // ignore
+      }
+      notifyStatus("error", "請點擊上方官方 Google 按鈕登入，或允許彈出式視窗");
+      throw new Error("POPUP_BLOCKED_USE_GIS");
     }
     if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") {
       notifyStatus(currentUser ? "synced" : "signed_out", "已取消登入");

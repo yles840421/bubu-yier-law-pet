@@ -15,13 +15,14 @@ import {
 } from "./gacha_data.js?v=20";
 import {
   initFirebaseSync,
+  initGoogleIdentityButtons,
   signInGoogle,
   signOutGoogle,
   scheduleCloudSave,
   forceCloudSave,
   pullCloudState,
   getCurrentCloudUser,
-} from "./firebase_sync.js?v=26";
+} from "./firebase_sync.js?v=32";
 import {
   CHEER_STICKERS,
   makePairId,
@@ -40,7 +41,7 @@ import {
   claimPkReward,
   loadMyPkChallenges,
   buildLeaderboard,
-} from "./friends_social.js?v=26";
+} from "./friends_social.js?v=32";
 
 const SAVE_KEY = "bubu_yier_law_pet_v1";
 
@@ -4189,6 +4190,9 @@ async function init() {
   showDailyState(currentDailyIdx);
   startDailyLoop();
   startDecayLoop();
+
+  // Render official Google Identity Services buttons (bypasses cross-origin redirect issues on iOS PWA)
+  initGoogleIdentityButtons(["gis-signin-container", "friends-gis-signin-container"]);
 
   // Initialize Firebase Google Sign-In & Cloud Firestore Sync
   initFirebaseSync({

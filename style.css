@@ -3225,3 +3225,10 @@ button,
   color: #3a271c;
   font-size: 0.9rem;
 }
+
+.gis-signin-container {
+  display: flex;
+  justify-content: center;
+  min-height: 44px;
+  margin-bottom: 8px;
+}

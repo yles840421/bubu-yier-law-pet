@@ -14,7 +14,8 @@
   <link rel="apple-touch-icon" href="assets/bubu-idle.png" />
   <link rel="manifest" href="manifest.webmanifest" />
 
-  <link rel="stylesheet" href="style.css?v=31" />
+  <link rel="stylesheet" href="style.css?v=32" />
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body ontouchstart="">
   <div class="app-shell">
@@ -490,9 +491,10 @@
         <div class="cloud-auth-box">
           <div id="cloud-signed-out">
             <p class="cloud-auth-hint">登入後會自動將目前本機進度備份至雲端，換手機或清快取都不會遺失！</p>
+            <div id="gis-signin-container" class="gis-signin-container"></div>
             <button type="button" id="google-signin-btn" class="google-signin-btn">
               <span>🔑</span>
-              <span>使用 Google 帳號登入並同步</span>
+              <span>快速彈窗登入（備用）</span>
             </button>
           </div>
           <div id="cloud-signed-in" hidden>
@@ -553,9 +555,10 @@
 
       <div id="friends-login-gate" class="friend-login-prompt">
         <p class="cloud-auth-hint">登入 Google 帳號後，即可加好友、互傳小紙條、挑戰 10 題司律 PK 賽、看好友排行榜與每日打氣！</p>
+        <div id="friends-gis-signin-container" class="gis-signin-container"></div>
         <button type="button" id="friends-google-signin" class="google-signin-btn">
           <span>🔑</span>
-          <span>使用 Google 帳號登入</span>
+          <span>快速彈窗登入（備用）</span>
         </button>
       </div>
 
@@ -663,6 +666,6 @@
 
   <div id="app-toast" class="app-toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="app.js?v=31"></script>
+  <script type="module" src="app.js?v=32"></script>
 </body>
 </html>
