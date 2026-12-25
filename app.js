@@ -749,6 +749,10 @@ const el = {
   gachaResultTitle: document.getElementById("gacha-result-title"),
   closeGachaResult: document.getElementById("close-gacha-result"),
   gachaCapsuleStage: document.getElementById("gacha-capsule-stage"),
+  gachaVideoBox: document.getElementById("gacha-video-box"),
+  gachaVideoBadge: document.getElementById("gacha-video-badge"),
+  gachaIntroVideo: document.getElementById("gacha-intro-video"),
+  gachaSkipVideo: document.getElementById("gacha-skip-video"),
   gachaRevealBody: document.getElementById("gacha-reveal-body"),
   gachaRevealGrid: document.getElementById("gacha-reveal-grid"),
   gachaRankupPreview: document.getElementById("gacha-rankup-preview"),
@@ -2440,6 +2444,73 @@ function buildGachaCardElement(card, opts = {}) {
   return div;
 }
 
+function playGachaRevealChime(hitSSR, hitSR) {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const notes = hitSSR ? [523.25, 659.25, 783.99, 1046.5] : hitSR ? [440, 554.37, 659.25] : [392, 523.25];
+    notes.forEach((freq, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = hitSSR ? "triangle" : "sine";
+      osc.frequency.value = freq;
+      const t0 = ctx.currentTime + idx * 0.08;
+      gain.gain.setValueAtTime(0.001, t0);
+      gain.gain.exponentialRampToValueAtTime(0.08, t0 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.35);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t0);
+      osc.stop(t0 + 0.36);
+    });
+  } catch {
+    // Ignore audio context restrictions
+  }
+}
+
+function stopGachaIntroVideo() {
+  if (gachaSpinTimer) {
+    clearTimeout(gachaSpinTimer);
+    gachaSpinTimer = null;
+  }
+  if (el.gachaIntroVideo) {
+    el.gachaIntroVideo.onended = null;
+    el.gachaIntroVideo.onerror = null;
+    el.gachaIntroVideo.pause();
+  }
+}
+
+function buildGacha3DSpinSlot(cardEl, rarity, idx, isMulti) {
+  const backEmblem = { N: "📜", R: "⚖️", SR: "🔨", SSR: "👑" }[rarity] || "⚖️";
+  const backSub = { N: "司律法典", R: "正義天平", SR: "憲法法槌", SSR: "金榜傳說" }[rarity] || "司律紀念";
+
+  const slot = document.createElement("div");
+  slot.className = `gacha-3d-slot ${rarity === "SSR" ? "is-ssr" : ""}`;
+
+  const inner = document.createElement("div");
+  inner.className = "gacha-3d-inner";
+  const delayMs = isMulti ? idx * 95 + (rarity === "SSR" ? 120 : 0) : 0;
+  inner.style.setProperty("--reveal-delay", `${delayMs}ms`);
+
+  const back = document.createElement("div");
+  back.className = `gacha-3d-back rarity-${rarity}`;
+  back.innerHTML = `
+    <div class="gacha-back-emblem">${backEmblem}</div>
+    <div class="gacha-back-tier">${rarity}</div>
+    <div class="gacha-back-sub">${backSub}</div>
+  `;
+
+  const front = document.createElement("div");
+  front.className = "gacha-3d-front";
+  front.appendChild(cardEl);
+
+  inner.appendChild(back);
+  inner.appendChild(front);
+  slot.appendChild(inner);
+  return slot;
+}
+
 function pullGacha(count = 1) {
   const cost = count === 10 ? GACHA_TEN_COST : GACHA_COST;
   if (state.coins < cost) {
@@ -2496,18 +2567,30 @@ function pullGacha(count = 1) {
   render();
 
   if (!el.gachaResultModal) return;
-  if (gachaSpinTimer) clearTimeout(gachaSpinTimer);
-  el.gachaResultTitle.textContent = count === 10 ? "✨ 十連扭蛋開啟中…" : "🎰 幸運扭蛋開啟中…";
+  stopGachaIntroVideo();
+
+  const hitSSR = results.some((r) => r.card.rarity === "SSR");
+  const hitSR = results.some((r) => r.card.rarity === "SR");
+  const hitStageEvolve = results.some((r) => r.rankedUp && (r.newRank === 6 || r.newRank === 11 || r.newRank === 15));
+
+  el.gachaResultTitle.textContent = hitSSR
+    ? "👑 扭蛋機暴走中！金色光芒湧出…"
+    : count === 10
+    ? "✨ 十連扭蛋開啟中…"
+    : "🎰 幸運扭蛋開啟中…";
   el.gachaCapsuleStage.hidden = false;
   el.gachaRevealBody.hidden = true;
   el.gachaResultModal.hidden = false;
 
-  gachaSpinTimer = setTimeout(() => {
+  let revealed = false;
+  const revealCards = () => {
+    if (revealed) return;
+    revealed = true;
+    stopGachaIntroVideo();
+    if (el.gachaResultModal.hidden) return;
+
     el.gachaCapsuleStage.hidden = true;
     el.gachaRevealBody.hidden = false;
-    const hitSSR = results.some((r) => r.card.rarity === "SSR");
-    const hitSR = results.some((r) => r.card.rarity === "SR");
-    const hitStageEvolve = results.some((r) => r.rankedUp && (r.newRank === 6 || r.newRank === 11 || r.newRank === 15));
     el.gachaResultTitle.textContent = hitSSR
       ? "👑 金光爆發！抽到 SSR 傳說紀念卡！！"
       : hitStageEvolve
@@ -2523,7 +2606,7 @@ function pullGacha(count = 1) {
     el.gachaRevealGrid.className = `gacha-reveal-grid ${count === 1 ? "single" : "multi"}`;
     el.gachaRevealGrid.innerHTML = "";
 
-    for (const res of results) {
+    results.forEach((res, idx) => {
       let badgeHtml = `<span class="gc-status-tag new">NEW!</span>`;
       if (!res.isNew) {
         if (res.rankedUp) {
@@ -2540,14 +2623,16 @@ function pullGacha(count = 1) {
         showRank: true,
         statusBadge: badgeHtml,
       });
-      el.gachaRevealGrid.appendChild(cardEl);
-    }
+      const spinSlot = buildGacha3DSpinSlot(cardEl, res.card.rarity, idx, count === 10);
+      el.gachaRevealGrid.appendChild(spinSlot);
+    });
+
+    playGachaRevealChime(hitSSR, hitSR);
 
     // Highlight newly unlocked rank dialogue right in the reveal modal
     if (el.gachaRankupPreview) {
       const rankUps = results.filter((r) => r.rankedUp);
       if (rankUps.length > 0) {
-        // Show the highest-rank / latest rank-up unlocked dialogue
         const featured = rankUps.sort((a, b) => b.newRank - a.newRank)[0];
         const rInfo = getRankInfo(featured.newRank);
         const unlockedLine = getCardRankDialogue(featured.card, featured.newRank);
@@ -2572,7 +2657,35 @@ function pullGacha(count = 1) {
       el.gachaAgainBtn.textContent =
         count === 10 ? `✨ 再來十連 (🪙${GACHA_TEN_COST})` : `🎡 再抽 1 次 (🪙${GACHA_COST})`;
     }
-  }, 560);
+  };
+
+  if (el.gachaSkipVideo) {
+    el.gachaSkipVideo.onclick = revealCards;
+  }
+
+  if (el.gachaVideoBox) {
+    el.gachaVideoBox.classList.toggle("is-ssr", hitSSR);
+  }
+  if (el.gachaVideoBadge) {
+    el.gachaVideoBadge.textContent = hitSSR ? "👑 SSR 暴走大獎降臨！" : "🎰 雙熊轉動扭蛋機中…";
+  }
+
+  if (el.gachaIntroVideo) {
+    const videoSrc = hitSSR ? "assets/videos/gacha_intro_ssr.mp4" : "assets/videos/gacha_intro.mp4";
+    el.gachaIntroVideo.muted = true;
+    el.gachaIntroVideo.playsInline = true;
+    el.gachaIntroVideo.loop = false;
+    el.gachaIntroVideo.src = videoSrc;
+    el.gachaIntroVideo.currentTime = 0;
+    el.gachaIntroVideo.onended = revealCards;
+    el.gachaIntroVideo.onerror = revealCards;
+    el.gachaIntroVideo.play().catch(() => {
+      gachaSpinTimer = setTimeout(revealCards, 700);
+    });
+    gachaSpinTimer = setTimeout(revealCards, 11500);
+  } else {
+    gachaSpinTimer = setTimeout(revealCards, 650);
+  }
 }
 
 function claimGachaMilestone(milestone) {
@@ -2980,7 +3093,12 @@ if (el.gachaPull1) el.gachaPull1.addEventListener("click", () => pullGacha(1));
 if (el.gachaPull10) el.gachaPull10.addEventListener("click", () => pullGacha(10));
 if (el.openGachaAlbum) el.openGachaAlbum.addEventListener("click", openGachaAlbumModal);
 if (el.closeGachaAlbum) el.closeGachaAlbum.addEventListener("click", () => (el.gachaAlbumModal.hidden = true));
-if (el.closeGachaResult) el.closeGachaResult.addEventListener("click", () => (el.gachaResultModal.hidden = true));
+if (el.closeGachaResult) {
+  el.closeGachaResult.addEventListener("click", () => {
+    stopGachaIntroVideo();
+    el.gachaResultModal.hidden = true;
+  });
+}
 if (el.closeGachaDetail) el.closeGachaDetail.addEventListener("click", () => (el.gachaDetailModal.hidden = true));
 if (el.gachaAgainBtn) el.gachaAgainBtn.addEventListener("click", () => pullGacha(lastGachaPullCount));
 if (el.gachaGotoAlbumBtn) {
@@ -3094,7 +3212,10 @@ if (el.resetSave) {
   modal.addEventListener("click", (e) => {
     if (e.target === modal) {
       if (modal === el.quizModal) closeQuizModal();
-      else modal.hidden = true;
+      else {
+        if (modal === el.gachaResultModal) stopGachaIntroVideo();
+        modal.hidden = true;
+      }
     }
   });
 });

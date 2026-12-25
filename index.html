@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon" href="assets/bubu-idle.png" />
   <link rel="manifest" href="manifest.webmanifest" />
 
-  <link rel="stylesheet" href="style.css?v=25" />
+  <link rel="stylesheet" href="style.css?v=27" />
 </head>
 <body ontouchstart="">
   <div class="app-shell">
@@ -421,8 +421,11 @@
         <button type="button" id="close-gacha-result" class="close-btn" aria-label="關閉">✕</button>
       </div>
       <div id="gacha-capsule-stage" class="gacha-capsule-stage" hidden>
-        <div class="gacha-capsule-ball">💊</div>
-        <div class="gacha-capsule-txt">布布與一二正在轉動扭蛋機…</div>
+        <div id="gacha-video-box" class="gacha-video-box">
+          <span id="gacha-video-badge" class="gacha-video-badge">🎰 雙熊轉動扭蛋機中…</span>
+          <video id="gacha-intro-video" class="gacha-intro-video" autoplay muted playsinline webkit-playsinline preload="auto"></video>
+          <button type="button" id="gacha-skip-video" class="gacha-skip-btn">跳過動畫 ⏭️</button>
+        </div>
       </div>
       <div id="gacha-reveal-body" class="gacha-reveal-body" hidden>
         <div id="gacha-reveal-grid" class="gacha-reveal-grid"></div>
@@ -650,6 +653,6 @@
 
   <div id="app-toast" class="app-toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="app.js?v=26"></script>
+  <script type="module" src="app.js?v=27"></script>
 </body>
 </html>
