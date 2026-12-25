@@ -3956,7 +3956,7 @@ async function refreshSocialHub() {
   try {
     social.myProfile = await syncUserProfile(user, getMyProfileStats());
     const today = todayKey();
-    const [friendData, cheers, mealGifts, studyContracts, pkList, coopList] = await Promise.all([
+    const results = await Promise.allSettled([
       loadFriendshipsAndProfiles(user.uid),
       loadTodayCheers(user.uid, today),
       loadTodayMealGifts(user.uid, today),
@@ -3964,18 +3964,31 @@ async function refreshSocialHub() {
       loadMyPkChallenges(user.uid),
       loadCoopChallenges(user.uid),
     ]);
-    social.friendData = friendData;
-    social.cheers = cheers;
-    social.mealGifts = mealGifts;
-    social.studyContracts = studyContracts;
-    social.pkList = pkList;
-    social.coopList = coopList;
+    const names = ["friendships", "cheers", "mealGifts", "studyContracts", "pkChallenges", "coopChallenges"];
+    const failed = [];
+    results.forEach((r, i) => {
+      if (r.status === "rejected") {
+        console.error(`Social load failed (${names[i]}):`, r.reason);
+        failed.push(names[i]);
+      }
+    });
+    if (results[0].status === "fulfilled") social.friendData = results[0].value;
+    if (results[1].status === "fulfilled") social.cheers = results[1].value;
+    if (results[2].status === "fulfilled") social.mealGifts = results[2].value;
+    if (results[3].status === "fulfilled") social.studyContracts = results[3].value;
+    if (results[4].status === "fulfilled") social.pkList = results[4].value;
+    if (results[5].status === "fulfilled") social.coopList = results[5].value;
+
     renderFriendsSubTab();
     renderStudyContractsSubTab();
     renderPkSubTab();
     renderCoopSubTab();
     renderLeaderboardSubTab();
     updateFriendsBadgeDot();
+
+    if (failed.length) {
+      showToast(`⚠️ 部分互動讀取失敗（${failed.join("、")}），請確認 Firestore 安全規則已更新為最新版本`, 3600);
+    }
   } catch (err) {
     console.error("Social hub refresh error:", err);
     showToast("⚠️ 讀取好友資料失敗，請確認 Firestore 安全規則已更新", 3000);
