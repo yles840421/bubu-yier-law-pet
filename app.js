@@ -756,6 +756,9 @@ const el = {
   feedbackNote: document.getElementById("feedback-note"),
   feedbackStatutes: document.getElementById("feedback-statutes"),
   bankToggleBtn: document.getElementById("bank-toggle-btn"),
+  quickGachaBtn: document.getElementById("quick-gacha-btn"),
+  settingsBankChips: document.getElementById("settings-bank-chips"),
+  quizNextMistake: document.getElementById("quiz-next-mistake"),
   quizContinue: document.getElementById("quiz-continue"),
   closeQuiz: document.getElementById("close-quiz"),
   // Shop modal
@@ -886,14 +889,14 @@ function loadState() {
 
 let suppressCloudPush = false;
 
-function saveState() {
+function saveState(syncCloud = true) {
   state.lastUpdated = Date.now();
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify(state));
   } catch {
     // Ignore storage errors (e.g. Safari private mode / quota) so gameplay never stalls
   }
-  if (!suppressCloudPush && getCurrentCloudUser()) {
+  if (syncCloud && !suppressCloudPush && getCurrentCloudUser()) {
     scheduleCloudSave(state);
   }
 }
@@ -1615,7 +1618,7 @@ function render() {
 function switchPet(petKey) {
   if (state.activePet === petKey) return;
   state.activePet = petKey;
-  saveState();
+  saveState(false);
   if (poseTimer) clearTimeout(poseTimer);
   showDailyState(currentDailyIdx);
   render();
@@ -2104,9 +2107,29 @@ function finishBlitz() {
   el.quizFeedback.hidden = false;
 }
 
+function getQuestionBankKey(qId) {
+  return String(qId || "").startsWith("past-") ? "past" : "ai";
+}
+
+function recordBankAnswer(qId, isCorrect) {
+  if (!state.bankStats || typeof state.bankStats !== "object") {
+    state.bankStats = { past: { answered: 0, correct: 0 }, ai: { answered: 0, correct: 0 } };
+  }
+  const key = getQuestionBankKey(qId);
+  if (!state.bankStats[key]) state.bankStats[key] = { answered: 0, correct: 0 };
+  state.bankStats[key].answered += 1;
+  if (isCorrect) state.bankStats[key].correct += 1;
+}
+
 function recordMistake(qId) {
+  if (!qId) return;
+  if (!Array.isArray(state.mistakes)) state.mistakes = [];
   if (!state.mistakes.includes(qId)) {
     state.mistakes.push(qId);
+  }
+  // If previously solved, remove from solvedIds so it re-enters practice & mistake review
+  if (Array.isArray(state.solvedIds) && state.solvedIds.includes(qId)) {
+    state.solvedIds = state.solvedIds.filter((id) => id !== qId);
   }
 }
 
@@ -2283,13 +2306,36 @@ function handleAnswer(selectedIdx) {
   }
 
   const rawExp = currentQuiz.question.explanation || currentQuiz.question.note || "繼續加油，下一題一定會對！";
+  recordBankAnswer(currentQuiz.question.id, chosen.isCorrect);
   el.feedbackNote.innerHTML = renderInteractiveExplanationHtml(rawExp);
   if (el.feedbackStatutes) {
     el.feedbackStatutes.innerHTML = renderStatutePillsAndDrawer(currentQuiz.question.statutes || []);
   }
+  if (el.quizNextMistake) {
+    const showNext = currentQuiz.actionKey === "mistake" && state.mistakes.length > 0;
+    el.quizNextMistake.hidden = !showNext;
+    if (showNext) {
+      el.quizNextMistake.textContent = `➡️ 下一題錯題（剩餘 ${state.mistakes.length} 題）`;
+    }
+  }
   el.quizFeedback.hidden = false;
   saveState();
   render();
+}
+
+function handleNextMistake() {
+  if (!currentQuiz || currentQuiz.actionKey !== "mistake") return;
+  if (state.mistakes.length === 0) {
+    showToast("🎉 錯題本已經全部清空囉！");
+    closeQuizModal();
+    return;
+  }
+  const nextQ = pickQuestion(true, currentQuiz.question?.id);
+  if (!nextQ) {
+    closeQuizModal();
+    return;
+  }
+  renderQuestionInModal(nextQ, currentQuiz.goalText, false);
 }
 
 function handleQuizContinue() {
@@ -3115,13 +3161,27 @@ function openGachaDetailModal(cardId) {
   el.gachaDetailModal.hidden = false;
 }
 
+let settingsBankView = "past";
+
 function openSettingsModal() {
-  if (questions.length === 0) {
+  if (settingsBankView === "past" && pastExamQuestions.length === 0) {
+    ensurePastExamQuestionsLoaded().then(() => {
+      if (!el.settingsModal.hidden) openSettingsModal();
+    });
+  } else if (settingsBankView === "ai" && questions.length === 0) {
     ensureQuestionsLoaded().then(() => {
       if (!el.settingsModal.hidden) openSettingsModal();
     });
   }
-  const subjects = ["ALL", ...new Set(questions.map((q) => q.subject))];
+
+  if (el.settingsBankChips) {
+    el.settingsBankChips.querySelectorAll("button[data-sbank]").forEach((b) => {
+      b.classList.toggle("active", b.dataset.sbank === settingsBankView);
+    });
+  }
+
+  const bankList = settingsBankView === "past" ? pastExamQuestions : questions;
+  const subjects = ["ALL", ...new Set(bankList.map((q) => q.subject))];
   el.subjectChips.innerHTML = "";
   for (const sub of subjects) {
     const btn = document.createElement("button");
@@ -3130,7 +3190,7 @@ function openSettingsModal() {
     btn.textContent = sub === "ALL" ? "全部考科" : sub;
     btn.addEventListener("click", () => {
       state.subjectFilter = sub;
-      saveState();
+      saveState(false);
       render();
       openSettingsModal();
     });
@@ -3139,17 +3199,27 @@ function openSettingsModal() {
 
   const activePool =
     state.subjectFilter === "ALL"
-      ? questions
-      : questions.filter((q) => q.subject === state.subjectFilter);
+      ? bankList
+      : bankList.filter((q) => q.subject === state.subjectFilter);
   const solvedSet = new Set(Array.isArray(state.solvedIds) ? state.solvedIds : []);
   const solvedInPool = activePool.filter((q) => solvedSet.has(q.id)).length;
 
-  el.statTotalQ.textContent = questions.length;
+  el.statTotalQ.textContent = bankList.length;
   if (el.statCycleSolved) el.statCycleSolved.textContent = `${solvedInPool}/${activePool.length}`;
-  el.statCorrect.textContent = state.totalCorrect;
-  const rate =
-    state.totalAnswered > 0 ? Math.round((state.totalCorrect / state.totalAnswered) * 100) : 0;
-  el.statRate.textContent = `${rate}%`;
+
+  const bStat = state.bankStats?.[settingsBankView];
+  if (bStat && bStat.answered > 0) {
+    el.statCorrect.textContent = bStat.correct;
+    el.statRate.textContent = `${Math.round((bStat.correct / bStat.answered) * 100)}%`;
+  } else if (settingsBankView === "ai" && !bStat) {
+    el.statCorrect.textContent = state.totalCorrect;
+    const rate =
+      state.totalAnswered > 0 ? Math.round((state.totalCorrect / state.totalAnswered) * 100) : 0;
+    el.statRate.textContent = `${rate}%`;
+  } else {
+    el.statCorrect.textContent = 0;
+    el.statRate.textContent = "0%";
+  }
   el.backupMsg.textContent = "";
   el.settingsModal.hidden = false;
 }
@@ -3330,7 +3400,17 @@ if (el.practiceMistakeBtn) el.practiceMistakeBtn.addEventListener("click", () =>
 if (el.openShop) el.openShop.addEventListener("click", openShopModal);
 if (el.closeShop) el.closeShop.addEventListener("click", () => (el.shopModal.hidden = true));
 if (el.closeQuiz) el.closeQuiz.addEventListener("click", closeQuizModal);
+if (el.quizNextMistake) el.quizNextMistake.addEventListener("click", handleNextMistake);
 if (el.quizContinue) el.quizContinue.addEventListener("click", handleQuizContinue);
+if (el.quickGachaBtn) el.quickGachaBtn.addEventListener("click", openGachaModal);
+if (el.settingsBankChips) {
+  el.settingsBankChips.addEventListener("click", (e) => {
+    const chip = e.target.closest("button[data-sbank]");
+    if (!chip) return;
+    settingsBankView = chip.dataset.sbank;
+    openSettingsModal();
+  });
+}
 if (el.openSettings) el.openSettings.addEventListener("click", openSettingsModal);
 if (el.quickSubjectBtn) el.quickSubjectBtn.addEventListener("click", openSettingsModal);
 if (el.closeSettings) el.closeSettings.addEventListener("click", () => (el.settingsModal.hidden = true));
@@ -4655,9 +4735,15 @@ async function handlePkAnswer(selectedIdx) {
   if (isCorrect) {
     s.score += 1;
     state.totalCorrect += 1;
-    if (s.kind === "pk" || s.kind === "coop") recordSolved(q.id);
+    if (s.kind === "pk" || s.kind === "coop") {
+      recordSolved(q.id);
+      recordBankAnswer(q.id, true);
+    }
   } else {
-    if (s.kind === "pk" || s.kind === "coop") recordMistake(q.id);
+    if (s.kind === "pk" || s.kind === "coop") {
+      recordMistake(q.id);
+      recordBankAnswer(q.id, false);
+    }
   }
   state.totalAnswered += 1;
   saveState();
@@ -5575,7 +5661,7 @@ function bindSocialEvents() {
     el.bankToggleBtn.addEventListener("click", async () => {
       const next = state.questionBankMode === "ai" ? "past" : "ai";
       state.questionBankMode = next;
-      saveState();
+      saveState(false);
       render();
       if (next === "past") {
         await ensurePastExamQuestionsLoaded();

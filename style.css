@@ -3785,3 +3785,40 @@ button,
   max-height: 180px;
   overflow-y: auto;
 }
+
+/* Main Screen Quick Gacha Entrance Button */
+.pet-header-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.quick-gacha-btn {
+  border: 1.5px solid #f59e0b;
+  background: linear-gradient(135deg, #fffbeb 0%, #fde68a 52%, #fbcfe8 100%);
+  color: #831843;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(245, 158, 11, 0.22);
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+  white-space: nowrap;
+}
+
+.quick-gacha-btn:active {
+  transform: scale(0.94);
+  box-shadow: 0 1px 4px rgba(245, 158, 11, 0.2);
+}
+
+.quiz-feedback-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+#quiz-next-mistake {
+  background: linear-gradient(135deg, #f97316, #ea580c);
+}
