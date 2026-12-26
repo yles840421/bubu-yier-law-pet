@@ -1866,10 +1866,6 @@ function useQuizProp(propId) {
 
 function renderQuestionInModal(q, goalText, isBlitz = false, preserveBuffs = false) {
   const indexed = q.options.map((text, idx) => ({ text, isCorrect: idx === q.answer }));
-  for (let i = indexed.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [indexed[i], indexed[j]] = [indexed[j], indexed[i]];
-  }
 
   const prevBuffs = preserveBuffs && currentQuiz.buffs ? currentQuiz.buffs : null;
   currentQuiz.question = q;
