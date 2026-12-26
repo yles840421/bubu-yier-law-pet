@@ -3943,3 +3943,82 @@ button,
     font-size: 0.7rem;
   }
 }
+
+/* Main Screen Daily Lucky Fortune Reminder Button */
+.main-lucky-btn {
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 10px 14px;
+  border: 1.5px solid #f59e0b;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #fff7ed 0%, #fde68a 55%, #fed7aa 100%);
+  color: #9a3412;
+  font-size: 0.9rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.22);
+  transition: transform 0.14s ease;
+}
+
+.main-lucky-btn:active {
+  transform: scale(0.97);
+}
+
+/* Quick Gacha Draw Modal */
+.gacha-modal-stats {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  background: #fff8f1;
+  border: 1px solid #f0dfd2;
+  border-radius: 12px;
+  padding: 8px 12px;
+  font-size: 0.8rem;
+  color: #5c4033;
+}
+
+.gacha-modal-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gacha-modal-subrow {
+  display: flex;
+  gap: 8px;
+}
+
+.gacha-modal-subrow button {
+  flex: 1;
+}
+
+/* Lucky Fortune Result Modal */
+.lucky-pop-card {
+  text-align: center;
+}
+
+.lucky-modal-grade {
+  font-size: 1.45rem;
+  font-weight: 900;
+  color: #b45309;
+  margin: 10px 0 4px;
+}
+
+.lucky-modal-coins {
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: #dc2626;
+  background: #fef3c7;
+  border: 1.5px solid #f59e0b;
+  border-radius: 999px;
+  display: inline-block;
+  padding: 4px 16px;
+  margin: 6px 0 10px;
+}
+
+.lucky-modal-quote {
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: #4a3529;
+  margin: 0 0 14px;
+}

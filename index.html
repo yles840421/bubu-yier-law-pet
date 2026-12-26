@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon" href="assets/bubu-idle.png" />
   <link rel="manifest" href="manifest.webmanifest" />
 
-  <link rel="stylesheet" href="style.css?v=46" />
+  <link rel="stylesheet" href="style.css?v=47" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body ontouchstart="">
@@ -44,6 +44,7 @@
 
     <!-- TAB 1: PET CARE -->
     <div id="tab-pet" class="tab-view active">
+      <button type="button" id="main-lucky-btn" class="main-lucky-btn" hidden>🧧 抽今日法學幸運籤</button>
       <main class="stage-card">
         <div class="pet-header">
           <div>
@@ -788,8 +789,46 @@
     </div>
   </div>
 
+  <!-- Quick Gacha Draw Modal (Directly on Main Screen) -->
+  <div id="gacha-draw-modal" class="modal-backdrop" hidden>
+    <div class="modal-card gacha-draw-card" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3>🎰 司律幸運扭蛋機</h3>
+        <button type="button" id="close-gacha-draw" class="close-btn" aria-label="關閉">✕</button>
+      </div>
+      <div class="gacha-modal-stats">
+        <span>🪙 熊幣：<strong id="gd-coins">0</strong></span>
+        <span>✨ 積分：<strong id="gd-points">0</strong></span>
+        <span>🎯 保底：<strong id="gd-pity">0/10</strong></span>
+      </div>
+      <p class="cloud-auth-hint" style="margin:6px 0 12px;">收集 50 張布布與一二司律紀念卡！重複抽到可自動升星（5星 → 5鑽 → 5愛心）解鎖專屬彩蛋對話。</p>
+      <div class="gacha-modal-actions">
+        <button type="button" id="gd-pull-one" class="primary-btn">🎲 單抽（🪙 200）</button>
+        <button type="button" id="gd-pull-ten" class="primary-btn gacha-ten-btn">✨ 十連抽（🪙 1,800）</button>
+        <div class="gacha-modal-subrow">
+          <button type="button" id="gd-pull-test" class="secondary-btn">🧪 免費測試轉蛋</button>
+          <button type="button" id="gd-open-album" class="secondary-btn">🎴 開啟紀念卡冊</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Screen Daily Lucky Fortune Result Modal -->
+  <div id="lucky-result-modal" class="modal-backdrop" hidden>
+    <div class="modal-card lucky-pop-card" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3>🧧 今日法學幸運籤</h3>
+        <button type="button" id="close-lucky-modal" class="close-btn" aria-label="關閉">✕</button>
+      </div>
+      <div id="lucky-modal-grade" class="lucky-modal-grade"></div>
+      <div id="lucky-modal-coins" class="lucky-modal-coins"></div>
+      <p id="lucky-modal-quote" class="lucky-modal-quote"></p>
+      <button type="button" id="lucky-modal-ok" class="primary-btn">收下好運！</button>
+    </div>
+  </div>
+
   <div id="app-toast" class="app-toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="app.js?v=46"></script>
+  <script type="module" src="app.js?v=47"></script>
 </body>
 </html>

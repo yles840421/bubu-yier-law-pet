@@ -7,6 +7,8 @@ export const ACH_CATEGORIES = [
   { key: "subject", label: "⚖️ 考科專精" },
   { key: "care", label: "🐻 寵物養成" },
   { key: "couple", label: "💕 約會相處" },
+  { key: "social", label: "🤝 好友共學" },
+  { key: "gacha", label: "🎴 抽卡圖鑑" },
   { key: "challenge", label: "⚡ 挑戰藏品" },
 ];
 
@@ -138,4 +140,224 @@ export const ACHIEVEMENTS = [
   { id: "mis_30", cat: "challenge", icon: "🛡️", name: "零破綻考場神盾", desc: "錯題本雪恥 30 題", reward: 160, progress: (s) => [s.stats?.mistakesFixed || 0, 30], check: (s) => (s.stats?.mistakesFixed || 0) >= 30 },
   { id: "lucky_1", cat: "challenge", icon: "🎰", name: "開運第一籤", desc: "抽每日幸運籤 1 次", reward: 20, progress: (s) => [s.stats?.luckyDraws || 0, 1], check: (s) => (s.stats?.luckyDraws || 0) >= 1 },
   { id: "lucky_7", cat: "challenge", icon: "🍀", name: "七日幸運星", desc: "抽每日幸運籤 7 次", reward: 100, progress: (s) => [s.stats?.luckyDraws || 0, 7], check: (s) => (s.stats?.luckyDraws || 0) >= 7 },
+
+  // ================= 9. 八大考科高階傳說專精 (16) =================
+  ...(() => {
+    const adv = [];
+    const advTiers = [
+      { count: 100, reward: 200, suffix: "大宗師" },
+      { count: 250, reward: 400, suffix: "神話" },
+    ];
+    SUBJECT_ACH_SPECS.forEach((spec, sIdx) => {
+      advTiers.forEach((t) => {
+        adv.push({
+          id: `sub_adv_${sIdx}_${t.count}`,
+          cat: "subject",
+          icon: spec.icon,
+          name: `${spec.sub.slice(0, 2)}${t.suffix}`,
+          desc: `${spec.sub}累計答對 ${t.count} 題`,
+          reward: t.reward,
+          progress: (s) => [s.stats?.subjectCorrect?.[spec.sub] || 0, t.count],
+          check: (s) => (s.stats?.subjectCorrect?.[spec.sub] || 0) >= t.count,
+        });
+      });
+    });
+    return adv;
+  })(),
+
+  // ================= 10. 司律歷屆考古題與法條專精 (20) =================
+  ...(() => {
+    const pastCount = (s) =>
+      Math.max(
+        s.bankStats?.past?.correct || 0,
+        (s.solvedIds || []).filter((id) => String(id).startsWith("past-")).length
+      );
+    const pastTiers = [
+      [10, "📜", "考古題初體驗", 40],
+      [30, "📜", "歷屆入門生", 60],
+      [80, "📖", "真題熟練熊", 100],
+      [150, "📖", "考點雷達開啟", 150],
+      [300, "⚖️", "三百真題達人", 220],
+      [500, "⚖️", "五百考古悍將", 300],
+      [800, "🏛️", "八百題海征服", 420],
+      [1200, "🏛️", "千題考古王者", 550],
+      [2000, "👑", "歷屆試題霸主", 800],
+      [3657, "🌟", "3657全真題制霸", 1500],
+    ];
+    const statTiers = [
+      [1, "🔍", "第一次翻法條", 25],
+      [5, "🔍", "條文查閱新手", 40],
+      [15, "📑", "六法小書童", 65],
+      [30, "📑", "條文精準對照", 95],
+      [60, "📚", "法條活字典", 140],
+      [100, "📚", "百條精通大師", 200],
+      [200, "🏆", "人形六法全書", 350],
+    ];
+    const aiCount = (s) => s.bankStats?.ai?.correct || 0;
+    const aiTiers = [
+      [20, "🤖", "原題庫暖身熊", 40],
+      [100, "🤖", "原題庫百題斬", 120],
+      [300, "🤖", "雙題庫雙修王", 260],
+    ];
+    return [
+      ...pastTiers.map(([n, icon, name, reward]) => ({
+        id: `past_c_${n}`,
+        cat: "quiz",
+        icon,
+        name,
+        desc: `司律歷屆考古題累計答對 ${n} 題`,
+        reward,
+        progress: (s) => [pastCount(s), n],
+        check: (s) => pastCount(s) >= n,
+      })),
+      ...statTiers.map(([n, icon, name, reward]) => ({
+        id: `statute_${n}`,
+        cat: "quiz",
+        icon,
+        name,
+        desc: `於詳解點擊展開法條全文達 ${n} 次`,
+        reward,
+        progress: (s) => [s.stats?.statuteLookups || 0, n],
+        check: (s) => (s.stats?.statuteLookups || 0) >= n,
+      })),
+      ...aiTiers.map(([n, icon, name, reward]) => ({
+        id: `ai_c_${n}`,
+        cat: "quiz",
+        icon,
+        name,
+        desc: `原題庫累計答對 ${n} 題`,
+        reward,
+        progress: (s) => [aiCount(s), n],
+        check: (s) => aiCount(s) >= n,
+      })),
+    ];
+  })(),
+
+  // ================= 11. 好友互動與共學競賽 (22) =================
+  ...[
+    ["fr_1", "🤝", "初遇司律戰友", "擁有 1 位司律好友", 50, (s) => s.stats?.friendsCount || 0, 1],
+    ["fr_3", "🤝", "三人讀書小隊", "擁有 3 位司律好友", 100, (s) => s.stats?.friendsCount || 0, 3],
+    ["fr_5", "👥", "五人黃金讀書會", "擁有 5 位司律好友", 160, (s) => s.stats?.friendsCount || 0, 5],
+    ["fr_10", "🌟", "法界人氣王熊", "擁有 10 位司律好友", 300, (s) => s.stats?.friendsCount || 0, 10],
+    ["aff_lv3", "☕", "咖啡戰友認證", "任一好友感情達 Lv.3", 80, (s) => s.stats?.maxFriendAffinityLv || 1, 3],
+    ["aff_lv5", "⚖️", "訴狀好夥伴", "任一好友感情達 Lv.5", 150, (s) => s.stats?.maxFriendAffinityLv || 1, 5],
+    ["aff_lv8", "💎", "黃金鐵桿戰友", "任一好友感情達 Lv.8", 280, (s) => s.stats?.maxFriendAffinityLv || 1, 8],
+    ["aff_lv10", "💖", "靈魂伴侶熊認證", "任一好友感情達 Lv.10", 500, (s) => s.stats?.maxFriendAffinityLv || 1, 10],
+    ["pk_play_1", "⚔️", "初試啼聲 PK", "完成 1 場好友 PK", 40, (s) => s.stats?.pkCompleted || 0, 1],
+    ["pk_play_5", "⚔️", "PK 常勝約戰王", "完成 5 場好友 PK", 100, (s) => s.stats?.pkCompleted || 0, 5],
+    ["pk_play_20", "🔥", "二十場法學決鬥", "完成 20 場好友 PK", 240, (s) => s.stats?.pkCompleted || 0, 20],
+    ["pk_win_1", "🏆", "PK 首勝到手", "好友 PK 獲勝 1 場", 60, (s) => s.stats?.pkWins || 0, 1],
+    ["pk_win_5", "🏆", "五勝擂台霸主", "好友 PK 獲勝 5 場", 160, (s) => s.stats?.pkWins || 0, 5],
+    ["pk_win_15", "👑", "司律決鬥之王", "好友 PK 獲勝 15 場", 360, (s) => s.stats?.pkWins || 0, 15],
+    ["coop_1", "🤝", "首次協力通關", "雙人協力通關 1 場", 60, (s) => s.stats?.coopPassed || 0, 1],
+    ["coop_5", "🤝", "默契搭檔五連", "雙人協力通關 5 場", 160, (s) => s.stats?.coopPassed || 0, 5],
+    ["coop_15", "🌟", "無敵協力雙熊", "雙人協力通關 15 場", 360, (s) => s.stats?.coopPassed || 0, 15],
+    ["ct_3", "🔥", "共學三日連勝", "共學契約連勝達 3 天", 80, (s) => s.stats?.maxContractStreak || 0, 3],
+    ["ct_7", "🔥", "共學七日不間斷", "共學契約連勝達 7 天", 180, (s) => s.stats?.maxContractStreak || 0, 7],
+    ["ct_14", "💎", "雙週共學神隊友", "共學契約連勝達 14 天", 350, (s) => s.stats?.maxContractStreak || 0, 14],
+    ["soc_10", "💌", "暖心應援小天使", "打氣/送餐/私訊/留言累計 10 次", 80, (s) => s.stats?.socialActions || 0, 10],
+    ["soc_50", "💖", "司律社交暖男熊", "打氣/送餐/私訊/留言累計 50 次", 240, (s) => s.stats?.socialActions || 0, 50],
+  ].map(([id, icon, name, desc, reward, fn, target]) => ({
+    id,
+    cat: "social",
+    icon,
+    name,
+    desc,
+    reward,
+    progress: (s) => [fn(s), target],
+    check: (s) => fn(s) >= target,
+  })),
+
+  // ================= 12. 扭蛋收集與卡牌升星 (18) =================
+  ...(() => {
+    const ownedCnt = (s) => Object.keys(s.gacha?.owned || {}).length;
+    const totalPulls = (s) => s.gacha?.totalPulls || 0;
+    const maxRank = (s) => {
+      const owned = s.gacha?.owned || {};
+      return Math.max(0, ...Object.values(owned).map((c) => Math.min(15, Number(c) || 0)));
+    };
+    const ssrCount = (s) => {
+      const owned = s.gacha?.owned || {};
+      return ["g46", "g47", "g48", "g49", "g50"].filter((id) => (owned[id] || 0) > 0).length;
+    };
+    return [
+      ["g_pull_1", "🎲", "首次轉蛋開箱", "扭蛋抽卡 1 次", 30, totalPulls, 1],
+      ["g_pull_10", "🎲", "十抽入門玩家", "扭蛋累計抽卡 10 次", 80, totalPulls, 10],
+      ["g_pull_30", "✨", "三十抽扭蛋迷", "扭蛋累計抽卡 30 次", 160, totalPulls, 30],
+      ["g_pull_60", "✨", "六十抽狂熱收藏", "扭蛋累計抽卡 60 次", 260, totalPulls, 60],
+      ["g_pull_120", "👑", "百抽扭蛋大富翁", "扭蛋累計抽卡 120 次", 450, totalPulls, 120],
+      ["g_own_5", "🎴", "圖鑑五張起手", "收集 5 種紀念卡", 50, ownedCnt, 5],
+      ["g_own_15", "🎴", "圖鑑十五張達成", "收集 15 種紀念卡", 120, ownedCnt, 15],
+      ["g_own_25", "📚", "卡冊半數收藏", "收集 25 種紀念卡", 220, ownedCnt, 25],
+      ["g_own_35", "📚", "卡冊資深藏家", "收集 35 種紀念卡", 340, ownedCnt, 35],
+      ["g_own_45", "💎", "差一步全圖鑑", "收集 45 種紀念卡", 500, ownedCnt, 45],
+      ["g_own_50", "👑", "50張全圖鑑大滿貫", "集滿全部 50 種紀念卡", 1000, ownedCnt, 50],
+      ["g_ssr_1", "🌟", "首張 SSR 降臨", "抽中 1 種 SSR 紀念卡", 150, ssrCount, 1],
+      ["g_ssr_3", "🌟", "三張 SSR 歐皇", "收集 3 種 SSR 紀念卡", 350, ssrCount, 3],
+      ["g_ssr_5", "👑", "五張 SSR 全制霸", "集滿全部 5 種 SSR 紀念卡", 800, ssrCount, 5],
+      ["g_rk_3", "⭐", "三星進階卡牌", "任一卡牌升至 3 星", 60, maxRank, 3],
+      ["g_rk_5", "⭐", "五星閃耀卡牌", "任一卡牌升至 5 星", 150, maxRank, 5],
+      ["g_rk_10", "💎", "五鑽傳奇卡牌", "任一卡牌升至 5 鑽", 350, maxRank, 10],
+      ["g_rk_15", "💖", "五愛心極致滿星", "任一卡牌升至 5 愛心滿星", 800, maxRank, 15],
+    ].map(([id, icon, name, desc, reward, fn, target]) => ({
+      id,
+      cat: "gacha",
+      icon,
+      name,
+      desc,
+      reward,
+      progress: (s) => [fn(s), target],
+      check: (s) => fn(s) >= target,
+    }));
+  })(),
+
+  // ================= 13. 雙熊養成、幸運籤與經濟大亨 (14) =================
+  ...[
+    ["lucky_14", "🍀", "十四日好運連連", "抽每日幸運籤 14 次", 160, (s) => s.stats?.luckyDraws || 0, 14],
+    ["lucky_30", "🌟", "滿月幸運之神", "抽每日幸運籤 30 次", 320, (s) => s.stats?.luckyDraws || 0, 30],
+    ["lucky_60", "👑", "六十日開運傳說", "抽每日幸運籤 60 次", 600, (s) => s.stats?.luckyDraws || 0, 60],
+    ["lucky_jackpot", "💎", "5288 歐皇頭獎！", "抽中每日幸運籤 5,288 頭獎", 500, (s) => s.stats?.luckyJackpots || 0, 1],
+    ["coin_5000", "💰", "五千熊幣大富翁", "手頭熊幣達 5,000", 350, (s) => s.coins || 0, 5000],
+    ["coin_10000", "👑", "萬幣司律首富熊", "手頭熊幣達 10,000", 800, (s) => s.coins || 0, 10000],
+    ["feed_50", "🍜", "五十餐美食管家", "累計餵食雙熊 50 次", 150, (s) => s.feedCount || 0, 50],
+    ["feed_150", "🍜", "百五餐五星主廚", "累計餵食雙熊 150 次", 350, (s) => s.feedCount || 0, 150],
+    ["play_30", "🎠", "遊樂園常客熊", "累計陪雙熊玩樂 30 次", 120, (s) => s.stats?.playCount || 0, 30],
+    ["play_100", "🎠", "百次歡樂玩伴", "累計陪雙熊玩樂 100 次", 300, (s) => s.stats?.playCount || 0, 100],
+    ["out_30", "🎒", "環島旅遊小熊", "累計帶雙熊出遊 30 次", 120, (s) => s.stats?.outingCount || 0, 30],
+    ["out_100", "✈️", "百次冒險旅伴", "累計帶雙熊出遊 100 次", 300, (s) => s.stats?.outingCount || 0, 100],
+    ["bubu_lv10", "👑", "布布十級傳說熊", "布布等級達 Lv.10", 300, (s) => s.pets?.bubu?.level || 1, 10],
+    ["yier_lv10", "👑", "一二十級傳說熊", "一二等級達 Lv.10", 300, (s) => s.pets?.yier?.level || 1, 10],
+  ].map(([id, icon, name, desc, reward, fn, target]) => ({
+    id,
+    cat: "care",
+    icon,
+    name,
+    desc,
+    reward,
+    progress: (s) => [fn(s), target],
+    check: (s) => fn(s) >= target,
+  })),
+
+  // ================= 14. 錯題雪恥、閃電戰與道具大師 (10) =================
+  ...[
+    ["mis_5", "📕", "五題盲點突破", "錯題本雪恥 5 題", 50, (s) => s.stats?.mistakesFixed || 0, 5],
+    ["mis_20", "🧹", "二十題錯題剋星", "錯題本雪恥 20 題", 120, (s) => s.stats?.mistakesFixed || 0, 20],
+    ["mis_60", "🛡️", "六十題無懈可擊", "錯題本雪恥 60 題", 260, (s) => s.stats?.mistakesFixed || 0, 60],
+    ["mis_120", "👑", "百二錯題終結者", "錯題本雪恥 120 題", 500, (s) => s.stats?.mistakesFixed || 0, 120],
+    ["prop_1", "🎒", "初試考場外掛", "使用考場外掛道具 1 次", 30, (s) => s.stats?.propsUsed || 0, 1],
+    ["prop_10", "🎒", "道具戰術高手", "累計使用考場外掛 10 次", 90, (s) => s.stats?.propsUsed || 0, 10],
+    ["prop_30", "✨", "外掛道具大師", "累計使用考場外掛 30 次", 200, (s) => s.stats?.propsUsed || 0, 30],
+    ["prop_80", "👑", "合法外掛神人", "累計使用考場外掛 80 次", 420, (s) => s.stats?.propsUsed || 0, 80],
+    ["blitz_35", "⚡", "極速三十五題", "60秒閃電戰單局對 35 題", 500, (s) => s.blitzBest || 0, 35],
+    ["str_100", "🔥", "百連對法學之神", "連續答對達 100 題", 600, (s) => s.bestStreak || 0, 100],
+  ].map(([id, icon, name, desc, reward, fn, target]) => ({
+    id,
+    cat: "challenge",
+    icon,
+    name,
+    desc,
+    reward,
+    progress: (s) => [fn(s), target],
+    check: (s) => fn(s) >= target,
+  })),
 ];

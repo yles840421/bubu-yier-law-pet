@@ -1,5 +1,5 @@
 import { PixelTheater, SCENARIOS } from "./pixel_theater.js?v=12";
-import { ACHIEVEMENTS, ACH_CATEGORIES } from "./achievements.js?v=17";
+import { ACHIEVEMENTS, ACH_CATEGORIES } from "./achievements.js?v=47";
 import {
   GACHA_COST,
   GACHA_TEN_COST,
@@ -264,11 +264,23 @@ const COUPLE_TITLES = [
 ];
 
 const LUCKY_FORTUNES = [
-  { grade: "🌟 上榜大吉", coins: 50, quote: "今天手感發燙！考點法條一眼就看穿，布布與一二替你歡呼！" },
-  { grade: "✨ 法學大吉", coins: 40, quote: "構成要件與實務見解全都清晰無比，適合來場 60 秒閃電戰！" },
-  { grade: "🍀 順心吉", coins: 30, quote: "穩紮穩打就是最強的實力，記得帶布布和一二去約會放鬆喔！" },
-  { grade: "🌸 小確幸吉", coins: 25, quote: "答錯一兩題沒關係，收進錯題本就是多賺一分上榜實力！" },
+  { grade: "👑 金榜特吉（頭獎）", coins: 5288, weight: 5, jackpot: true, quote: "傳說級歐皇降臨！雙熊敲響黃金法槌，司律必上榜！" },
+  { grade: "🌟 狀元大吉", coins: 888, weight: 8, quote: "手感發燙！爭點一眼看穿，今天刷題勢如破竹！" },
+  { grade: "✨ 法學上吉", coins: 500, weight: 15, quote: "實務見解與法條通通記牢，適合來場 PK 或協力！" },
+  { grade: "🍀 順心吉", coins: 320, weight: 27, quote: "穩紮穩打就是最強實力，記得抽張紀念卡犒賞自己！" },
+  { grade: "🌸 小確幸吉", coins: 200, weight: 25, quote: "剛好夠轉一顆扭蛋！輕鬆刷題累積上榜實力！" },
+  { grade: "🧸 雙熊加油籤", coins: 100, weight: 20, quote: "雙熊抱抱你！慢慢來也沒關係，每天進步一點點！" },
 ];
+
+function pickWeightedFortune() {
+  const total = LUCKY_FORTUNES.reduce((sum, f) => sum + (f.weight || 1), 0);
+  let r = Math.random() * total;
+  for (const f of LUCKY_FORTUNES) {
+    r -= f.weight || 1;
+    if (r <= 0) return f;
+  }
+  return LUCKY_FORTUNES[LUCKY_FORTUNES.length - 1];
+}
 
 const PET_META = {
   bubu: {
@@ -1536,6 +1548,10 @@ function render() {
   if (el.dotYier) el.dotYier.hidden = !needsCare(state.pets.yier);
 
   el.coinCount.textContent = state.coins;
+  const mainLuckyBtn = document.getElementById("main-lucky-btn");
+  if (mainLuckyBtn) {
+    mainLuckyBtn.hidden = state.lastLuckyDate === todayKey();
+  }
   if (el.bankToggleBtn) {
     const isPast = state.questionBankMode !== "ai";
     el.bankToggleBtn.textContent = isPast ? "📜 考古題" : "🤖 原題庫";
@@ -3365,17 +3381,7 @@ if (el.openPropShop) el.openPropShop.addEventListener("click", openPropShopModal
 if (el.closePropShop) el.closePropShop.addEventListener("click", () => (el.propShopModal.hidden = true));
 
 if (el.drawLuckyBtn) {
-  el.drawLuckyBtn.addEventListener("click", () => {
-    if (state.lastLuckyDate === todayKey()) return;
-    const f = LUCKY_FORTUNES[Math.floor(Math.random() * LUCKY_FORTUNES.length)];
-    state.lastLuckyDate = todayKey();
-    state.stats.luckyDraws = (state.stats.luckyDraws || 0) + 1;
-    state.coins += f.coins;
-    saveState();
-    el.luckyResult.innerHTML = `<strong>${f.grade}（免費獲得 🪙 +${f.coins} 熊幣）</strong><br/>${f.quote}`;
-    el.luckyResult.hidden = false;
-    render();
-  });
+  el.drawLuckyBtn.addEventListener("click", () => performDailyLuckyDraw(false));
 }
 
 if (el.achClaimAll) {
@@ -3405,13 +3411,104 @@ if (el.closeQuiz) el.closeQuiz.addEventListener("click", closeQuizModal);
 if (el.quizNextMistake) el.quizNextMistake.addEventListener("click", handleNextMistake);
 if (el.quizContinue) el.quizContinue.addEventListener("click", handleQuizContinue);
 if (el.quickGachaBtn) el.quickGachaBtn.addEventListener("click", openGachaAlbumModal);
+function openGachaDrawModal() {
+  const m = document.getElementById("gacha-draw-modal");
+  if (!m) return;
+  const cEl = document.getElementById("gd-coins");
+  const pEl = document.getElementById("gd-points");
+  const pityEl = document.getElementById("gd-pity");
+  if (cEl) cEl.textContent = state.coins || 0;
+  if (pEl) pEl.textContent = state.gacha?.points || 0;
+  if (pityEl) pityEl.textContent = `${state.gacha?.pity || 0}/${GACHA_PITY_LIMIT}`;
+  m.hidden = false;
+}
+
+function performDailyLuckyDraw(showModal = false) {
+  if (state.lastLuckyDate === todayKey()) {
+    showToast("今天已經抽過幸運籤囉，明天再來試手氣！");
+    return;
+  }
+  const f = pickWeightedFortune();
+  state.lastLuckyDate = todayKey();
+  state.stats.luckyDraws = (state.stats.luckyDraws || 0) + 1;
+  if (f.jackpot) {
+    state.stats.luckyJackpots = (state.stats.luckyJackpots || 0) + 1;
+  }
+  state.coins += f.coins;
+  saveState();
+  if (el.luckyResult) {
+    el.luckyResult.innerHTML = `<strong>${f.grade}（免費獲得 🪙 +${f.coins} 熊幣）</strong><br/>${f.quote}`;
+    el.luckyResult.hidden = false;
+  }
+  if (showModal) {
+    const lModal = document.getElementById("lucky-result-modal");
+    const gEl = document.getElementById("lucky-modal-grade");
+    const cEl = document.getElementById("lucky-modal-coins");
+    const qEl = document.getElementById("lucky-modal-quote");
+    if (gEl) gEl.textContent = f.grade;
+    if (cEl) cEl.textContent = `🪙 +${f.coins.toLocaleString()} 熊幣`;
+    if (qEl) qEl.textContent = f.quote;
+    if (lModal) lModal.hidden = false;
+  }
+  render();
+}
+
 const quickDrawBtn = document.getElementById("quick-draw-btn");
 if (quickDrawBtn) {
-  quickDrawBtn.addEventListener("click", () => {
-    switchTab("hub");
-    const gachaSec = document.querySelector("#tab-hub .gacha-card");
-    if (gachaSec) gachaSec.scrollIntoView({ behavior: "smooth", block: "start" });
+  quickDrawBtn.addEventListener("click", openGachaDrawModal);
+}
+const gachaDrawModal = document.getElementById("gacha-draw-modal");
+const closeGachaDraw = document.getElementById("close-gacha-draw");
+if (closeGachaDraw && gachaDrawModal) {
+  closeGachaDraw.addEventListener("click", () => (gachaDrawModal.hidden = true));
+  gachaDrawModal.addEventListener("click", (e) => {
+    if (e.target === gachaDrawModal) gachaDrawModal.hidden = true;
   });
+}
+const gdPullOne = document.getElementById("gd-pull-one");
+const gdPullTen = document.getElementById("gd-pull-ten");
+const gdPullTest = document.getElementById("gd-pull-test");
+const gdOpenAlbum = document.getElementById("gd-open-album");
+if (gdPullOne) {
+  gdPullOne.addEventListener("click", () => {
+    if (gachaDrawModal) gachaDrawModal.hidden = true;
+    el.gachaPullOne?.click();
+  });
+}
+if (gdPullTen) {
+  gdPullTen.addEventListener("click", () => {
+    if (gachaDrawModal) gachaDrawModal.hidden = true;
+    el.gachaPullTen?.click();
+  });
+}
+if (gdPullTest) {
+  gdPullTest.addEventListener("click", () => {
+    if (gachaDrawModal) gachaDrawModal.hidden = true;
+    el.gachaPullTest?.click();
+  });
+}
+if (gdOpenAlbum) {
+  gdOpenAlbum.addEventListener("click", () => {
+    if (gachaDrawModal) gachaDrawModal.hidden = true;
+    openGachaAlbumModal();
+  });
+}
+
+const mainLuckyBtnEl = document.getElementById("main-lucky-btn");
+if (mainLuckyBtnEl) {
+  mainLuckyBtnEl.addEventListener("click", () => performDailyLuckyDraw(true));
+}
+const luckyResultModal = document.getElementById("lucky-result-modal");
+const closeLuckyModal = document.getElementById("close-lucky-modal");
+const luckyModalOk = document.getElementById("lucky-modal-ok");
+if (closeLuckyModal && luckyResultModal) {
+  closeLuckyModal.addEventListener("click", () => (luckyResultModal.hidden = true));
+  luckyResultModal.addEventListener("click", (e) => {
+    if (e.target === luckyResultModal) luckyResultModal.hidden = true;
+  });
+}
+if (luckyModalOk && luckyResultModal) {
+  luckyModalOk.addEventListener("click", () => (luckyResultModal.hidden = true));
 }
 if (el.settingsBankChips) {
   el.settingsBankChips.addEventListener("click", (e) => {
@@ -3904,6 +4001,8 @@ async function handleStatuteClick(btn, scopeContainer) {
     drawer.innerHTML = `<div class="statute-card-head"><span>📜 ${escapeHtml(law)} ${escapeHtml(art)}</span></div><div class="statute-card-body">此法規暫未收錄於本機 20 部核心法條庫中。</div>`;
     return;
   }
+  state.stats.statuteLookups = (state.stats.statuteLookups || 0) + 1;
+  saveState(false);
   const metaParts = [found.chapter, found.latest_amendment].filter(Boolean).join("・");
   drawer.innerHTML = `<div class="statute-card-head"><span>📜 ${escapeHtml(found.lawName)} ${escapeHtml(found.article_no)}</span>${
     metaParts ? `<span class="statute-meta">${escapeHtml(metaParts)}</span>` : ""
@@ -5878,6 +5977,11 @@ function startSocialRealtimeListeners(user) {
 async function init() {
   initTouchFeedback();
   applyTimeDecay();
+  if (!state.luckyResetV47) {
+    state.lastLuckyDate = "";
+    state.luckyResetV47 = true;
+    saveState();
+  }
   if (el.pixelCanvas) {
     theater = new PixelTheater(el.pixelCanvas);
     lockDateTheater();
