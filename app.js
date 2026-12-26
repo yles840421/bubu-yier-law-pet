@@ -3202,24 +3202,24 @@ function openSettingsModal() {
       ? bankList
       : bankList.filter((q) => q.subject === state.subjectFilter);
   const solvedSet = new Set(Array.isArray(state.solvedIds) ? state.solvedIds : []);
+  const mistakeSet = new Set(Array.isArray(state.mistakes) ? state.mistakes : []);
   const solvedInPool = activePool.filter((q) => solvedSet.has(q.id)).length;
+  const solvedInBank = bankList.filter((q) => solvedSet.has(q.id)).length;
+  const mistakesInBank = bankList.filter((q) => mistakeSet.has(q.id)).length;
 
   el.statTotalQ.textContent = bankList.length;
   if (el.statCycleSolved) el.statCycleSolved.textContent = `${solvedInPool}/${activePool.length}`;
 
   const bStat = state.bankStats?.[settingsBankView];
-  if (bStat && bStat.answered > 0) {
-    el.statCorrect.textContent = bStat.correct;
-    el.statRate.textContent = `${Math.round((bStat.correct / bStat.answered) * 100)}%`;
-  } else if (settingsBankView === "ai" && !bStat) {
-    el.statCorrect.textContent = state.totalCorrect;
-    const rate =
-      state.totalAnswered > 0 ? Math.round((state.totalCorrect / state.totalAnswered) * 100) : 0;
-    el.statRate.textContent = `${rate}%`;
-  } else {
-    el.statCorrect.textContent = 0;
-    el.statRate.textContent = "0%";
+  let displayCorrect = Math.max(bStat?.correct || 0, solvedInBank);
+  let displayAnswered = Math.max(bStat?.answered || 0, displayCorrect + mistakesInBank);
+  if (settingsBankView === "ai" && !bStat) {
+    displayCorrect = Math.max(displayCorrect, state.totalCorrect || 0);
+    displayAnswered = Math.max(displayAnswered, state.totalAnswered || 0);
   }
+  el.statCorrect.textContent = displayCorrect;
+  const rate = displayAnswered > 0 ? Math.round((displayCorrect / displayAnswered) * 100) : 0;
+  el.statRate.textContent = `${rate}%`;
   el.backupMsg.textContent = "";
   el.settingsModal.hidden = false;
 }
@@ -3403,6 +3403,14 @@ if (el.closeQuiz) el.closeQuiz.addEventListener("click", closeQuizModal);
 if (el.quizNextMistake) el.quizNextMistake.addEventListener("click", handleNextMistake);
 if (el.quizContinue) el.quizContinue.addEventListener("click", handleQuizContinue);
 if (el.quickGachaBtn) el.quickGachaBtn.addEventListener("click", openGachaAlbumModal);
+const quickDrawBtn = document.getElementById("quick-draw-btn");
+if (quickDrawBtn) {
+  quickDrawBtn.addEventListener("click", () => {
+    switchTab("hub");
+    const gachaSec = document.querySelector("#tab-hub .gacha-card");
+    if (gachaSec) gachaSec.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+}
 if (el.settingsBankChips) {
   el.settingsBankChips.addEventListener("click", (e) => {
     const chip = e.target.closest("button[data-sbank]");
@@ -3552,6 +3560,9 @@ function mergeLocalAndCloudState(localSt, cloudSt) {
   const base = localNewer ? JSON.parse(JSON.stringify(localNorm)) : JSON.parse(JSON.stringify(cloudNorm));
   const other = localNewer ? cloudNorm : localNorm;
 
+  // Always keep this device's preferred activePet (Bubu/Yier) so switching stays remembered
+  base.activePet = localNorm.activePet;
+
   // Union solvedIds, claimedAchievements, couple memories, and keep richer numeric progress
   base.solvedIds = Array.from(new Set([...(base.solvedIds || []), ...(other.solvedIds || [])]));
   base.claimedAchievements = Array.from(new Set([...(base.claimedAchievements || []), ...(other.claimedAchievements || [])]));
@@ -3561,6 +3572,18 @@ function mergeLocalAndCloudState(localSt, cloudSt) {
   base.totalAnswered = Math.max(base.totalAnswered || 0, other.totalAnswered || 0);
   base.bestStreak = Math.max(base.bestStreak || 0, other.bestStreak || 0);
   base.blitzBest = Math.max(base.blitzBest || 0, other.blitzBest || 0);
+
+  // Merge per-bank answer stats
+  base.bankStats = {
+    past: {
+      answered: Math.max(base.bankStats?.past?.answered || 0, other.bankStats?.past?.answered || 0),
+      correct: Math.max(base.bankStats?.past?.correct || 0, other.bankStats?.past?.correct || 0),
+    },
+    ai: {
+      answered: Math.max(base.bankStats?.ai?.answered || 0, other.bankStats?.ai?.answered || 0),
+      correct: Math.max(base.bankStats?.ai?.correct || 0, other.bankStats?.ai?.correct || 0),
+    },
+  };
 
   // Merge gacha owned & card copies/ranks by taking max
   const mergedOwned = { ...(other.gacha?.owned || {}), ...(base.gacha?.owned || {}) };

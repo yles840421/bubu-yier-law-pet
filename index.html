@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon" href="assets/bubu-idle.png" />
   <link rel="manifest" href="manifest.webmanifest" />
 
-  <link rel="stylesheet" href="style.css?v=43" />
+  <link rel="stylesheet" href="style.css?v=44" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body ontouchstart="">
@@ -23,10 +23,10 @@
     <header class="top-bar">
       <div class="pet-switcher" id="pet-switcher" role="tablist" aria-label="切換寵物">
         <button type="button" id="switch-bubu" class="switch-btn active" data-pet="bubu" role="tab" aria-selected="true">
-          🐻 布布<span id="dot-bubu" class="care-dot" hidden></span>
+          布布<span id="dot-bubu" class="care-dot" hidden></span>
         </button>
         <button type="button" id="switch-yier" class="switch-btn" data-pet="yier" role="tab" aria-selected="false">
-          🐼 一二<span id="dot-yier" class="care-dot" hidden></span>
+          一二<span id="dot-yier" class="care-dot" hidden></span>
         </button>
       </div>
       <div class="page-title-pill" id="page-title-pill" hidden>💕 布布 × 一二</div>
@@ -52,7 +52,8 @@
           </div>
           <div class="pet-header-right">
             <div id="streak-badge" class="streak-badge" hidden>🔥 連對 <span id="streak-count">0</span></div>
-            <button type="button" id="quick-gacha-btn" class="quick-gacha-btn" aria-label="開啟司律幸運扭蛋機">🎰 扭蛋機</button>
+            <button type="button" id="quick-draw-btn" class="quick-gacha-btn" aria-label="前往司律幸運扭蛋機">🎰 扭蛋機</button>
+            <button type="button" id="quick-gacha-btn" class="quick-album-btn" aria-label="開啟紀念卡冊">🎴 紀念卡冊</button>
           </div>
         </div>
 
@@ -523,7 +524,7 @@
       </section>
 
       <section class="settings-section">
-        <h4>檢視題庫進度（僅存本機）</h4>
+        <h4>檢視題庫進度（切換檢視不耗同步額度）</h4>
         <div id="settings-bank-chips" class="chip-group">
           <button type="button" class="chip active" data-sbank="past">📜 司律考古題</button>
           <button type="button" class="chip" data-sbank="ai">🤖 原題庫</button>
@@ -789,6 +790,6 @@
 
   <div id="app-toast" class="app-toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="app.js?v=43"></script>
+  <script type="module" src="app.js?v=44"></script>
 </body>
 </html>
