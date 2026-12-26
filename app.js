@@ -3472,19 +3472,19 @@ const gdOpenAlbum = document.getElementById("gd-open-album");
 if (gdPullOne) {
   gdPullOne.addEventListener("click", () => {
     if (gachaDrawModal) gachaDrawModal.hidden = true;
-    el.gachaPullOne?.click();
+    pullGacha(1);
   });
 }
 if (gdPullTen) {
   gdPullTen.addEventListener("click", () => {
     if (gachaDrawModal) gachaDrawModal.hidden = true;
-    el.gachaPullTen?.click();
+    pullGacha(10);
   });
 }
 if (gdPullTest) {
   gdPullTest.addEventListener("click", () => {
     if (gachaDrawModal) gachaDrawModal.hidden = true;
-    el.gachaPullTest?.click();
+    pullGacha(1, { isTest: true });
   });
 }
 if (gdOpenAlbum) {
