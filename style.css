@@ -3843,24 +3843,18 @@ button,
 }
 
 .friends-tabs {
-  display: flex !important;
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  gap: 6px;
-  padding-bottom: 4px;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-}
-
-.friends-tabs::-webkit-scrollbar {
-  display: none;
+  display: grid !important;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+  margin-bottom: 12px;
 }
 
 .friends-tab-btn {
-  flex: 1 0 auto;
   white-space: nowrap;
-  padding: 7px 10px;
-  font-size: 0.8rem;
+  padding: 7px 2px;
+  font-size: 0.74rem;
+  text-align: center;
+  overflow: visible;
 }
 
 .friend-item-card {
@@ -3868,12 +3862,20 @@ button,
 }
 
 .friend-item-top {
+  display: flex;
+  align-items: center;
   gap: 10px;
 }
 
+.friend-item-body-meta {
+  width: 100%;
+  margin: 6px 0 8px;
+}
+
 .friend-item-stats {
-  line-height: 1.45;
-  word-break: break-word;
+  line-height: 1.5;
+  font-size: 0.78rem;
+  word-break: keep-all;
 }
 
 .friend-item-actions {
@@ -3888,8 +3890,25 @@ button,
   padding: 7px 6px;
   font-size: 0.76rem;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow: visible;
+}
+
+.claim-all-gifts-btn {
+  width: 100%;
+  padding: 9px 12px;
+  margin-bottom: 8px;
+  border: none;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #f59e0b, #f97316);
+  color: #fff;
+  font-size: 0.84rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(249, 115, 22, 0.25);
+}
+
+.claim-all-gifts-btn:active {
+  transform: scale(0.98);
 }
 
 .cheer-banner {
@@ -3909,15 +3928,15 @@ button,
 
 @media (max-width: 440px) {
   .friends-card {
-    padding: 14px 12px;
+    padding: 14px 10px;
   }
   .friends-tab-btn {
-    padding: 7px 9px;
-    font-size: 0.78rem;
+    padding: 6px 1px;
+    font-size: 0.7rem;
   }
   .friend-item-actions .friend-mini-btn {
     padding: 7px 4px;
-    font-size: 0.74rem;
+    font-size: 0.73rem;
   }
   .cheer-corner-btn {
     padding: 4px 8px;

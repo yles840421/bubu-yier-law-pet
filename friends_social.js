@@ -328,13 +328,13 @@ export async function sendChatMessage(pairId, myProfile, text, sticker = "") {
   }
 }
 
-// ===== Daily Cheer (拜訪好友小窩打氣) =====
-export async function sendDailyCheer(myProfile, targetUid, dateKey) {
-  const cheerId = `${myProfile.uid}_${targetUid}_${dateKey}`;
+// ===== Hourly Cheer (每小時一次：拜訪好友小窩打氣) =====
+export async function sendDailyCheer(myProfile, targetUid, dateKey, hourKey = dateKey) {
+  const cheerId = `${myProfile.uid}_${targetUid}_${hourKey}`;
   const ref = doc(db, "cheers", cheerId);
   const snap = await getDoc(ref);
   if (snap.exists()) {
-    throw new Error("今天已經幫這位好友的雙熊打氣過囉！");
+    throw new Error("這個小時已經幫這位好友打氣過囉，下個整點再來！");
   }
   await setDoc(ref, {
     id: cheerId,
@@ -342,13 +342,14 @@ export async function sendDailyCheer(myProfile, targetUid, dateKey) {
     fromName: myProfile.displayName || "小熊友",
     toUid: targetUid,
     dateKey,
+    hourKey,
     claimed: false,
     createdAt: serverTimestamp(),
   });
   return true;
 }
 
-export async function loadTodayCheers(myUid, dateKey) {
+export async function loadTodayCheers(myUid, dateKey, currentHourKey = dateKey) {
   const qIn = query(
     collection(db, "cheers"),
     where("toUid", "==", myUid),
@@ -363,7 +364,13 @@ export async function loadTodayCheers(myUid, dateKey) {
   const received = [];
   const sentToUids = new Set();
   inSnap.forEach((d) => received.push({ id: d.id, ...d.data() }));
-  outSnap.forEach((d) => sentToUids.add(d.data().toUid));
+  outSnap.forEach((d) => {
+    const data = d.data();
+    // Only mark as already cheered if cheered in the current hour slot
+    if ((data.hourKey || data.dateKey) === currentHourKey) {
+      sentToUids.add(data.toUid);
+    }
+  });
   return { received, sentToUids };
 }
 

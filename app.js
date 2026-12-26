@@ -65,7 +65,7 @@ import {
   postChallengeNote,
   subscribeFriendshipsRealtime,
   subscribeTodayCheersRealtime,
-} from "./friends_social.js?v=45";
+} from "./friends_social.js?v=46";
 
 const SAVE_KEY = "bubu_yier_law_pet_v1";
 
@@ -4141,6 +4141,11 @@ function getFriendUnreadFlags(friendObj, user, seen) {
   return { chat, guestbook, pk, coop, any: chat || guestbook || pk || coop };
 }
 
+function hourKey() {
+  const d = new Date();
+  return `${todayKey()}-${String(d.getHours()).padStart(2, "0")}`;
+}
+
 function renderFriendsSubTab() {
   const user = getCurrentCloudUser();
   const myCodeEl = sel("my-friend-code");
@@ -4172,31 +4177,43 @@ function renderFriendsSubTab() {
       .join("");
   }
 
-  // 0b. Received free meal gifts inbox
+  const unclaimedMeals = (social.mealGifts.received || []).filter((m) => !m.claimed);
+  const unclaimedCheers = (social.cheers.received || []).filter((c) => !c.claimed);
+  const totalGifts = unclaimedMeals.length + unclaimedCheers.length;
+
+  // 0b. Received free meal gifts inbox (+ one-click claim all button)
   const mealBox = sel("meal-gifts-inbox-area");
   if (mealBox) {
-    const unclaimedMeals = (social.mealGifts.received || []).filter((m) => !m.claimed);
-    mealBox.innerHTML = unclaimedMeals
-      .map((m) => {
-        const meal = MEALS[m.mealKey] || MEALS.ramen;
-        return `
+    const claimAllHtml =
+      totalGifts > 0
+        ? `<button type="button" class="claim-all-gifts-btn" data-claim-all-gifts="1">🎁 一鍵領取全部好友贈禮（${
+            unclaimedCheers.length ? `打氣×${unclaimedCheers.length}` : ""
+          }${unclaimedCheers.length && unclaimedMeals.length ? " ＋ " : ""}${
+            unclaimedMeals.length ? `餐點×${unclaimedMeals.length}` : ""
+          }）</button>`
+        : "";
+    mealBox.innerHTML =
+      claimAllHtml +
+      unclaimedMeals
+        .map((m) => {
+          const meal = MEALS[m.mealKey] || MEALS.ramen;
+          return `
       <div class="cheer-banner">
         <span>${meal.emoji} <strong>${escapeHtml(m.fromName)}</strong> 送你「${meal.name}」：${escapeHtml(m.message || "")}</span>
         <button type="button" class="friend-mini-btn" data-claim-meal="${escapeHtml(m.id)}">免費餵食！</button>
       </div>`;
-      })
-      .join("");
+        })
+        .join("");
   }
 
-  // 1. Received daily cheers inbox
+  // 1. Received hourly cheers inbox
   const cheersBox = sel("cheers-inbox-area");
   if (cheersBox) {
-    const unclaimed = (social.cheers.received || []).filter((c) => !c.claimed);
-    cheersBox.innerHTML = unclaimed
+    cheersBox.innerHTML = unclaimedCheers
       .map(
         (c) => `
       <div class="cheer-banner">
-        <span>🐾 <strong>${escapeHtml(c.fromName)}</strong> 今天幫你的雙熊打氣！</span>
+        <span>🐾 <strong>${escapeHtml(c.fromName)}</strong> 幫你的雙熊打氣！</span>
         <button type="button" class="friend-mini-btn" data-claim-cheer="${escapeHtml(c.id)}">領 🪙+10</button>
       </div>`
       )
@@ -4235,7 +4252,7 @@ function renderFriendsSubTab() {
     reqBox.innerHTML = incHtml + outHtml;
   }
 
-  // 3. Accepted friends list
+  // 3. Accepted friends list (full-width stats & affinity below header row for crisp mobile layout)
   const listBox = sel("friends-list-area");
   if (listBox) {
     const acc = social.friendData.accepted || [];
@@ -4257,14 +4274,16 @@ function renderFriendsSubTab() {
             <img class="cloud-avatar" src="${escapeHtml(p.photoURL || "assets/bubu-idle.png")}" alt="頭像" referrerpolicy="no-referrer" />
             <div class="cloud-user-meta">
               <div class="cloud-user-name">${escapeHtml(p.displayName || "司律好友")}</div>
-              <div class="friend-item-stats">🐻 Lv.${p.bubuLevel || 1}・🐼 Lv.${p.yierLevel || 1}・✅ ${p.totalCorrect || 0}題・🎴 ${p.gachaCount || 0}/50</div>
-              <div class="friend-affinity-row">
-                <span class="friend-affinity-badge">Lv.${aff.level} ${escapeHtml(aff.title)}</span>
-                <span class="friend-affinity-val">💖 ${affText}</span>
-              </div>
-              <div class="friend-affinity-bar"><div class="friend-affinity-fill" style="width:${aff.progressPct}%"></div></div>
             </div>
-            <button type="button" class="cheer-corner-btn" data-cheer-uid="${escapeHtml(f.otherUid)}" ${cheered ? "disabled" : ""}>${cheered ? "🐾 已打氣" : "💖 打氣+10"}</button>
+            <button type="button" class="cheer-corner-btn" data-cheer-uid="${escapeHtml(f.otherUid)}" ${cheered ? "disabled" : ""}>${cheered ? "🐾 本時已打氣" : "💖 打氣+10"}</button>
+          </div>
+          <div class="friend-item-body-meta">
+            <div class="friend-item-stats">🐻 Lv.${p.bubuLevel || 1}・🐼 Lv.${p.yierLevel || 1}・✅ ${p.totalCorrect || 0}題・🎴 ${p.gachaCount || 0}/50</div>
+            <div class="friend-affinity-row">
+              <span class="friend-affinity-badge">Lv.${aff.level} ${escapeHtml(aff.title)}</span>
+              <span class="friend-affinity-val">💖 ${affText}</span>
+            </div>
+            <div class="friend-affinity-bar"><div class="friend-affinity-fill" style="width:${aff.progressPct}%"></div></div>
           </div>
           <div class="friend-item-actions">
             <button type="button" class="friend-mini-btn ghost" data-guestbook-uid="${escapeHtml(f.otherUid)}">📋 留言板${flags.guestbook ? '<span class="btn-unread-dot"></span>' : ""}</button>
@@ -4529,7 +4548,7 @@ async function refreshSocialHub(notifyToast = false) {
     const today = todayKey();
     const results = await Promise.allSettled([
       loadFriendshipsAndProfiles(user.uid),
-      loadTodayCheers(user.uid, today),
+      loadTodayCheers(user.uid, today, hourKey()),
       loadTodayMealGifts(user.uid, today),
       loadStudyContracts(user.uid),
       loadMyPkChallenges(user.uid),
@@ -5298,6 +5317,51 @@ function bindSocialEvents() {
 
       if (btn.dataset.gotoStudy) {
         switchSocialTab("study");
+      } else if (btn.dataset.claimAllGifts) {
+        const unclaimedCheers = (social.cheers.received || []).filter((c) => !c.claimed);
+        const unclaimedMeals = (social.mealGifts.received || []).filter((m) => !m.claimed);
+        if (!unclaimedCheers.length && !unclaimedMeals.length) return;
+        btn.disabled = true;
+        btn.textContent = "領取中…";
+        let gainedCoins = 0;
+        let lastMeal = null;
+        for (const c of unclaimedCheers) {
+          try {
+            await claimCheerReward(c.id);
+            gainedCoins += 10;
+            c.claimed = true;
+          } catch {
+            // ignore individual claim error
+          }
+        }
+        const pet = state.pets[state.activePet];
+        for (const g of unclaimedMeals) {
+          try {
+            await claimMealGift(g.id);
+            const meal = MEALS[g.mealKey] || MEALS.ramen;
+            pet.hunger = clamp(pet.hunger + meal.hunger);
+            pet.mood = clamp(pet.mood + meal.mood);
+            pet.affection = clamp((pet.affection ?? 75) + 10);
+            addXp(pet, meal.xp);
+            state.feedCount += 1;
+            lastMeal = meal;
+            g.claimed = true;
+          } catch {
+            // ignore individual claim error
+          }
+        }
+        if (gainedCoins > 0) state.coins += gainedCoins;
+        saveState();
+        render();
+        if (lastMeal) {
+          if (modal) modal.hidden = true;
+          playServeMealAnimation(lastMeal);
+        }
+        const parts = [];
+        if (unclaimedCheers.length) parts.push(`打氣 🪙+${gainedCoins}`);
+        if (unclaimedMeals.length) parts.push(`免費餐點×${unclaimedMeals.length}`);
+        showToast(`🎁 已一鍵領取全部贈禮：${parts.join(" ＋ ")}！`, 3000);
+        await refreshSocialHub();
       } else if (btn.dataset.claimMeal) {
         const gift = (social.mealGifts.received || []).find((m) => m.id === btn.dataset.claimMeal);
         if (!gift) return;
@@ -5339,7 +5403,7 @@ function bindSocialEvents() {
         openMealGiftModal(btn.dataset.mealUid, p.displayName || "好友");
       } else if (btn.dataset.cheerUid) {
         try {
-          await sendDailyCheer(social.myProfile, btn.dataset.cheerUid, todayKey());
+          await sendDailyCheer(social.myProfile, btn.dataset.cheerUid, todayKey(), hourKey());
           await addFriendAffinity(makePairId(user.uid, btn.dataset.cheerUid), 5);
           state.coins += 10;
           for (const k of ["bubu", "yier"]) {
