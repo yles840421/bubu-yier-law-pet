@@ -3836,3 +3836,91 @@ button,
 #quiz-next-mistake {
   background: linear-gradient(135deg, #f97316, #ea580c);
 }
+
+/* Friends Modal Responsive Layout Polish (Mobile + Desktop) */
+.friends-card {
+  width: min(95vw, 500px);
+}
+
+.friends-tabs {
+  display: flex !important;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: 6px;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.friends-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.friends-tab-btn {
+  flex: 1 0 auto;
+  white-space: nowrap;
+  padding: 7px 10px;
+  font-size: 0.8rem;
+}
+
+.friend-item-card {
+  padding: 12px;
+}
+
+.friend-item-top {
+  gap: 10px;
+}
+
+.friend-item-stats {
+  line-height: 1.45;
+  word-break: break-word;
+}
+
+.friend-item-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+
+.friend-item-actions .friend-mini-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 7px 6px;
+  font-size: 0.76rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cheer-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: nowrap;
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.cheer-banner > span {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (max-width: 440px) {
+  .friends-card {
+    padding: 14px 12px;
+  }
+  .friends-tab-btn {
+    padding: 7px 9px;
+    font-size: 0.78rem;
+  }
+  .friend-item-actions .friend-mini-btn {
+    padding: 7px 4px;
+    font-size: 0.74rem;
+  }
+  .cheer-corner-btn {
+    padding: 4px 8px;
+    font-size: 0.7rem;
+  }
+}

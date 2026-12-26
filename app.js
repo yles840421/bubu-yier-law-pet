@@ -63,7 +63,9 @@ import {
   getFriendAffinityInfo,
   addFriendAffinity,
   postChallengeNote,
-} from "./friends_social.js?v=38";
+  subscribeFriendshipsRealtime,
+  subscribeTodayCheersRealtime,
+} from "./friends_social.js?v=45";
 
 const SAVE_KEY = "bubu_yier_law_pet_v1";
 
@@ -4646,6 +4648,7 @@ function openFriendChat(friendUid) {
   const pairId = makePairId(user.uid, friendUid);
   social.chatPairId = pairId;
   markSocialSeen(`chat:${pairId}`, Date.now());
+  clearTitleAlert();
   renderFriendsSubTab();
   updateFriendsBadgeDot(false);
   if (social.chatUnsub) {
@@ -5699,6 +5702,115 @@ function bindSocialEvents() {
 
 bindSocialEvents();
 
+const BASE_DOC_TITLE = document.title || "布布與一二・司律養成小窩";
+let titleBlinkTimer = null;
+let titleBlinkState = false;
+let unsubFriendshipsRt = null;
+let unsubCheersRt = null;
+const notifiedCheerIds = new Set();
+const notifiedMsgKeys = new Set();
+
+function clearTitleAlert() {
+  if (titleBlinkTimer) {
+    clearInterval(titleBlinkTimer);
+    titleBlinkTimer = null;
+  }
+  document.title = BASE_DOC_TITLE;
+}
+
+function setTitleAlert(alertText) {
+  clearTitleAlert();
+  if (!alertText) return;
+  document.title = alertText;
+  titleBlinkState = true;
+  titleBlinkTimer = setInterval(() => {
+    titleBlinkState = !titleBlinkState;
+    document.title = titleBlinkState ? alertText : BASE_DOC_TITLE;
+  }, 1200);
+}
+
+function stopSocialRealtimeListeners() {
+  if (unsubFriendshipsRt) {
+    unsubFriendshipsRt();
+    unsubFriendshipsRt = null;
+  }
+  if (unsubCheersRt) {
+    unsubCheersRt();
+    unsubCheersRt = null;
+  }
+  clearTitleAlert();
+}
+
+function startSocialRealtimeListeners(user) {
+  stopSocialRealtimeListeners();
+  if (!user) return;
+  let firstFriendSnap = true;
+  unsubFriendshipsRt = subscribeFriendshipsRealtime(user.uid, (list) => {
+    const accepted = list.filter((f) => f.status === "accepted");
+    const incoming = list.filter((f) => f.status !== "accepted" && f.requester !== user.uid);
+    const outgoing = list.filter((f) => f.status !== "accepted" && f.requester === user.uid);
+    social.friendData = {
+      ...social.friendData,
+      accepted,
+      incoming,
+      outgoing,
+    };
+    const seen = getSocialSeenMap();
+    let newestUnreadSender = "";
+    let newestUnreadAt = 0;
+
+    for (const f of accepted) {
+      if (!f.lastMsgBy || f.lastMsgBy === user.uid || !f.lastMsgAt) continue;
+      const pid = f.pairId || makePairId(user.uid, f.otherUid);
+      const isOpenChat = social.chatPairId === pid && !sel("friend-chat-modal")?.hidden;
+      if (isOpenChat) {
+        markSocialSeen(`chat:${pid}`, f.lastMsgAt);
+        continue;
+      }
+      if (f.lastMsgAt > (seen[`chat:${pid}`] || 0)) {
+        const senderName = social.friendData.profiles[f.otherUid]?.displayName || "好友";
+        if (f.lastMsgAt > newestUnreadAt) {
+          newestUnreadAt = f.lastMsgAt;
+          newestUnreadSender = senderName;
+        }
+        const mKey = `${pid}:${f.lastMsgAt}`;
+        if (!firstFriendSnap && !notifiedMsgKeys.has(mKey)) {
+          notifiedMsgKeys.add(mKey);
+          showToast(`💬 ${senderName} 私訊了你！`, 3400);
+        }
+      }
+    }
+
+    if (newestUnreadSender) {
+      setTitleAlert(`💬 ${newestUnreadSender} 私訊了你！`);
+    } else {
+      clearTitleAlert();
+    }
+
+    firstFriendSnap = false;
+    renderFriendsSubTab();
+    updateFriendsBadgeDot(false);
+  });
+
+  let firstCheerSnap = true;
+  unsubCheersRt = subscribeTodayCheersRealtime(user.uid, todayKey(), (received) => {
+    social.cheers = { ...social.cheers, received };
+    if (!firstCheerSnap) {
+      for (const c of received) {
+        if (!c.claimed && !notifiedCheerIds.has(c.id)) {
+          notifiedCheerIds.add(c.id);
+          showToast(`🐾 ${c.fromName || "好友"} 剛剛幫你的雙熊打氣了！快去領 🪙+10`, 3600);
+        }
+      }
+    } else {
+      received.forEach((c) => notifiedCheerIds.add(c.id));
+    }
+    firstCheerSnap = false;
+    renderFriendsSubTab();
+    updateFriendsBadgeDot(false);
+  });
+}
+
 async function init() {
   initTouchFeedback();
   applyTimeDecay();
@@ -5720,8 +5832,10 @@ async function init() {
       updateCloudAuthUI(user);
       if (user) {
         refreshSocialHub(true);
+        startSocialRealtimeListeners(user);
       } else {
         social.myProfile = null;
+        stopSocialRealtimeListeners();
         updateFriendsBadgeDot(false);
       }
     },

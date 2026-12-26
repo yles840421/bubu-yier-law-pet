@@ -839,3 +839,45 @@ export async function postChallengeNote(collectionName, challengeId, questionId,
   });
   return noteObj;
 }
+
+// ===== Realtime Notifications (免重整即時私訊紅點 & 打氣通知) =====
+export function subscribeFriendshipsRealtime(myUid, onSnapshotList) {
+  const q = query(collection(db, "friendships"), where("users", "array-contains", myUid));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const list = [];
+      snap.forEach((d) => {
+        const data = { id: d.id, ...d.data() };
+        const otherUid = (data.users || []).find((u) => u !== myUid);
+        if (otherUid) {
+          data.otherUid = otherUid;
+          list.push(data);
+        }
+      });
+      onSnapshotList(list);
+    },
+    (err) => {
+      console.warn("Friendships realtime listener error:", err?.message || err);
+    }
+  );
+}
+
+export function subscribeTodayCheersRealtime(myUid, dateKey, onReceivedList) {
+  const q = query(
+    collection(db, "cheers"),
+    where("toUid", "==", myUid),
+    where("dateKey", "==", dateKey)
+  );
+  return onSnapshot(
+    q,
+    (snap) => {
+      const received = [];
+      snap.forEach((d) => received.push({ id: d.id, ...d.data() }));
+      onReceivedList(received);
+    },
+    (err) => {
+      console.warn("Cheers realtime listener error:", err?.message || err);
+    }
+  );
+}
