@@ -3402,7 +3402,7 @@ if (el.closeShop) el.closeShop.addEventListener("click", () => (el.shopModal.hid
 if (el.closeQuiz) el.closeQuiz.addEventListener("click", closeQuizModal);
 if (el.quizNextMistake) el.quizNextMistake.addEventListener("click", handleNextMistake);
 if (el.quizContinue) el.quizContinue.addEventListener("click", handleQuizContinue);
-if (el.quickGachaBtn) el.quickGachaBtn.addEventListener("click", openGachaModal);
+if (el.quickGachaBtn) el.quickGachaBtn.addEventListener("click", openGachaAlbumModal);
 if (el.settingsBankChips) {
   el.settingsBankChips.addEventListener("click", (e) => {
     const chip = e.target.closest("button[data-sbank]");

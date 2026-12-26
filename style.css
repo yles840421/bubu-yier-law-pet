@@ -48,14 +48,15 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 5px;
+  max-width: 100%;
 }
 
 .pet-switcher {
   display: inline-flex;
   align-items: center;
   background: var(--cream);
-  padding: 4px;
+  padding: 3px;
   border-radius: 999px;
   border: 1.5px solid var(--border);
   flex-shrink: 0;
@@ -68,9 +69,9 @@ html, body {
   gap: 2px;
   border: none;
   background: transparent;
-  padding: 7px 12px;
+  padding: 5px 8px;
   border-radius: 999px;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--muted);
   cursor: pointer;
@@ -87,30 +88,30 @@ html, body {
 .top-right {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 5px;
   flex-shrink: 0;
 }
 
 .coin-pill {
   background: #FFF3C4;
   border: 1.5px solid #F7D774;
-  padding: 6px 11px;
+  padding: 5px 8px;
   border-radius: 999px;
   font-weight: 800;
-  font-size: 14px;
+  font-size: 13px;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   white-space: nowrap;
 }
 
 .icon-btn {
-  width: 38px;
-  height: 38px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
   border: 1.5px solid var(--border);
   background: var(--card);
-  font-size: 17px;
+  font-size: 15px;
   cursor: pointer;
   display: grid;
   place-items: center;
