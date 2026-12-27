@@ -1407,8 +1407,10 @@ function renderHub() {
     : "今天還沒抽籤喔！免費抽運勢領熊幣";
 
   el.blitzBest.textContent = state.blitzBest;
-  el.mistakeCount.textContent = state.mistakes.length;
-  el.practiceMistakeBtn.disabled = state.mistakes.length === 0;
+  const filteredMistakes = getFilteredMistakeIds();
+  el.mistakeCount.textContent = filteredMistakes.length;
+  el.practiceMistakeBtn.disabled = filteredMistakes.length === 0;
+  updateMistakeSourceChipCounts();
 
   let unlockedCount = 0;
   const claimableList = [];
@@ -1656,14 +1658,18 @@ function getActiveSoloPool() {
 }
 
 function pickQuestion(fromMistakes = false, excludeId = null) {
-  if (fromMistakes && state.mistakes.length > 0) {
-    const candidates = state.mistakes.filter((id) => id !== excludeId);
-    const poolIds = candidates.length > 0 ? candidates : state.mistakes;
-    const mId = poolIds[Math.floor(Math.random() * poolIds.length)];
-    const found =
-      pastExamQuestions.find((q) => q.id === mId) ||
-      questions.find((q) => q.id === mId);
-    if (found) return found;
+  if (fromMistakes) {
+    const srcMistakes = getFilteredMistakeIds();
+    if (srcMistakes.length > 0) {
+      const candidates = srcMistakes.filter((id) => id !== excludeId);
+      const poolIds = candidates.length > 0 ? candidates : srcMistakes;
+      const mId = poolIds[Math.floor(Math.random() * poolIds.length)];
+      const found =
+        pastExamQuestions.find((q) => q.id === mId) ||
+        contractQuestions.find((q) => q.id === mId) ||
+        questions.find((q) => q.id === mId);
+      if (found) return found;
+    }
   }
   const activePool = getActiveSoloPool();
   const pool =
@@ -2147,11 +2153,50 @@ function recordBankAnswer(qId, isCorrect) {
   if (isCorrect) state.bankStats[key].correct += 1;
 }
 
-function recordMistake(qId) {
+let currentMistakeSource = "ALL";
+
+function getFilteredMistakeIds(src = currentMistakeSource) {
+  const all = Array.isArray(state.mistakes) ? state.mistakes : [];
+  if (src === "ALL") return all;
+  const map = state.mistakeSources || {};
+  return all.filter((id) => {
+    const tags = Array.isArray(map[id]) && map[id].length ? map[id] : ["solo"];
+    return tags.includes(src);
+  });
+}
+
+function updateMistakeSourceChipCounts() {
+  const box = document.getElementById("mistake-source-chips");
+  if (!box) return;
+  const labels = {
+    ALL: "全部",
+    solo: "🍙 單人互動",
+    contract: "🔥 每日共學",
+    coop: "🤝 雙人協力",
+    pk: "⚔️ 好友PK",
+  };
+  box.querySelectorAll("button[data-msrc]").forEach((btn) => {
+    const key = btn.dataset.msrc;
+    const cnt = getFilteredMistakeIds(key).length;
+    btn.textContent = `${labels[key] || key} (${cnt})`;
+    btn.classList.toggle("active", key === currentMistakeSource);
+  });
+}
+
+function recordMistake(qId, source = "solo") {
   if (!qId) return;
   if (!Array.isArray(state.mistakes)) state.mistakes = [];
   if (!state.mistakes.includes(qId)) {
     state.mistakes.push(qId);
+  }
+  if (!state.mistakeSources || typeof state.mistakeSources !== "object") {
+    state.mistakeSources = {};
+  }
+  if (!Array.isArray(state.mistakeSources[qId])) {
+    state.mistakeSources[qId] = [];
+  }
+  if (!state.mistakeSources[qId].includes(source)) {
+    state.mistakeSources[qId].push(source);
   }
   // If previously solved, remove from solvedIds so it re-enters practice & mistake review
   if (Array.isArray(state.solvedIds) && state.solvedIds.includes(qId)) {
@@ -3426,6 +3471,52 @@ if (el.closeQuiz) el.closeQuiz.addEventListener("click", closeQuizModal);
 if (el.quizNextMistake) el.quizNextMistake.addEventListener("click", handleNextMistake);
 if (el.quizContinue) el.quizContinue.addEventListener("click", handleQuizContinue);
 if (el.quickGachaBtn) el.quickGachaBtn.addEventListener("click", openGachaAlbumModal);
+let currentGachaPoolFilter = "ALL";
+const GACHA_SINGLE_CARD_RATE = { SSR: "1.0%", SR: "1.5%", R: "2.0%", N: "2.5%" };
+
+function renderGachaDrawPool(rarityFilter = currentGachaPoolFilter) {
+  const grid = document.getElementById("gd-pool-grid");
+  if (!grid || typeof GACHA_CARDS === "undefined") return;
+  currentGachaPoolFilter = rarityFilter;
+  const filterBox = document.getElementById("gd-pool-filters");
+  if (filterBox) {
+    filterBox.querySelectorAll("button[data-gpool]").forEach((b) => {
+      b.classList.toggle("active", b.dataset.gpool === rarityFilter);
+    });
+  }
+  const ownedMap = state.gacha?.owned || {};
+  const list =
+    rarityFilter === "ALL"
+      ? GACHA_CARDS
+      : GACHA_CARDS.filter((c) => c.rarity === rarityFilter);
+
+  grid.innerHTML = list
+    .map((card) => {
+      const count = ownedMap[card.id] || 0;
+      const isOwned = count > 0;
+      const tier = typeof getCardStarBadge === "function" ? getCardStarBadge(count) : count > 0 ? "⭐".repeat(Math.min(5, count)) : "未解鎖";
+      const rate = GACHA_SINGLE_CARD_RATE[card.rarity] || "";
+      const imgSrc = card.img || `assets/gacha/${card.id}.webp`;
+      return `
+        <div class="gpool-card rarity-${card.rarity.toLowerCase()}${isOwned ? "" : " is-unowned"}">
+          <div class="gpool-card-top">
+            <span class="gpool-rarity-badge">${card.rarity}</span>
+            <span class="gpool-rate">${rate}</span>
+          </div>
+          <div class="gpool-art-wrap">
+            <img src="${imgSrc}" alt="${escapeHtml(card.title)}" loading="lazy" />
+          </div>
+          <div class="gpool-title">${escapeHtml(card.title)}</div>
+          <div class="gpool-meta-row">
+            <span class="gpool-owned">${isOwned ? `持有 x${count}` : "🔒 未持有"}</span>
+          </div>
+          <div class="gpool-stars">${isOwned ? tier : "☆ 待收集"}</div>
+        </div>
+      `;
+    })
+    .join("");
+}
+
 function openGachaDrawModal() {
   const m = document.getElementById("gacha-draw-modal");
   if (!m) return;
@@ -3435,6 +3526,7 @@ function openGachaDrawModal() {
   if (cEl) cEl.textContent = state.coins || 0;
   if (pEl) pEl.textContent = state.gacha?.points || 0;
   if (pityEl) pityEl.textContent = `${state.gacha?.pity || 0}/${GACHA_PITY_LIMIT}`;
+  renderGachaDrawPool(currentGachaPoolFilter);
   m.hidden = false;
 }
 
@@ -4926,9 +5018,10 @@ async function handlePkAnswer(selectedIdx) {
       recordBankAnswer(q.id, true);
     }
   } else {
-    if (s.kind === "pk" || s.kind === "coop") {
-      recordMistake(q.id);
-      recordBankAnswer(q.id, false);
+    if (s.kind === "pk" || s.kind === "coop" || s.kind === "contract_daily" || s.kind === "contract_hell") {
+      const mSrc = s.kind === "pk" ? "pk" : s.kind === "coop" ? "coop" : "contract";
+      recordMistake(q.id, mSrc);
+      if (s.kind === "pk" || s.kind === "coop") recordBankAnswer(q.id, false);
     }
   }
   state.totalAnswered += 1;
@@ -6771,3 +6864,20 @@ window.addEventListener("pagehide", () => {
   });
   obs.observe(alertEl, { childList: true, characterData: true, subtree: true });
 })();
+
+// v56: Bind mistake source chips & gacha pool rarity filter chips
+document.getElementById("mistake-source-chips")?.addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-msrc]");
+  if (!btn) return;
+  currentMistakeSource = btn.dataset.msrc || "ALL";
+  const filtered = getFilteredMistakeIds();
+  if (el.mistakeCount) el.mistakeCount.textContent = filtered.length;
+  if (el.practiceMistakeBtn) el.practiceMistakeBtn.disabled = filtered.length === 0;
+  updateMistakeSourceChipCounts();
+});
+
+document.getElementById("gd-pool-filters")?.addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-gpool]");
+  if (!btn) return;
+  renderGachaDrawPool(btn.dataset.gpool || "ALL");
+});

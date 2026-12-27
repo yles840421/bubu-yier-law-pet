@@ -4801,3 +4801,209 @@ button,
     min-height: 58px !important;
   }
 }
+
+/* ===== v56: Low-Glare Dark Coffee/Encouragement Box + Full-Screen Tablet Album & Gacha Draw ===== */
+#study-dim-white-box,
+.study-dim-white-box {
+  background: #0d0d0d !important;
+  color: #7e7e7e !important;
+  border: 1px solid #2a2a2a !important;
+  box-shadow: none !important;
+  font-weight: 700 !important;
+}
+
+.gacha-draw-card {
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.gacha-draw-top-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 12px;
+  flex-shrink: 0;
+}
+
+.gacha-draw-left-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.gd-album-compact-btn {
+  padding: 6px 12px !important;
+  font-size: 0.8rem !important;
+  white-space: nowrap;
+}
+
+.gacha-draw-right-btns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.gd-big-pull-btn {
+  padding: 13px 14px !important;
+  font-size: 0.96rem !important;
+  font-weight: 800 !important;
+}
+
+.gacha-pool-section {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  border-top: 1px solid #f0e1d2;
+  padding-top: 10px;
+}
+
+.gacha-pool-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+  flex-shrink: 0;
+}
+
+.gacha-pool-title {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: #4a3529;
+}
+
+.gacha-pool-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  overflow-y: auto;
+  padding-right: 4px;
+  padding-bottom: 8px;
+}
+
+.gpool-card {
+  background: #fffdf9;
+  border: 1.5px solid #ead8c3;
+  border-radius: 12px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: center;
+}
+.gpool-card.rarity-ssr {
+  border-color: #f59e0b;
+  background: linear-gradient(180deg, #fffbeb, #ffffff);
+}
+.gpool-card.rarity-sr {
+  border-color: #a855f7;
+  background: linear-gradient(180deg, #faf5ff, #ffffff);
+}
+.gpool-card.rarity-r {
+  border-color: #3b82f6;
+  background: linear-gradient(180deg, #eff6ff, #ffffff);
+}
+.gpool-card.is-unowned .gpool-art-wrap img {
+  filter: grayscale(0.65) opacity(0.65);
+}
+
+.gpool-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+.gpool-rarity-badge {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #f3e8d8;
+  color: #5c4033;
+}
+.gpool-card.rarity-ssr .gpool-rarity-badge { background: #fef3c7; color: #b45309; }
+.gpool-card.rarity-sr .gpool-rarity-badge { background: #f3e8ff; color: #7e22ce; }
+.gpool-card.rarity-r .gpool-rarity-badge { background: #dbeafe; color: #1d4ed8; }
+.gpool-rate {
+  color: #7c6252;
+}
+
+.gpool-art-wrap {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #f7efe4;
+}
+.gpool-art-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.gpool-title {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #3a271c;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gpool-meta-row {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #6b5344;
+}
+
+.gpool-stars {
+  font-size: 0.68rem;
+  color: #d97706;
+  min-height: 14px;
+}
+
+@media (min-width: 768px) {
+  /* Nearly full-screen Gacha Album (司律紀念卡圖鑑) */
+  #gacha-album-modal .modal-card {
+    max-width: min(94vw, 1120px) !important;
+    width: 100% !important;
+    max-height: 88vh !important;
+    padding: 20px 24px !important;
+  }
+  #gacha-album-modal .gacha-album-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+    gap: 12px !important;
+  }
+
+  /* Nearly full-screen Gacha Draw Modal (司律幸運扭蛋機) */
+  #gacha-draw-modal .gacha-draw-card {
+    max-width: min(94vw, 1100px) !important;
+    width: 100% !important;
+    height: 88vh !important;
+    max-height: 88vh !important;
+    padding: 20px 24px !important;
+  }
+  .gacha-draw-top-bar {
+    display: grid;
+    grid-template-columns: minmax(260px, 0.9fr) minmax(320px, 1.1fr);
+    align-items: center;
+    gap: 16px;
+  }
+  .gacha-draw-right-btns {
+    height: 100%;
+  }
+  .gd-big-pull-btn {
+    padding: 15px 18px !important;
+    font-size: 1.05rem !important;
+  }
+  .gacha-pool-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+    gap: 12px !important;
+  }
+}
