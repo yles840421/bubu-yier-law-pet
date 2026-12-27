@@ -1,4 +1,4 @@
-const CACHE_NAME = "bubu-yier-law-v58";
+const CACHE_NAME = "bubu-yier-law-v59";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

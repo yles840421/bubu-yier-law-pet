@@ -74,6 +74,18 @@ import {
   sendStudyCheer,
   subscribeStudyRoom,
 } from "./friends_social.js?v=58";
+import {
+  EXPEDITION_ROUTES,
+  TAG_EMOJI,
+  STARDUST_OVERFLOW,
+  ensureExpeditionCardsLoaded,
+  getCardExpeditionMeta,
+  getCardStarLevel,
+  getCardEffectiveStats,
+  getDailyBountyTag,
+  getDailyResetCountdownText,
+  computeTeamSummary,
+} from "./expedition.js?v=59";
 
 const SAVE_KEY = "bubu_yier_law_pet_v1";
 
@@ -2353,8 +2365,12 @@ function handleAnswer(selectedIdx) {
       const affGain = affBase * xpMult;
       pet.affection = clamp((pet.affection ?? 75) + affGain);
       const leveledUp = addXp(pet, reward.xp * xpMult);
-      const totalCoins = (reward.coins + bonusCoin) * coinMult;
+      const ur01Mult = state.expedition?.mascot === "u01" ? 1.2 : 1;
+      const totalCoins = Math.round((reward.coins + bonusCoin) * coinMult * ur01Mult);
       state.coins += totalCoins;
+      if (typeof accelerateExpeditionOnCorrectAnswer === "function") {
+        accelerateExpeditionOnCorrectAnswer();
+      }
 
       const buffNote =
         coinMult > 1 || xpMult > 1
@@ -3472,7 +3488,7 @@ if (el.quizNextMistake) el.quizNextMistake.addEventListener("click", handleNextM
 if (el.quizContinue) el.quizContinue.addEventListener("click", handleQuizContinue);
 if (el.quickGachaBtn) el.quickGachaBtn.addEventListener("click", openGachaAlbumModal);
 let currentGachaPoolFilter = "ALL";
-const GACHA_SINGLE_CARD_RATE = { SSR: "1.0%", SR: "1.5%", R: "2.0%", N: "2.5%" };
+const GACHA_SINGLE_CARD_RATE = { UR: "0.5%", SSR: "0.8%", SR: "1.5%", R: "2.0%", N: "2.5%" };
 
 function renderGachaDrawPool(rarityFilter = currentGachaPoolFilter) {
   const grid = document.getElementById("gd-pool-grid");
@@ -6992,3 +7008,467 @@ document.getElementById("gd-pool-filters")?.addEventListener("click", (e) => {
   if (!btn) return;
   renderGachaDrawPool(btn.dataset.gpool || "ALL");
 });
+
+// ===== 52-Card Idle Expedition UI & UR Dual-Core Integration (v59) =====
+(function registerURCardsInPool() {
+  if (typeof GACHA_CARDS === "undefined" || !Array.isArray(GACHA_CARDS)) return;
+  const urCards = [
+    {
+      id: "u01",
+      num: 51,
+      rarity: "UR",
+      title: "⚔️ 聖劍騎士・正義審判布布",
+      img: "assets/gacha/u01.jpg",
+      lore: "「以天平之劍斬開迷霧！今天每一道答對的題目，都是通往金榜的榮耀劍光⚔️」\n【光環技能】放入遠征吉祥物光環位永久生效：答題金幣 +20%，且每答對 1 題的遠征縮時效果翻倍（-4 分鐘／題）！\n【解鎖】累計答對 1,000 題免費解鎖，或扭蛋直抽。",
+    },
+    {
+      id: "u02",
+      num: 52,
+      rarity: "UR",
+      title: "🔮 星辰魔導・真理詠唱一二",
+      img: "assets/gacha/u02.jpg",
+      lore: "「星辰魔法陣啟動！願所有溫柔與努力，都化作閃耀的奇蹟飛向我們✨」\n【光環技能】放入遠征吉祥物光環位永久生效：遠征結算有 25% 機率升級「雙倍獎勵」，並穩定額外帶回萬用星塵！\n【解鎖】圖鑑收集達 45 張免費解鎖，或扭蛋直抽。",
+    },
+  ];
+  urCards.forEach((u) => {
+    if (!GACHA_CARDS.some((c) => c.id === u.id)) GACHA_CARDS.push(u);
+  });
+})();
+
+function ensureExpeditionState() {
+  if (!state.expedition || typeof state.expedition !== "object") {
+    state.expedition = {
+      selectedRouteId: "patrol",
+      mascot: null,
+      members: [],
+      stardust: 0,
+      active: null, // { routeId, startedAt, durationMin, speedupMin, mascot, members, diaryIdx }
+      completedCount: 0,
+    };
+  }
+  if (!Array.isArray(state.expedition.members)) state.expedition.members = [];
+  if (typeof state.expedition.stardust !== "number") state.expedition.stardust = 0;
+  // Auto-unlock UR milestones!
+  if (!state.gacha) state.gacha = { owned: {}, points: 0, pity: 0 };
+  if (!state.gacha.owned) state.gacha.owned = {};
+  const ownedCount = Object.keys(state.gacha.owned).filter((k) => (state.gacha.owned[k] || 0) > 0).length;
+  if ((state.totalCorrect || 0) >= 1000 && !state.gacha.owned.u01) {
+    state.gacha.owned.u01 = 1;
+    showToast("🎉 達成 1,000 題里程碑！免費解鎖 UR【⚔️ 聖劍騎士・正義審判布布】！", 4200);
+  }
+  if (ownedCount >= 45 && !state.gacha.owned.u02) {
+    state.gacha.owned.u02 = 1;
+    showToast("🎉 圖鑑收集達 45 張！免費解鎖 UR【🔮 星辰魔導・真理詠唱一二】！", 4200);
+  }
+  return state.expedition;
+}
+
+function getExpeditionSlotCap() {
+  const ownedCount = Object.keys(state.gacha?.owned || {}).filter((k) => (state.gacha.owned[k] || 0) > 0).length;
+  return ownedCount >= 25 || (state.totalCorrect || 0) >= 300 ? 4 : 3;
+}
+
+function getCardObjById(cid) {
+  return (typeof GACHA_CARDS !== "undefined" ? GACHA_CARDS : []).find((c) => c.id === cid) || null;
+}
+
+function getExpeditionProgress(act) {
+  if (!act) return { pct: 0, remainSec: 0, done: false };
+  const route = EXPEDITION_ROUTES.find((r) => r.id === act.routeId) || EXPEDITION_ROUTES[0];
+  const totalSec = (act.durationMin || route.durationMin) * 60;
+  const elapsedSec = Math.floor((Date.now() - (act.startedAt || Date.now())) / 1000) + (act.speedupMin || 0) * 60;
+  const remainSec = Math.max(0, totalSec - elapsedSec);
+  const pct = Math.min(100, Math.max(0, Math.round((elapsedSec / Math.max(1, totalSec)) * 100)));
+  return { pct, remainSec, done: remainSec <= 0 };
+}
+
+function formatExpTime(sec) {
+  const s = Math.max(0, Math.floor(sec));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const r = s % 60;
+  if (h > 0) return `${h}:${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+  return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+}
+
+function accelerateExpeditionOnCorrectAnswer() {
+  const exp = ensureExpeditionState();
+  if (!exp.active) return;
+  const route = EXPEDITION_ROUTES.find((r) => r.id === exp.active.routeId) || EXPEDITION_ROUTES[0];
+  const stepMin = exp.active.mascot === "u01" ? 4 : 2;
+  const maxSpeed = route.maxSpeedupMin || 60;
+  if ((exp.active.speedupMin || 0) >= maxSpeed) return;
+  exp.active.speedupMin = Math.min(maxSpeed, (exp.active.speedupMin || 0) + stepMin);
+  updateExpeditionLiveUI();
+}
+
+function updateExpeditionLiveUI() {
+  const exp = ensureExpeditionState();
+  const miniPill = document.getElementById("expedition-mini-pill");
+  const act = exp.active;
+  if (!act) {
+    if (miniPill) miniPill.hidden = true;
+    return;
+  }
+  const route = EXPEDITION_ROUTES.find((r) => r.id === act.routeId) || EXPEDITION_ROUTES[0];
+  const { pct, remainSec, done } = getExpeditionProgress(act);
+
+  // Corner mini pill
+  if (miniPill) {
+    miniPill.hidden = false;
+    miniPill.classList.toggle("is-ready", done);
+    const leaderId = act.mascot || act.members?.[0] || "g01";
+    const leaderCard = getCardObjById(leaderId);
+    const avEl = document.getElementById("exp-mini-avatar");
+    if (avEl) avEl.src = leaderCard?.img || `assets/gacha/${leaderId}.webp`;
+    const tEl = document.getElementById("exp-mini-title");
+    if (tEl) tEl.textContent = done ? `🎁 ${route.name}完成！` : `${route.icon} ${route.name} (${pct}%)`;
+    const fEl = document.getElementById("exp-mini-fill");
+    if (fEl) fEl.style.width = `${pct}%`;
+    const tmEl = document.getElementById("exp-mini-time");
+    if (tmEl) tmEl.textContent = done ? "開箱" : formatExpTime(remainSec);
+  }
+
+  // Modal active stage (if open)
+  const modal = document.getElementById("expedition-modal");
+  if (!modal || modal.hidden) return;
+  const banner = document.getElementById("exp-scene-banner");
+  if (banner) {
+    banner.className = `exp-scene-banner ${route.themeClass}${route.id === "overnight" && pct >= 70 ? " is-dawn" : ""}`;
+  }
+  const rName = document.getElementById("exp-active-route-name");
+  if (rName) rName.textContent = `${route.icon} ${route.name}・${route.subtitle}`;
+  const rRem = document.getElementById("exp-active-remain");
+  if (rRem) rRem.textContent = done ? "🎉 遠征完成！" : `剩餘 ${formatExpTime(remainSec)}`;
+  const pFill = document.getElementById("exp-progress-fill");
+  if (pFill) pFill.style.width = `${pct}%`;
+  const spInfo = document.getElementById("exp-speedup-info");
+  if (spInfo) {
+    const urNote = act.mascot === "u01" ? "（⚔️ UR-01 縮時翻倍生效中）" : "";
+    spInfo.textContent = `⚡ 答題已加速：${act.speedupMin || 0} / ${route.maxSpeedupMin} 分鐘${urNote}`;
+  }
+  const claimBtn = document.getElementById("exp-claim-btn");
+  if (claimBtn) claimBtn.hidden = !done;
+
+  const diaryEl = document.getElementById("exp-active-diary");
+  if (diaryEl && route.diaries?.length) {
+    const dIdx = Math.min(route.diaries.length - 1, Math.floor((pct / 100) * route.diaries.length));
+    diaryEl.textContent = `📖 ${route.diaries[dIdx]}`;
+  }
+}
+
+async function renderExpeditionModal() {
+  await ensureExpeditionCardsLoaded();
+  const exp = ensureExpeditionState();
+  const slotCap = getExpeditionSlotCap();
+  const sum = computeTeamSummary(state, exp.selectedRouteId);
+
+  const sdEl = document.getElementById("exp-stardust");
+  const effEl = document.getElementById("exp-total-eff");
+  const luckEl = document.getElementById("exp-total-luck");
+  const synEl = document.getElementById("exp-synergy-pill");
+  const capEl = document.getElementById("exp-slot-cap");
+  if (sdEl) sdEl.textContent = exp.stardust || 0;
+  if (effEl) effEl.textContent = sum.totalEff;
+  if (luckEl) luckEl.textContent = sum.totalLuck;
+  if (synEl) synEl.textContent = sum.synergyText;
+  if (capEl) capEl.textContent = slotCap;
+
+  const activeStage = document.getElementById("exp-active-stage");
+  const routesSection = document.getElementById("exp-routes-section");
+  const launchBtn = document.getElementById("exp-launch-btn");
+  const isRunning = Boolean(exp.active);
+
+  if (activeStage) activeStage.hidden = !isRunning;
+  if (routesSection) routesSection.hidden = isRunning;
+  if (launchBtn) {
+    launchBtn.hidden = isRunning;
+    launchBtn.disabled = exp.members.length === 0;
+    launchBtn.textContent =
+      exp.members.length === 0
+        ? "請先選擇至少 1 張出戰卡牌"
+        : `🚀 派出遠征隊（${(EXPEDITION_ROUTES.find((r) => r.id === exp.selectedRouteId) || EXPEDITION_ROUTES[0]).name}）`;
+  }
+
+  if (isRunning) {
+    const avBox = document.getElementById("exp-active-avatars");
+    if (avBox) {
+      const ids = [exp.active.mascot, ...(exp.active.members || [])].filter(Boolean);
+      avBox.innerHTML = ids
+        .map((id) => {
+          const c = getCardObjById(id);
+          return `<img class="exp-runner-avatar" src="${c?.img || `assets/gacha/${id}.webp`}" alt="${escapeHtml(c?.title || id)}" />`;
+        })
+        .join("");
+    }
+    updateExpeditionLiveUI();
+  }
+
+  // Render 4 Atmospheric Route Cards
+  const rGrid = document.getElementById("exp-routes-grid");
+  if (rGrid) {
+    const dailyTag = getDailyBountyTag();
+    const countdown = getDailyResetCountdownText();
+    rGrid.innerHTML = EXPEDITION_ROUTES.map((r) => {
+      const isSel = exp.selectedRouteId === r.id;
+      const tagList = r.id === "bounty" ? [dailyTag] : r.tags;
+      const tagsHtml = tagList
+        .map((t) => `<span class="exp-tag-chip">${TAG_EMOJI[t] || ""}${t}</span>`)
+        .join("");
+      const bountyBadge =
+        r.id === "bounty"
+          ? `<span class="exp-2x-badge">✨ 2x ${TAG_EMOJI[dailyTag]}${dailyTag}・${countdown}</span>`
+          : "";
+      return `
+        <button type="button" class="exp-route-card ${r.themeClass}${isSel ? " is-selected" : ""}" data-exp-route="${r.id}">
+          ${bountyBadge}
+          <div class="exp-route-top">
+            <span class="exp-route-name">${r.icon} ${r.name}</span>
+            <span class="exp-route-dur">${r.durationMin >= 60 ? `${r.durationMin / 60} 小時` : `${r.durationMin} 分鐘`}</span>
+          </div>
+          <div class="exp-route-sub">${r.subtitle}</div>
+          <div class="exp-route-desc">${r.sceneDesc}</div>
+          <div class="exp-route-tags">${tagsHtml}</div>
+        </button>
+      `;
+    }).join("");
+  }
+
+  // Render Team Slots (1 Mascot Aura + 3~4 Battle Slots)
+  const slotsRow = document.getElementById("exp-slots-row");
+  if (slotsRow) {
+    const renderSlot = (label, cid, slotType, idx) => {
+      const c = cid ? getCardObjById(cid) : null;
+      if (!c) {
+        return `<div class="exp-slot is-empty" data-slot-type="${slotType}" data-slot-idx="${idx}">
+          <span class="exp-slot-label">${label}</span>
+          <span class="exp-slot-plus">＋</span>
+        </div>`;
+      }
+      const ownedCnt = state.gacha?.owned?.[cid] || 1;
+      const st = getCardEffectiveStats(cid, c.rarity, ownedCnt);
+      return `<div class="exp-slot is-filled star-${st.star}" data-remove-card="${cid}" title="點擊移出隊伍">
+        <span class="exp-slot-label">${label}</span>
+        <img src="${c.img || `assets/gacha/${cid}.webp`}" alt="${escapeHtml(c.title)}" />
+        <span class="exp-slot-stat">⚡${st.eff} 🍀${st.luck}</span>
+      </div>`;
+    };
+    let html = renderSlot("👑 光環位", exp.mascot, "mascot", 0);
+    for (let i = 0; i < slotCap; i++) {
+      html += renderSlot(`出戰 ${i + 1}`, exp.members[i] || null, "member", i);
+    }
+    slotsRow.innerHTML = html;
+  }
+
+  // Render Owned Card Picker
+  const picker = document.getElementById("exp-card-picker");
+  if (picker) {
+    const ownedMap = state.gacha?.owned || {};
+    const ownedCards = (typeof GACHA_CARDS !== "undefined" ? GACHA_CARDS : []).filter((c) => (ownedMap[c.id] || 0) > 0);
+    if (!ownedCards.length) {
+      picker.innerHTML = `<div class="cloud-auth-hint" style="grid-column:1/-1;text-align:center;">還沒有抽到紀念卡，快去扭蛋機抽卡組建你的司律遠征隊吧！</div>`;
+    } else {
+      picker.innerHTML = ownedCards
+        .map((c) => {
+          const cnt = ownedMap[c.id] || 1;
+          const st = getCardEffectiveStats(c.id, c.rarity, cnt);
+          const inTeam = exp.mascot === c.id || exp.members.includes(c.id);
+          const tagsHtml = st.tags.map((t) => `${TAG_EMOJI[t] || ""}${t}`).join(" ");
+          return `
+            <button type="button" class="exp-pick-card rarity-${c.rarity.toLowerCase()} star-${st.star}${inTeam ? " is-picked" : ""}" data-pick-card="${c.id}">
+              <img src="${c.img || `assets/gacha/${c.id}.webp`}" alt="${escapeHtml(c.title)}" loading="lazy" />
+              <div class="exp-pick-meta">
+                <span class="exp-pick-name">${c.rarity} ★${st.star}</span>
+                <span class="exp-pick-tags">${tagsHtml}</span>
+                <span class="exp-pick-stats">⚡${st.eff} 🍀${st.luck}</span>
+              </div>
+              ${inTeam ? `<span class="exp-picked-tag">已上場</span>` : ""}
+            </button>
+          `;
+        })
+        .join("");
+    }
+  }
+}
+
+function autoPickRecommendedTeam() {
+  const exp = ensureExpeditionState();
+  if (exp.active) return;
+  const ownedMap = state.gacha?.owned || {};
+  const ownedCards = (typeof GACHA_CARDS !== "undefined" ? GACHA_CARDS : []).filter((c) => (ownedMap[c.id] || 0) > 0);
+  if (!ownedCards.length) {
+    showToast("⚠️ 還沒有卡牌可編隊喔，先去扭蛋機抽一張吧！", 2200);
+    return;
+  }
+  const route = EXPEDITION_ROUTES.find((r) => r.id === exp.selectedRouteId) || EXPEDITION_ROUTES[0];
+  const targetTags = route.id === "bounty" ? [getDailyBountyTag()] : route.tags;
+
+  // Pick UR for mascot slot if owned (UR-01 for short/mid, UR-02 for overnight/bounty)
+  if (ownedMap.u01 && (route.id === "patrol" || route.id === "tavern" || !ownedMap.u02)) {
+    exp.mascot = "u01";
+  } else if (ownedMap.u02) {
+    exp.mascot = "u02";
+  } else {
+    exp.mascot = null;
+  }
+
+  const candidates = ownedCards
+    .filter((c) => c.id !== exp.mascot)
+    .map((c) => {
+      const st = getCardEffectiveStats(c.id, c.rarity, ownedMap[c.id] || 1);
+      const tagMatch = st.tags.some((t) => targetTags.includes(t)) ? 1.45 : 1;
+      return { id: c.id, score: (st.eff + st.luck) * tagMatch };
+    })
+    .sort((a, b) => b.score - a.score);
+
+  const cap = getExpeditionSlotCap();
+  exp.members = candidates.slice(0, cap).map((x) => x.id);
+  saveState();
+  renderExpeditionModal();
+  showToast("✨ 已依本日推薦標籤完成最佳編隊！", 2000);
+}
+
+function launchExpedition() {
+  const exp = ensureExpeditionState();
+  if (exp.active) return;
+  if (!exp.members.length) {
+    showToast("⚠️ 請先選擇至少 1 張出戰卡牌！", 2200);
+    return;
+  }
+  const route = EXPEDITION_ROUTES.find((r) => r.id === exp.selectedRouteId) || EXPEDITION_ROUTES[0];
+  exp.active = {
+    routeId: route.id,
+    startedAt: Date.now(),
+    durationMin: route.durationMin,
+    speedupMin: 0,
+    mascot: exp.mascot,
+    members: [...exp.members],
+  };
+  saveState();
+  renderExpeditionModal();
+  updateExpeditionLiveUI();
+  showToast(`🚀 遠征隊出發前往【${route.name}】囉！答題可加速推進！`, 2800);
+}
+
+function claimExpeditionRewards() {
+  const exp = ensureExpeditionState();
+  const act = exp.active;
+  if (!act) return;
+  const { done } = getExpeditionProgress(act);
+  if (!done) return;
+
+  const route = EXPEDITION_ROUTES.find((r) => r.id === act.routeId) || EXPEDITION_ROUTES[0];
+  const sum = computeTeamSummary(state, route.id);
+
+  const randRange = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const rawCoins = randRange(route.baseCoins[0], route.baseCoins[1]);
+  const effMult = 1 + sum.totalEff / 200;
+  const tagMult = 1 + sum.synergyBonus + sum.bountyBonus;
+  let finalCoins = Math.round(rawCoins * effMult * tagMult);
+
+  let stardustGain = randRange(route.baseShards[0], route.baseShards[1]) * 10;
+  if (act.mascot === "u02") stardustGain += 25;
+
+  // Luck + UR-02 double reward chance
+  const doubleChance = Math.min(0.65, sum.totalLuck / 350 + (act.mascot === "u02" ? 0.25 : 0));
+  const isDouble = Math.random() < doubleChance;
+  if (isDouble) {
+    finalCoins *= 2;
+    stardustGain *= 2;
+  }
+
+  state.coins += finalCoins;
+  exp.stardust = (exp.stardust || 0) + stardustGain;
+  exp.completedCount = (exp.completedCount || 0) + 1;
+  exp.active = null;
+  saveState();
+  render();
+  renderExpeditionModal();
+  updateExpeditionLiveUI();
+
+  const doubleTag = isDouble ? "【🌟 幸運雙倍大豐收！】" : "";
+  showToast(`🎁 ${route.name}結算完成！${doubleTag} 獲得 🪙 +${finalCoins}・✨ 萬用星塵 +${stardustGain}！`, 4200);
+}
+
+// Bind Expedition UI events
+(function bindExpeditionEvents() {
+  const modal = document.getElementById("expedition-modal");
+  const openBtn = document.getElementById("open-expedition-btn");
+  const miniPill = document.getElementById("expedition-mini-pill");
+  const closeBtn = document.getElementById("close-expedition-modal");
+
+  const openExp = () => {
+    if (modal) modal.hidden = false;
+    renderExpeditionModal();
+  };
+  openBtn?.addEventListener("click", openExp);
+  miniPill?.addEventListener("click", openExp);
+  closeBtn?.addEventListener("click", () => {
+    if (modal) modal.hidden = true;
+  });
+  modal?.addEventListener("click", (e) => {
+    if (e.target === modal) modal.hidden = true;
+  });
+
+  document.getElementById("exp-routes-grid")?.addEventListener("click", (e) => {
+    const card = e.target.closest("button[data-exp-route]");
+    if (!card) return;
+    const exp = ensureExpeditionState();
+    if (exp.active) return;
+    exp.selectedRouteId = card.dataset.expRoute;
+    saveState();
+    renderExpeditionModal();
+  });
+
+  document.getElementById("exp-auto-team-btn")?.addEventListener("click", autoPickRecommendedTeam);
+  document.getElementById("exp-launch-btn")?.addEventListener("click", launchExpedition);
+  document.getElementById("exp-claim-btn")?.addEventListener("click", claimExpeditionRewards);
+
+  document.getElementById("exp-slots-row")?.addEventListener("click", (e) => {
+    const slot = e.target.closest("[data-remove-card]");
+    if (!slot) return;
+    const exp = ensureExpeditionState();
+    if (exp.active) return;
+    const cid = slot.dataset.removeCard;
+    if (exp.mascot === cid) exp.mascot = null;
+    exp.members = exp.members.filter((id) => id !== cid);
+    saveState();
+    renderExpeditionModal();
+  });
+
+  document.getElementById("exp-card-picker")?.addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-pick-card]");
+    if (!btn) return;
+    const exp = ensureExpeditionState();
+    if (exp.active) {
+      showToast("⚠️ 遠征進行中，等結算後再調整隊伍喔！", 2000);
+      return;
+    }
+    const cid = btn.dataset.pickCard;
+    if (exp.mascot === cid) {
+      exp.mascot = null;
+    } else if (exp.members.includes(cid)) {
+      exp.members = exp.members.filter((id) => id !== cid);
+    } else if (cid === "u01" || cid === "u02") {
+      exp.mascot = cid;
+    } else {
+      const cap = getExpeditionSlotCap();
+      if (exp.members.length >= cap) {
+        showToast(`⚠️ 目前最多派出 ${cap} 張出戰卡（圖鑑達 25 張或答對 300 題解鎖第 4 格）！`, 2400);
+        return;
+      }
+      exp.members.push(cid);
+    }
+    saveState();
+    renderExpeditionModal();
+  });
+
+  // Live 5-second ticker for corner mini pill & active expedition progress
+  setInterval(() => {
+    if (state.expedition?.active) updateExpeditionLiveUI();
+  }, 5000);
+  setTimeout(() => {
+    ensureExpeditionCardsLoaded();
+    updateExpeditionLiveUI();
+  }, 800);
+})();

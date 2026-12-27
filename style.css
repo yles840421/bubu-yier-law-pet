@@ -5093,3 +5093,436 @@ button,
     object-fit: cover !important;
   }
 }
+
+/* ===== v59: 52-Card Idle Expedition System & 4 Atmospheric Routes ===== */
+.quick-exp-btn {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1.5px solid #86efac;
+  background: linear-gradient(135deg, #f0fdf4, #dcfce7);
+  color: #15803d;
+  font-size: 0.76rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.quick-exp-btn:active {
+  transform: scale(0.95);
+}
+
+/* Corner Mini Expedition Pill */
+.expedition-mini-pill {
+  position: fixed;
+  right: 12px;
+  bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+  z-index: 55;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px 6px 6px;
+  border-radius: 999px;
+  border: 1.5px solid #e7c9b0;
+  background: rgba(255, 252, 247, 0.96);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 6px 18px rgba(90, 56, 36, 0.18);
+  cursor: pointer;
+  max-width: 220px;
+}
+.expedition-mini-pill.is-ready {
+  border-color: #f59e0b;
+  background: linear-gradient(135deg, #fffbeb, #fef3c7);
+  animation: v59-pulse-ready 1.8s infinite;
+}
+@keyframes v59-pulse-ready {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.45); }
+  50% { box-shadow: 0 0 0 8px rgba(245, 158, 11, 0); }
+}
+.exp-mini-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1.5px solid #f59e0b;
+  flex-shrink: 0;
+}
+.exp-mini-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 82px;
+}
+.exp-mini-title {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #3a271c;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.exp-mini-track {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: #f0e1d2;
+  overflow: hidden;
+}
+.exp-mini-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #f59e0b, #10b981);
+  transition: width 0.4s ease;
+}
+.exp-mini-time {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #b45309;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Expedition Modal */
+.expedition-modal-card {
+  max-width: min(94vw, 960px) !important;
+  width: 100% !important;
+  max-height: 90vh !important;
+  overflow-y: auto;
+  padding: 18px 20px;
+}
+
+.exp-top-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  background: #fdf8f2;
+  border: 1px solid #eddcc9;
+  border-radius: 12px;
+  padding: 8px 12px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #4a3529;
+  margin-bottom: 12px;
+}
+.exp-synergy-pill {
+  background: #fef3c7;
+  color: #b45309;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+
+.exp-section-title {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: #3a271c;
+  margin: 10px 0 8px;
+}
+
+/* 4 Atmospheric Routes */
+.exp-routes-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (max-width: 600px) {
+  .exp-routes-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.exp-route-card {
+  position: relative;
+  text-align: left;
+  border-radius: 16px;
+  padding: 12px 14px;
+  border: 2px solid transparent;
+  cursor: pointer;
+  color: #ffffff;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  overflow: hidden;
+}
+.exp-route-card.is-selected {
+  border-color: #fbbf24;
+  box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.35), 0 8px 18px rgba(0, 0, 0, 0.16);
+  transform: translateY(-1px);
+}
+
+/* 1. 疾風巡邏：明亮魔導書庫長廊 */
+.route-patrol {
+  background: linear-gradient(135deg, #2563eb, #0ea5e9, #38bdf8);
+  background-size: 200% 200%;
+  animation: v59-scroll-bg 12s linear infinite;
+}
+@keyframes v59-scroll-bg {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+/* 2. 秘境研習：暖黃燭光冒險酒館午後 */
+.route-tavern {
+  background: linear-gradient(135deg, #92400e, #b45309, #d97706);
+}
+
+/* 3. 跨夜遠征：深藍星空 → 70% 轉橘粉破曉 */
+.route-overnight {
+  background: linear-gradient(135deg, #0f172a, #1e1b4b, #312e81);
+  transition: background 1.2s ease;
+}
+.route-overnight.is-dawn {
+  background: linear-gradient(135deg, #312e81, #be185d, #fb923c, #fde68a);
+}
+
+/* 4. 公會懸賞：木製佈告欄 */
+.route-bounty {
+  background: linear-gradient(135deg, #78350f, #9a3412, #b45309);
+}
+
+.exp-2x-badge {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 800;
+  background: linear-gradient(90deg, #fbbf24, #f59e0b);
+  color: #451a03;
+  padding: 2px 8px;
+  border-radius: 999px;
+  margin-bottom: 6px;
+}
+
+.exp-route-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 900;
+  font-size: 0.96rem;
+}
+.exp-route-dur {
+  font-size: 0.76rem;
+  background: rgba(0, 0, 0, 0.25);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+.exp-route-sub {
+  font-size: 0.76rem;
+  opacity: 0.9;
+  margin: 2px 0 4px;
+  font-weight: 700;
+}
+.exp-route-desc {
+  font-size: 0.74rem;
+  opacity: 0.88;
+  line-height: 1.45;
+  margin-bottom: 6px;
+}
+.exp-route-tags {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.exp-tag-chip {
+  font-size: 0.7rem;
+  font-weight: 800;
+  background: rgba(255, 255, 255, 0.22);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+/* Active Expedition Stage Banner */
+.exp-scene-banner {
+  border-radius: 18px;
+  padding: 16px 18px;
+  color: #fff;
+  margin-bottom: 10px;
+}
+.exp-scene-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 800;
+  margin-bottom: 10px;
+}
+.exp-scene-remain {
+  background: rgba(0, 0, 0, 0.3);
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+}
+.exp-active-avatars {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin: 10px 0 12px;
+}
+.exp-runner-avatar {
+  width: 54px;
+  height: 54px;
+  border-radius: 12px;
+  object-fit: cover;
+  border: 2px solid #fde68a;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+  animation: v59-bob 1.8s ease-in-out infinite;
+}
+@keyframes v59-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+.exp-progress-track {
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.25);
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+.exp-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #fde047, #34d399);
+  transition: width 0.5s ease;
+}
+.exp-active-diary {
+  font-size: 0.84rem;
+  font-weight: 700;
+  background: rgba(0, 0, 0, 0.28);
+  padding: 8px 12px;
+  border-radius: 10px;
+  text-align: center;
+}
+.exp-active-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Team Formation Slots */
+.exp-team-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 12px 0 8px;
+}
+.exp-auto-btn {
+  padding: 5px 12px !important;
+  font-size: 0.78rem !important;
+}
+.exp-slots-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.exp-slot {
+  border-radius: 12px;
+  border: 1.5px dashed #d7c3b2;
+  background: #fdf8f2;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-height: 92px;
+  justify-content: center;
+  cursor: pointer;
+}
+.exp-slot.is-filled {
+  border-style: solid;
+  border-color: #f59e0b;
+  background: #fffbeb;
+}
+.exp-slot img {
+  width: 48px;
+  height: 60px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.exp-slot-label {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #6b5344;
+}
+.exp-slot-plus {
+  font-size: 1.3rem;
+  color: #c4a484;
+}
+.exp-slot-stat {
+  font-size: 0.66rem;
+  font-weight: 800;
+  color: #92400e;
+}
+.exp-launch-btn {
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+/* Card Picker Grid + 3★ Glow + 5★ Holographic Shimmer + UR Border */
+.exp-card-picker {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  max-height: 240px;
+  overflow-y: auto;
+  padding: 4px 2px;
+}
+@media (min-width: 768px) {
+  .exp-card-picker {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+.exp-pick-card {
+  position: relative;
+  border-radius: 10px;
+  border: 1.5px solid #ead8c3;
+  background: #fff;
+  padding: 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  cursor: pointer;
+  text-align: center;
+}
+.exp-pick-card.is-picked {
+  border-color: #10b981;
+  background: #ecfdf5;
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25);
+}
+.exp-pick-card img {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border-radius: 7px;
+}
+.exp-pick-meta {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.66rem;
+  line-height: 1.3;
+  color: #3a271c;
+  font-weight: 700;
+}
+.exp-pick-tags {
+  color: #7c6252;
+}
+.exp-picked-tag {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  background: #10b981;
+  color: #fff;
+  font-size: 0.62rem;
+  font-weight: 800;
+  padding: 1px 5px;
+  border-radius: 999px;
+}
+
+/* UR Rainbow-Gold & 3★/5★ Visual Star Upgrades */
+.rarity-ur {
+  border-color: #ec4899 !important;
+  background: linear-gradient(135deg, #fffbeb, #fdf2f8, #eff6ff) !important;
+  box-shadow: 0 0 12px rgba(236, 72, 153, 0.28);
+}
+.star-3, .star-4 {
+  box-shadow: 0 0 10px rgba(251, 191, 36, 0.4);
+}
+.star-5 {
+  box-shadow: 0 0 14px rgba(168, 85, 247, 0.55), inset 0 0 8px rgba(251, 191, 36, 0.35);
+}

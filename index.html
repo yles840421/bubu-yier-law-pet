@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon" href="assets/bubu-idle.png" />
   <link rel="manifest" href="manifest.webmanifest" />
 
-  <link rel="stylesheet" href="style.css?v=58" />
+  <link rel="stylesheet" href="style.css?v=59" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body ontouchstart="">
@@ -69,6 +69,7 @@
             <div class="pet-header-right">
               <div id="streak-badge" class="streak-badge" hidden>🔥 連對 <span id="streak-count">0</span></div>
               <button type="button" id="open-study-mode" class="quick-study-btn" aria-label="開啟看書陪伴模式">📖 伴讀</button>
+              <button type="button" id="open-expedition-btn" class="quick-exp-btn" aria-label="開啟放置遠征隊">🧭 遠征</button>
               <button type="button" id="quick-draw-btn" class="quick-gacha-btn" aria-label="前往司律幸運扭蛋機">🎰 扭蛋機</button>
               <button type="button" id="quick-gacha-btn" class="quick-album-btn" aria-label="開啟紀念卡冊">🎴 紀念卡冊</button>
             </div>
@@ -830,8 +831,9 @@
         <div class="gacha-pool-head">
           <span class="gacha-pool-title">📊 卡池機率與持有進度</span>
           <div class="chip-group gacha-pool-filters" id="gd-pool-filters">
-            <button type="button" class="chip active" data-gpool="ALL">全部(50)</button>
-            <button type="button" class="chip" data-gpool="SSR">SSR 5%</button>
+            <button type="button" class="chip active" data-gpool="ALL">全部(52)</button>
+            <button type="button" class="chip" data-gpool="UR">UR 1%</button>
+            <button type="button" class="chip" data-gpool="SSR">SSR 4%</button>
             <button type="button" class="chip" data-gpool="SR">SR 15%</button>
             <button type="button" class="chip" data-gpool="R">R 30%</button>
             <button type="button" class="chip" data-gpool="N">N 50%</button>
@@ -969,8 +971,78 @@
     </div>
   </div>
 
+  <!-- Corner Mini Expedition Progress Pill (不打擾刷題的角落迷你進度條) -->
+  <button type="button" id="expedition-mini-pill" class="expedition-mini-pill" hidden aria-label="查看放置遠征進度">
+    <img id="exp-mini-avatar" src="assets/gacha/g01.webp" alt="隊長" class="exp-mini-avatar" />
+    <div class="exp-mini-info">
+      <div id="exp-mini-title" class="exp-mini-title">🧭 遠征中…</div>
+      <div class="exp-mini-track"><div id="exp-mini-fill" class="exp-mini-fill" style="width:0%"></div></div>
+    </div>
+    <span id="exp-mini-time" class="exp-mini-time">30:00</span>
+  </button>
+
+  <!-- 52-Card Idle Expedition Modal (司律放置遠征隊 v59) -->
+  <div id="expedition-modal" class="modal-backdrop" hidden>
+    <div class="modal-card expedition-modal-card" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3>🧭 司律放置遠征隊（52張卡池）</h3>
+        <button type="button" id="close-expedition-modal" class="close-btn" aria-label="關閉">✕</button>
+      </div>
+
+      <div class="exp-top-stats">
+        <span>✨ 萬用星塵：<strong id="exp-stardust">0</strong></span>
+        <span>🔥 隊伍效率：<strong id="exp-total-eff">0</strong></span>
+        <span>🍀 隊伍幸運：<strong id="exp-total-luck">0</strong></span>
+        <span id="exp-synergy-pill" class="exp-synergy-pill">尚未觸發標籤羈絆</span>
+      </div>
+
+      <!-- Active Expedition Atmospheric Stage (shown when running) -->
+      <div id="exp-active-stage" class="exp-active-stage" hidden>
+        <div id="exp-scene-banner" class="exp-scene-banner route-patrol">
+          <div class="exp-scene-overlay">
+            <div class="exp-scene-head">
+              <span id="exp-active-route-name" class="exp-scene-badge">🏃 疾風巡邏</span>
+              <span id="exp-active-remain" class="exp-scene-remain">剩餘 30:00</span>
+            </div>
+            <div id="exp-active-avatars" class="exp-active-avatars"></div>
+            <div class="exp-progress-track">
+              <div id="exp-progress-fill" class="exp-progress-fill" style="width:0%"></div>
+            </div>
+            <div id="exp-active-diary" class="exp-active-diary">隊伍背著小書包出發囉！答對司律題目可縮短剩餘時間！</div>
+          </div>
+        </div>
+        <div class="exp-active-actions">
+          <span id="exp-speedup-info" class="cloud-auth-hint" style="margin:0;">⚡ 答題已加速：0 分鐘</span>
+          <button type="button" id="exp-claim-btn" class="primary-btn" hidden>🎁 結算開箱領獎勵！</button>
+        </div>
+      </div>
+
+      <!-- 4 Atmospheric Routes Selection (shown when idle) -->
+      <div id="exp-routes-section" class="exp-routes-section">
+        <div class="exp-section-title">🗺️ 選擇遠征路線</div>
+        <div id="exp-routes-grid" class="exp-routes-grid"></div>
+      </div>
+
+      <!-- Team Formation: 1 Mascot Aura Slot + 3~4 Battle Slots -->
+      <div class="exp-team-section">
+        <div class="exp-team-head">
+          <span class="exp-section-title" style="margin:0;">🐻 遠征編隊（1 光環位 ＋ <span id="exp-slot-cap">3</span> 出戰位）</span>
+          <button type="button" id="exp-auto-team-btn" class="secondary-btn exp-auto-btn">✨ 一鍵推薦編隊</button>
+        </div>
+        <div id="exp-slots-row" class="exp-slots-row"></div>
+        <button type="button" id="exp-launch-btn" class="primary-btn exp-launch-btn">🚀 派出遠征隊！</button>
+      </div>
+
+      <!-- Owned Card Picker for Team Formation -->
+      <div class="exp-picker-section">
+        <div class="exp-section-title">🎴 點選已擁有卡牌加入／移除隊伍（UR 自動放入光環位）</div>
+        <div id="exp-card-picker" class="exp-card-picker"></div>
+      </div>
+    </div>
+  </div>
+
   <div id="app-toast" class="app-toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="app.js?v=58"></script>
+  <script type="module" src="app.js?v=59"></script>
 </body>
 </html>
