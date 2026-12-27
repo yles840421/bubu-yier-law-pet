@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon" href="assets/bubu-idle.png" />
   <link rel="manifest" href="manifest.webmanifest" />
 
-  <link rel="stylesheet" href="style.css?v=50" />
+  <link rel="stylesheet" href="style.css?v=51" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body ontouchstart="">
@@ -47,93 +47,97 @@
     <div id="tab-pet" class="tab-view active">
       <button type="button" id="main-lucky-btn" class="main-lucky-btn" hidden>🧧 抽今日法學幸運籤</button>
       <main class="stage-card pet-main-card">
-        <div class="pet-header">
-          <div>
-            <span id="pet-name" class="pet-name">布布</span>
-            <span id="pet-title" class="level-badge">Lv.1 實習小熊</span>
+        <div class="pet-col-left">
+          <div class="pet-stage" id="pet-stage" role="button" tabindex="0" aria-label="摸摸寵物">
+            <span id="activity-badge" class="activity-badge">📖 看書中</span>
+            <img id="pet-img" src="assets/scenes/bubu_study.webp" alt="布布" class="pet-img" />
+            <video id="pet-video" class="pet-video" autoplay loop muted playsinline webkit-playsinline hidden></video>
+            <div id="serve-tray" class="serve-tray" hidden>
+              <span id="serve-emoji" class="serve-emoji">🍜</span>
+              <span id="serve-text" class="serve-text">熱騰騰拉麵上菜囉！</span>
+            </div>
+            <div id="fx-layer" class="fx-layer" aria-hidden="true"></div>
           </div>
-          <div class="pet-header-right">
-            <div id="streak-badge" class="streak-badge" hidden>🔥 連對 <span id="streak-count">0</span></div>
-            <button type="button" id="open-study-mode" class="quick-study-btn" aria-label="開啟看書陪伴模式">📖 伴讀</button>
-            <button type="button" id="quick-draw-btn" class="quick-gacha-btn" aria-label="前往司律幸運扭蛋機">🎰 扭蛋機</button>
-            <button type="button" id="quick-gacha-btn" class="quick-album-btn" aria-label="開啟紀念卡冊">🎴 紀念卡冊</button>
-          </div>
-        </div>
 
-        <div id="care-alert" class="care-alert" hidden></div>
-
-        <div class="speech-bubble" id="speech-bubble">
-          答對法條題目，就可以陪我玩喔！
-        </div>
-
-        <div class="pet-stage" id="pet-stage" role="button" tabindex="0" aria-label="摸摸寵物">
-          <span id="activity-badge" class="activity-badge">📖 看書中</span>
-          <img id="pet-img" src="assets/scenes/bubu_study.webp" alt="布布" class="pet-img" />
-          <video id="pet-video" class="pet-video" autoplay loop muted playsinline webkit-playsinline hidden></video>
-          <div id="serve-tray" class="serve-tray" hidden>
-            <span id="serve-emoji" class="serve-emoji">🍜</span>
-            <span id="serve-text" class="serve-text">熱騰騰拉麵上菜囉！</span>
-          </div>
-          <div id="fx-layer" class="fx-layer" aria-hidden="true"></div>
-        </div>
-
-        <!-- Owned Gifts Showcase -->
-        <div class="gifts-strip" id="gifts-strip" aria-label="已收藏禮物">
-          <span class="gifts-empty">尚未送禮物，答題賺熊幣去禮物店逛逛吧！</span>
-        </div>
-
-        <!-- Status Bars (Hunger, Mood, Affection decay over time; XP levels up) -->
-        <div class="stats-grid">
-          <div class="stat-row">
-            <span class="stat-label">🍙 飽食</span>
-            <div class="bar-track"><div id="bar-hunger" class="bar-fill hunger" style="width: 70%"></div></div>
-            <span id="val-hunger" class="stat-val">70</span>
-          </div>
-          <div class="stat-row">
-            <span class="stat-label">💛 心情</span>
-            <div class="bar-track"><div id="bar-mood" class="bar-fill mood" style="width: 75%"></div></div>
-            <span id="val-mood" class="stat-val">75</span>
-          </div>
-          <div class="stat-row">
-            <span class="stat-label">💗 好感</span>
-            <div class="bar-track"><div id="bar-affection" class="bar-fill affection" style="width: 70%"></div></div>
-            <span id="val-affection" class="stat-val">70</span>
-          </div>
-          <div class="stat-row">
-            <span class="stat-label">⭐ 經驗</span>
-            <div class="bar-track"><div id="bar-xp" class="bar-fill xp" style="width: 0%"></div></div>
-            <span id="val-xp" class="stat-val">0/100</span>
+          <div class="speech-bubble" id="speech-bubble">
+            答對法條題目，就可以陪我玩喔！
           </div>
         </div>
 
-        <!-- Active Subject Indicator -->
-        <div class="subject-bar">
-          <span>目前考科：<strong id="current-subject-label">全部司律考科</strong></span>
-          <button type="button" id="quick-subject-btn" class="text-btn">切換考科</button>
-        </div>
+        <div class="pet-col-right">
+          <div class="pet-header">
+            <div>
+              <span id="pet-name" class="pet-name">布布</span>
+              <span id="pet-title" class="level-badge">Lv.1 實習小熊</span>
+            </div>
+            <div class="pet-header-right">
+              <div id="streak-badge" class="streak-badge" hidden>🔥 連對 <span id="streak-count">0</span></div>
+              <button type="button" id="open-study-mode" class="quick-study-btn" aria-label="開啟看書陪伴模式">📖 伴讀</button>
+              <button type="button" id="quick-draw-btn" class="quick-gacha-btn" aria-label="前往司律幸運扭蛋機">🎰 扭蛋機</button>
+              <button type="button" id="quick-gacha-btn" class="quick-album-btn" aria-label="開啟紀念卡冊">🎴 紀念卡冊</button>
+            </div>
+          </div>
 
-        <!-- Action Dock -->
-        <div class="action-dock" aria-label="寵物互動">
-          <button type="button" class="action-btn feed" id="open-meal-menu">
-            <span class="action-emoji">🍜</span>
-            <span class="action-text">餵食</span>
-            <span class="action-sub">選美食</span>
-          </button>
-          <button type="button" class="action-btn play" data-action="play">
-            <span class="action-emoji">🎠</span>
-            <span class="action-text">玩樂</span>
-            <span class="action-sub">心情+25</span>
-          </button>
-          <button type="button" class="action-btn outing" data-action="gift">
-            <span class="action-emoji">🎒</span>
-            <span class="action-text">出遊</span>
-            <span class="action-sub">熊幣+25</span>
-          </button>
-          <button type="button" class="action-btn shop" id="open-shop">
-            <span class="action-emoji">🎁</span>
-            <span class="action-text">禮物店</span>
-            <span class="action-sub">買禮物</span>
-          </button>
+          <div id="care-alert" class="care-alert" hidden></div>
+
+          <!-- Owned Gifts Showcase -->
+          <div class="gifts-strip" id="gifts-strip" aria-label="已收藏禮物">
+            <span class="gifts-empty">尚未送禮物，答題賺熊幣去禮物店逛逛吧！</span>
+          </div>
+
+          <!-- Status Bars (Hunger, Mood, Affection decay over time; XP levels up) -->
+          <div class="stats-grid">
+            <div class="stat-row">
+              <span class="stat-label">🍙 飽食</span>
+              <div class="bar-track"><div id="bar-hunger" class="bar-fill hunger" style="width: 70%"></div></div>
+              <span id="val-hunger" class="stat-val">70</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-label">💛 心情</span>
+              <div class="bar-track"><div id="bar-mood" class="bar-fill mood" style="width: 75%"></div></div>
+              <span id="val-mood" class="stat-val">75</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-label">💗 好感</span>
+              <div class="bar-track"><div id="bar-affection" class="bar-fill affection" style="width: 70%"></div></div>
+              <span id="val-affection" class="stat-val">70</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-label">⭐ 經驗</span>
+              <div class="bar-track"><div id="bar-xp" class="bar-fill xp" style="width: 0%"></div></div>
+              <span id="val-xp" class="stat-val">0/100</span>
+            </div>
+          </div>
+
+          <!-- Active Subject Indicator -->
+          <div class="subject-bar">
+            <span>目前考科：<strong id="current-subject-label">全部司律考科</strong></span>
+            <button type="button" id="quick-subject-btn" class="text-btn">切換考科</button>
+          </div>
+
+          <!-- Action Dock -->
+          <div class="action-dock" aria-label="寵物互動">
+            <button type="button" class="action-btn feed" id="open-meal-menu">
+              <span class="action-emoji">🍜</span>
+              <span class="action-text">餵食</span>
+              <span class="action-sub">選美食</span>
+            </button>
+            <button type="button" class="action-btn play" data-action="play">
+              <span class="action-emoji">🎠</span>
+              <span class="action-text">玩樂</span>
+              <span class="action-sub">心情+25</span>
+            </button>
+            <button type="button" class="action-btn outing" data-action="gift">
+              <span class="action-emoji">🎒</span>
+              <span class="action-text">出遊</span>
+              <span class="action-sub">熊幣+25</span>
+            </button>
+            <button type="button" class="action-btn shop" id="open-shop">
+              <span class="action-emoji">🎁</span>
+              <span class="action-text">禮物店</span>
+              <span class="action-sub">買禮物</span>
+            </button>
+          </div>
         </div>
       </main>
     </div>
