@@ -60,12 +60,14 @@ import {
   createCoopChallenge,
   submitCoopPartnerResult,
   claimCoopReward,
+  updateCoopProgress,
+  subscribeCoopChallenge,
   getFriendAffinityInfo,
   addFriendAffinity,
   postChallengeNote,
   subscribeFriendshipsRealtime,
   subscribeTodayCheersRealtime,
-} from "./friends_social.js?v=46";
+} from "./friends_social.js?v=49";
 
 const SAVE_KEY = "bubu_yier_law_pet_v1";
 
@@ -2279,7 +2281,7 @@ function handleAnswer(selectedIdx) {
       el.quizContinue.textContent = "太棒了！返回";
     } else {
       currentQuiz.won = true;
-      const bonusCoin = state.streak >= 3 ? 5 : 0;
+      const bonusCoin = Math.floor(state.streak / 2) * 5;
       const reward =
         currentQuiz.actionKey === "meal"
           ? MEALS[currentQuiz.extra]
@@ -2303,7 +2305,14 @@ function handleAnswer(selectedIdx) {
       const totalCoins = (reward.coins + bonusCoin) * coinMult;
       state.coins += totalCoins;
 
-      const buffNote = coinMult > 1 || xpMult > 1 ? "（外掛加成！）" : bonusCoin ? "（連勝加成！）" : "";
+      const buffNote =
+        coinMult > 1 || xpMult > 1
+          ? bonusCoin
+            ? `（外掛＋🔥${state.streak}連勝 +${bonusCoin}！）`
+            : "（外掛加成！）"
+          : bonusCoin
+          ? `（🔥${state.streak}連勝 +${bonusCoin}！）`
+          : "";
       el.feedbackTitle.textContent = leveledUp
         ? `🎉 答對了！熊幣 +${totalCoins}，而且升級啦！${buffNote}`
         : `✅ 答對了！好感 +${affGain}・熊幣 +${totalCoins}${buffNote}`;
@@ -3709,6 +3718,8 @@ function mergeLocalAndCloudState(localSt, cloudSt) {
 }
 
 function updateCloudAuthUI(user) {
+  const quickSyncBtn = document.getElementById("quick-sync-btn");
+  if (quickSyncBtn) quickSyncBtn.hidden = !user;
   if (!el.cloudSignedOut || !el.cloudSignedIn) return;
   if (user) {
     el.cloudSignedOut.hidden = true;
@@ -3719,6 +3730,32 @@ function updateCloudAuthUI(user) {
   } else {
     el.cloudSignedOut.hidden = false;
     el.cloudSignedIn.hidden = true;
+  }
+}
+
+async function runTwoWayCloudSync(triggerBtn = null) {
+  if (triggerBtn) triggerBtn.classList.add("is-spinning");
+  try {
+    const cloudState = await pullCloudState();
+    if (cloudState) {
+      suppressCloudPush = true;
+      state = mergeLocalAndCloudState(state, cloudState);
+      saveState();
+      suppressCloudPush = false;
+      lockDateTheater();
+      render();
+      showDailyState(currentDailyIdx);
+      if (el.settingsModal && !el.settingsModal.hidden) openSettingsModal();
+    }
+    const ok = await forceCloudSave(state);
+    showToast(ok ? "☁️ 雙機進度已完全同步！" : "⚠️ 同步失敗，請檢查網路連線", 2400);
+  } catch (err) {
+    console.error("Two-way sync error:", err);
+    showToast("⚠️ 雙向同步失敗，請檢查網路或重新登入", 2400);
+  } finally {
+    if (triggerBtn) {
+      setTimeout(() => triggerBtn.classList.remove("is-spinning"), 450);
+    }
   }
 }
 
@@ -3742,26 +3779,12 @@ if (el.googleSigninBtn) {
 }
 
 if (el.cloudSyncNow) {
-  el.cloudSyncNow.addEventListener("click", async () => {
-    try {
-      const cloudState = await pullCloudState();
-      if (cloudState) {
-        suppressCloudPush = true;
-        state = mergeLocalAndCloudState(state, cloudState);
-        saveState();
-        suppressCloudPush = false;
-        lockDateTheater();
-        render();
-        showDailyState(currentDailyIdx);
-        if (el.settingsModal && !el.settingsModal.hidden) openSettingsModal();
-      }
-      const ok = await forceCloudSave(state);
-      showToast(ok ? "☁️ 已完成雙向同步（本機與雲端進度已對齊）！" : "⚠️ 同步失敗，請檢查網路連線", 2400);
-    } catch (err) {
-      console.error("Two-way sync error:", err);
-      showToast("⚠️ 雙向同步失敗，請檢查網路或重新登入", 2400);
-    }
-  });
+  el.cloudSyncNow.addEventListener("click", () => runTwoWayCloudSync(el.cloudSyncNow));
+}
+
+const quickSyncBtnEl = document.getElementById("quick-sync-btn");
+if (quickSyncBtnEl) {
+  quickSyncBtnEl.addEventListener("click", () => runTwoWayCloudSync(quickSyncBtnEl));
 }
 
 if (el.googleSignoutBtn) {
@@ -3794,7 +3817,7 @@ let pastExamQuestionsPromise = null;
 async function ensurePastExamQuestionsLoaded() {
   if (pastExamQuestions.length > 0) return pastExamQuestions;
   if (pastExamQuestionsPromise) return pastExamQuestionsPromise;
-  pastExamQuestionsPromise = fetch("data/past_exam_questions.json?v=39")
+  pastExamQuestionsPromise = fetch("data/past_exam_questions.json?v=49")
     .then((r) => (r.ok ? r.json() : []))
     .then(async (data) => {
       if (Array.isArray(data) && data.length > 0) {
@@ -4823,6 +4846,12 @@ function stopPkTimer() {
     clearInterval(social.pkTimerId);
     social.pkTimerId = null;
   }
+  if (social.coopUnsub) {
+    social.coopUnsub();
+    social.coopUnsub = null;
+  }
+  const liveBar = sel("pk-coop-live-bar");
+  if (liveBar) liveBar.hidden = true;
 }
 
 function renderPkQuestion() {
@@ -4891,6 +4920,11 @@ async function handlePkAnswer(selectedIdx) {
   }
   state.totalAnswered += 1;
   saveState();
+
+  if (s.kind === "coop" && s.challenge?.id) {
+    const roleKey = s.mode === "create" ? "creator" : "partner";
+    updateCoopProgress(s.challenge.id, roleKey, s.index + 1, s.score);
+  }
 
   const btns = sel("pk-options-box").querySelectorAll("button");
   btns.forEach((b, i) => {
@@ -5002,6 +5036,35 @@ function launchSocialQuizModal({ kind, mode, title, questionsList, extra = {} })
   sel("pk-quiz-title").textContent = title;
   sel("pk-quiz-modal").hidden = false;
   stopPkTimer();
+
+  const liveBar = sel("pk-coop-live-bar");
+  if (liveBar) {
+    if (kind === "coop" && extra.challenge?.id) {
+      const ch = extra.challenge;
+      const partnerName = mode === "create" ? ch.partnerName || "戰友" : ch.creatorName || "戰友";
+      const partnerRole = mode === "create" ? "partner" : "creator";
+      liveBar.hidden = false;
+      liveBar.textContent = `🤝 ${partnerName} 即時進度：${
+        ch.creatorScore != null && partnerRole === "creator"
+          ? `已完成（答對 ${ch.creatorScore}/10 題）`
+          : "連線同步中…"
+      }`;
+      social.coopUnsub = subscribeCoopChallenge(ch.id, (latest) => {
+        const lp = latest?.liveProgress?.[partnerRole];
+        if (partnerRole === "creator" && latest?.creatorScore != null && !lp) {
+          liveBar.textContent = `🤝 ${partnerName} 已完賽：答對 ${latest.creatorScore} / 10 題`;
+        } else if (lp) {
+          const done = lp.index >= 10;
+          liveBar.textContent = done
+            ? `🤝 ${partnerName} 已完賽：答對 ${lp.score} / 10 題 🎉`
+            : `🤝 ${partnerName} 即時進度：第 ${lp.index} / 10 題・已答對 ${lp.score} 題`;
+        }
+      });
+    } else {
+      liveBar.hidden = true;
+    }
+  }
+
   social.pkTimerId = setInterval(() => {
     if (!social.pkSession) return;
     const sec = ((Date.now() - social.pkSession.startedAt) / 1000).toFixed(1);
@@ -5133,7 +5196,12 @@ async function openExamReviewModal(kind, challengeId) {
   const list = kind === "pk" ? social.pkList : social.coopList;
   const ch = list.find((x) => x.id === challengeId);
   if (!ch) return;
-  markSocialSeen(`review:${kind}:${challengeId}`, Date.now());
+  const seenKey = `review:${kind}:${challengeId}`;
+  const prevSeenAt = Number(getSocialSeenMap()[seenKey] || 0);
+  social.reviewPrevSeenAt = prevSeenAt;
+  social.reviewUnreadCursor = 0;
+
+  markSocialSeen(seenKey, Date.now());
   renderFriendsSubTab();
   if (kind === "pk") renderPkSubTab();
   else renderCoopSubTab();
@@ -5158,17 +5226,18 @@ async function openExamReviewModal(kind, challengeId) {
       sumEl.textContent = `${ch.creatorName} ${ch.creatorScore}/10 ＋ ${ch.partnerName} ${ch.partnerScore}/10 ＝ 合計 ${ch.totalScore}/20 題`;
     }
   }
-  renderExamReviewList();
   const modal = sel("exam-review-modal");
   if (modal) modal.hidden = false;
+  renderExamReviewList(true);
 }
 
-function renderExamReviewList() {
+function renderExamReviewList(autoScrollUnread = false) {
   const listEl = sel("exam-review-list");
   if (!listEl || !social.reviewTarget) return;
   const { kind, challenge: ch } = social.reviewTarget;
   const user = getCurrentCloudUser();
   const notes = Array.isArray(ch.notes) ? ch.notes : [];
+  const prevSeenAt = Number(social.reviewPrevSeenAt || 0);
   const letters = ["A", "B", "C", "D"];
 
   let items = [];
@@ -5262,10 +5331,12 @@ function renderExamReviewList() {
 
       const notesHtml = qNotes.length
         ? qNotes
-            .map(
-              (n) =>
-                `<div class="review-note-item"><span class="review-note-author">${escapeHtml(n.name)}：</span>${escapeHtml(n.text)}</div>`
-            )
+            .map((n) => {
+              const isNew = Boolean(user?.uid && n.uid !== user.uid && (n.at || 0) > prevSeenAt);
+              return `<div class="review-note-item${isNew ? " is-new-note" : ""}">${
+                isNew ? `<span class="review-new-badge">✨ 新留言</span>` : ""
+              }<span class="review-note-author">${escapeHtml(n.name)}：</span>${escapeHtml(n.text)}</div>`;
+            })
             .join("")
         : `<div class="cloud-auth-hint" style="margin:0;">還沒有留言，寫下這題的爭點或心得吧！</div>`;
 
@@ -5295,6 +5366,35 @@ function renderExamReviewList() {
       </div>`;
     })
     .join("");
+
+  const unreadEls = Array.from(listEl.querySelectorAll(".review-note-item.is-new-note"));
+  const nextBtn = sel("review-next-unread-btn");
+  if (nextBtn) {
+    if (unreadEls.length > 1) {
+      social.reviewUnreadCursor = 0;
+      nextBtn.hidden = false;
+      nextBtn.textContent = `💬 下一則新留言 (1/${unreadEls.length}) ▾`;
+      nextBtn.onclick = () => {
+        const curList = Array.from(listEl.querySelectorAll(".review-note-item.is-new-note"));
+        if (!curList.length) {
+          nextBtn.hidden = true;
+          return;
+        }
+        social.reviewUnreadCursor = ((social.reviewUnreadCursor || 0) + 1) % curList.length;
+        const target = curList[social.reviewUnreadCursor];
+        target?.scrollIntoView({ behavior: "smooth", block: "center" });
+        nextBtn.textContent = `💬 下一則新留言 (${social.reviewUnreadCursor + 1}/${curList.length}) ▾`;
+      };
+    } else {
+      nextBtn.hidden = true;
+      nextBtn.onclick = null;
+    }
+  }
+  if (autoScrollUnread && unreadEls.length > 0) {
+    requestAnimationFrame(() => {
+      unreadEls[0].scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  }
 }
 
 function bindSocialEvents() {

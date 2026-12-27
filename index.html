@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon" href="assets/bubu-idle.png" />
   <link rel="manifest" href="manifest.webmanifest" />
 
-  <link rel="stylesheet" href="style.css?v=47" />
+  <link rel="stylesheet" href="style.css?v=49" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body ontouchstart="">
@@ -37,6 +37,7 @@
           <span class="coin-icon">🪙</span>
           <span id="coin-count">0</span>
         </div>
+        <button type="button" id="quick-sync-btn" class="icon-btn quick-sync-btn" aria-label="立即雙向同步" title="立即與雲端雙向同步" hidden>🔄</button>
         <button type="button" id="open-friends" class="icon-btn icon-btn-rel" aria-label="好友與競賽">🤝<span id="friends-badge-dot" class="care-dot" hidden></span></button>
         <button type="button" id="open-settings" class="icon-btn" aria-label="設定與考科篩選">⚙️</button>
       </div>
@@ -759,6 +760,7 @@
         <span id="pk-score-text">答對 0 題</span>
         <span id="pk-timer-text">⏱️ 0.0 秒</span>
       </div>
+      <div id="pk-coop-live-bar" class="pk-coop-live-bar" hidden>🤝 戰友即時進度：等待戰友連線中...</div>
       <div class="pk-question-toolbar">
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
           <div id="pk-question-subject" class="quiz-subject-pill">民法</div>
@@ -786,6 +788,7 @@
         <button type="button" class="chip" data-rfilter="wrong">只看錯題</button>
       </div>
       <div id="exam-review-list" class="review-list"></div>
+      <button type="button" id="review-next-unread-btn" class="review-next-unread-btn" hidden>💬 下一則新留言 (1/1) ▾</button>
     </div>
   </div>
 
@@ -829,6 +832,6 @@
 
   <div id="app-toast" class="app-toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="app.js?v=48"></script>
+  <script type="module" src="app.js?v=49"></script>
 </body>
 </html>

@@ -830,6 +830,38 @@ export async function claimCoopReward(challengeId, myUid) {
   });
 }
 
+// ===== Realtime Co-op Progress Sync (協力模式雙方即時進度同步) =====
+export async function updateCoopProgress(challengeId, roleKey, index, score) {
+  if (!challengeId || !roleKey) return;
+  try {
+    await updateDoc(doc(db, "coopChallenges", challengeId), {
+      [`liveProgress.${roleKey}`]: {
+        index,
+        score,
+        updatedAt: Date.now(),
+      },
+    });
+  } catch (err) {
+    console.warn("updateCoopProgress skipped:", err?.message || err);
+  }
+}
+
+export function subscribeCoopChallenge(challengeId, onUpdate) {
+  if (!challengeId) return () => {};
+  return onSnapshot(
+    doc(db, "coopChallenges", challengeId),
+    (snap) => {
+      if (snap.exists()) {
+        onUpdate({ id: snap.id, ...snap.data() });
+      }
+    },
+    (err) => {
+      console.warn("Coop realtime listener error:", err?.message || err);
+    }
+  );
+}
+
+
 // ===== Shared Exam Review Notes (雙人試卷單題討論留言) =====
 export async function postChallengeNote(collectionName, challengeId, questionId, myProfile, text) {
   const clean = String(text || "").trim().slice(0, 140);
