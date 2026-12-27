@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon" href="assets/bubu-idle.png" />
   <link rel="manifest" href="manifest.webmanifest" />
 
-  <link rel="stylesheet" href="style.css?v=61" />
+  <link rel="stylesheet" href="style.css?v=62" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body ontouchstart="">
@@ -952,8 +952,8 @@
     </div>
   </div>
 
-  <!-- Public Gacha Card Info Preview Modal (公版卡片基礎資訊) -->
-  <div id="gacha-public-preview-modal" class="modal-backdrop" hidden>
+  <!-- Public Gacha Card Info Preview Modal (公版卡片基礎資訊・遊戲王風格 v62) -->
+  <div id="gacha-public-preview-modal" class="modal-backdrop gpub-top-layer" hidden>
     <div class="modal-card gacha-public-preview-card" role="dialog" aria-modal="true">
       <div class="modal-header">
         <h3 id="gpub-title">🎴 卡片基礎資訊</h3>
@@ -964,10 +964,15 @@
         <span id="gpub-id" class="level-badge">#01</span>
         <span id="gpub-rate" class="level-badge">抽中機率：1.0%</span>
       </div>
+      <div id="gpub-tags" class="gpub-tags-row"></div>
       <div class="gpub-art-box">
         <img id="gpub-img" src="" alt="卡片預覽" />
       </div>
-      <p id="gpub-desc" class="gpub-desc"></p>
+      <div class="gpub-ygo-box">
+        <p id="gpub-desc" class="gpub-desc"></p>
+        <div class="gpub-ygo-divider"></div>
+        <div id="gpub-ygo-stats" class="gpub-ygo-stats">⚡ 效率 0　／　🍀 幸運 0</div>
+      </div>
     </div>
   </div>
 
@@ -1048,6 +1053,6 @@
 
   <div id="app-toast" class="app-toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="app.js?v=61"></script>
+  <script type="module" src="app.js?v=62"></script>
 </body>
 </html>

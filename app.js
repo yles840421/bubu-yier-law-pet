@@ -3861,7 +3861,14 @@ async function runTwoWayCloudSync(triggerBtn = null) {
     const cloudState = await pullCloudState();
     if (cloudState) {
       suppressCloudPush = true;
+      const mergedSeen = { ...(state.socialSeen || {}) };
+      if (cloudState.socialSeen && typeof cloudState.socialSeen === "object") {
+        Object.entries(cloudState.socialSeen).forEach(([k, v]) => {
+          mergedSeen[k] = Math.max(Number(mergedSeen[k] || 0), Number(v || 0));
+        });
+      }
       state = mergeLocalAndCloudState(state, cloudState);
+      state.socialSeen = mergedSeen;
       saveState();
       suppressCloudPush = false;
       lockDateTheater();
@@ -3870,7 +3877,10 @@ async function runTwoWayCloudSync(triggerBtn = null) {
       if (el.settingsModal && !el.settingsModal.hidden) openSettingsModal();
     }
     const ok = await forceCloudSave(state);
-    showToast(ok ? "☁️ 雙機進度已完全同步！" : "⚠️ 同步失敗，請檢查網路連線", 2400);
+    if (typeof refreshSocialHub === "function") {
+      await refreshSocialHub(false);
+    }
+    showToast(ok ? "☁️ 雙機進度與已讀提醒已完全同步！" : "⚠️ 同步失敗，請檢查網路連線", 2400);
   } catch (err) {
     console.error("Two-way sync error:", err);
     showToast("⚠️ 雙向同步失敗，請檢查網路或重新登入", 2400);
@@ -4201,19 +4211,32 @@ const sel = (id) => document.getElementById(id);
 
 const SOCIAL_SEEN_KEY = "bubu_social_seen_v1";
 function getSocialSeenMap() {
+  let local = {};
   try {
-    return JSON.parse(localStorage.getItem(SOCIAL_SEEN_KEY) || "{}") || {};
-  } catch {
-    return {};
-  }
+    local = JSON.parse(localStorage.getItem(SOCIAL_SEEN_KEY) || "{}") || {};
+  } catch {}
+  const cloud = state?.socialSeen && typeof state.socialSeen === "object" ? state.socialSeen : {};
+  const merged = { ...local };
+  Object.entries(cloud).forEach(([k, v]) => {
+    merged[k] = Math.max(Number(merged[k] || 0), Number(v || 0));
+  });
+  return merged;
 }
 function markSocialSeen(key, ts = Date.now()) {
   const m = getSocialSeenMap();
-  m[key] = Math.max(m[key] || 0, ts);
+  const nextTs = Math.max(Number(m[key] || 0), ts);
+  m[key] = nextTs;
   try {
     localStorage.setItem(SOCIAL_SEEN_KEY, JSON.stringify(m));
   } catch {
     // ignore quota
+  }
+  if (state) {
+    if (!state.socialSeen || typeof state.socialSeen !== "object") state.socialSeen = {};
+    if (Number(state.socialSeen[key] || 0) < nextTs) {
+      state.socialSeen[key] = nextTs;
+      saveState();
+    }
   }
 }
 function getTsMs(ts) {
@@ -6950,11 +6973,12 @@ function openPublicGachaPreview(cardId) {
   const rarityEl = document.getElementById("gpub-rarity");
   const idEl = document.getElementById("gpub-id");
   const rateEl = document.getElementById("gpub-rate");
+  const tagsEl = document.getElementById("gpub-tags");
   const imgEl = document.getElementById("gpub-img");
   const descEl = document.getElementById("gpub-desc");
+  const statsEl = document.getElementById("gpub-ygo-stats");
   const cTitle = card.name || card.title || card.id;
   const expMeta = typeof getCardExpeditionMeta === "function" ? getCardExpeditionMeta(card.id) : null;
-  const tagsStr = expMeta?.tags?.length ? expMeta.tags.map((t) => `${TAG_EMOJI[t] || ""}${t}`).join(" / ") : "";
   if (titleEl) titleEl.textContent = `🎴 ${cTitle}`;
   if (rarityEl) {
     rarityEl.textContent = card.rarity;
@@ -6962,15 +6986,24 @@ function openPublicGachaPreview(cardId) {
   }
   if (idEl) idEl.textContent = `#${String(card.num || card.id).replace(/\D/g, "").padStart(2, "0")}`;
   if (rateEl) rateEl.textContent = `單卡抽中機率：${GACHA_SINGLE_CARD_RATE[card.rarity] || ""}`;
+  if (tagsEl) {
+    const tagsArr = expMeta?.tags || [];
+    tagsEl.innerHTML = tagsArr.length
+      ? tagsArr.map((t) => `<span class="gpub-tag-pill">${TAG_EMOJI[t] || ""}${escapeHtml(t)}</span>`).join("")
+      : "";
+  }
   if (imgEl) imgEl.src = card.img || `assets/gacha/${card.id}.webp`;
   if (descEl) {
-    const statLine = expMeta ? `\n⚡ 基礎效率 ${expMeta.eff} ・ 🍀 基礎幸運 ${expMeta.luck}${tagsStr ? ` ・ 標籤：${tagsStr}` : ""}` : "";
-    const baseDesc =
+    descEl.textContent =
       card.lore ||
       card.quote ||
       card.desc ||
       `【${card.rarity} 司律紀念卡】${cTitle} — 收集重複卡片可自動升星（5星 → 5鑽 → 5愛心）解鎖專屬彩蛋對話！`;
-    descEl.textContent = `${baseDesc}${statLine}`;
+  }
+  if (statsEl) {
+    statsEl.textContent = expMeta
+      ? `⚡ 效率 ${expMeta.eff}　／　🍀 幸運 ${expMeta.luck}`
+      : `⚡ 效率 15　／　🍀 幸運 8`;
   }
   modal.hidden = false;
 }
@@ -7051,7 +7084,7 @@ document.getElementById("gd-pool-filters")?.addEventListener("click", (e) => {
       character: "布布",
       name: "⚔️ 聖劍騎士・正義審判布布",
       title: "⚔️ 聖劍騎士・正義審判布布",
-      img: "assets/gacha/u01.jpg",
+      img: "assets/gacha/u01.webp",
       quote: "「以天平之劍斬開迷霧！今天每一道答對的題目，都是通往金榜的榮耀劍光⚔️」",
       lore: "「以天平之劍斬開迷霧！今天每一道答對的題目，都是通往金榜的榮耀劍光⚔️」\n【光環技能】放入遠征吉祥物光環位永久生效：答題金幣 +20%，且每答對 1 題的遠征縮時效果翻倍（-4 分鐘／題）！\n【解鎖】累計答對 1,000 題免費解鎖，或扭蛋直抽。",
     },
@@ -7064,7 +7097,7 @@ document.getElementById("gd-pool-filters")?.addEventListener("click", (e) => {
       character: "一二",
       name: "🔮 星辰魔導・真理詠唱一二",
       title: "🔮 星辰魔導・真理詠唱一二",
-      img: "assets/gacha/u02.jpg",
+      img: "assets/gacha/u02.webp",
       quote: "「星辰魔法陣啟動！願所有溫柔與努力，都化作閃耀的奇蹟飛向我們✨」",
       lore: "「星辰魔法陣啟動！願所有溫柔與努力，都化作閃耀的奇蹟飛向我們✨」\n【光環技能】放入遠征吉祥物光環位永久生效：遠征結算有 25% 機率升級「雙倍獎勵」，並穩定額外帶回萬用星塵！\n【解鎖】圖鑑收集達 45 張免費解鎖，或扭蛋直抽。",
     },
@@ -7250,9 +7283,7 @@ async function renderExpeditionModal() {
                 <img src="${c?.img || `assets/gacha/${id}.webp`}" alt="${escapeHtml(cName)}" />
               </div>
               <div class="exp-3d-face exp-3d-back back-${rLower}">
-                <div class="exp-3d-back-crest">⚖️</div>
-                <div class="exp-3d-back-label">${c?.rarity || "N"}</div>
-                <div class="exp-3d-back-sub">BUBU × YIER</div>
+                <img src="assets/gacha/back_${rLower}.webp" alt="${c?.rarity || "N"}卡背" />
               </div>
             </div>
           `;
@@ -7331,13 +7362,17 @@ async function renderExpeditionModal() {
           const cnt = ownedMap[c.id] || 1;
           const st = getCardEffectiveStats(c.id, c.rarity, cnt);
           const inTeam = exp.mascot === c.id || exp.members.includes(c.id);
-          const tagsHtml = st.tags.map((t) => `${TAG_EMOJI[t] || ""}${t}`).join(" ");
+          const tagsHtml = st.tags
+            .map((t) => `<span class="exp-pick-tag-chip">${TAG_EMOJI[t] || ""}${t}</span>`)
+            .join("");
           return `
             <button type="button" class="exp-pick-card rarity-${c.rarity.toLowerCase()} star-${st.star}${inTeam ? " is-picked" : ""}" data-pick-card="${c.id}">
-              <img src="${c.img || `assets/gacha/${c.id}.webp`}" alt="${escapeHtml(c.title)}" loading="lazy" />
+              <div class="exp-pick-art-wrap">
+                <div class="exp-pick-tags-top">${tagsHtml}</div>
+                <img src="${c.img || `assets/gacha/${c.id}.webp`}" alt="${escapeHtml(c.name || c.title || c.id)}" loading="lazy" />
+              </div>
               <div class="exp-pick-meta">
                 <span class="exp-pick-name">${c.rarity} ★${st.star}</span>
-                <span class="exp-pick-tags">${tagsHtml}</span>
                 <span class="exp-pick-stats">⚡${st.eff} 🍀${st.luck}</span>
               </div>
               ${inTeam ? `<span class="exp-picked-tag">已上場</span>` : ""}

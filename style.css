@@ -5691,3 +5691,114 @@ button,
   opacity: 0.85;
   letter-spacing: 0.08em;
 }
+
+/* ===== v62: Custom 5-Rarity Card Backs, Top Trait Tags & Yu-Gi-Oh Style Preview ===== */
+.gpub-top-layer {
+  z-index: 2600 !important;
+}
+
+.gpub-tags-row {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: -4px 0 10px;
+}
+
+.gpub-tag-pill {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #5c4033;
+  background: #fffbeb;
+  border: 1.5px solid #fcd34d;
+  border-radius: 999px;
+  padding: 2px 10px;
+}
+
+/* Yu-Gi-Oh Style Double-Bordered Card Info Box */
+.gpub-ygo-box {
+  background: linear-gradient(180deg, #fffdf7, #f9f1e2);
+  border: 2px solid #b08968;
+  outline: 2px solid #e6ccb2;
+  outline-offset: -5px;
+  border-radius: 12px;
+  padding: 12px 14px 10px;
+  text-align: left;
+}
+.gpub-ygo-box .gpub-desc {
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+  margin: 0 0 8px !important;
+  font-size: 0.86rem;
+  line-height: 1.55;
+  color: #3a271c;
+}
+.gpub-ygo-divider {
+  height: 1.5px;
+  background: linear-gradient(90deg, transparent, #c4a484, transparent);
+  margin: 6px 0;
+}
+.gpub-ygo-stats {
+  text-align: right;
+  font-size: 0.88rem;
+  font-weight: 900;
+  color: #78350f;
+  letter-spacing: 0.04em;
+}
+
+/* Expedition Card Picker: Tags Floating on Top Edge of Card Artwork */
+.exp-pick-art-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  border-radius: 7px;
+  overflow: hidden;
+}
+.exp-pick-art-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.exp-pick-tags-top {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  right: 3px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px;
+  z-index: 2;
+  pointer-events: none;
+}
+.exp-pick-tag-chip {
+  font-size: 0.6rem;
+  font-weight: 800;
+  color: #4a3529;
+  background: rgba(255, 252, 245, 0.92);
+  border: 1px solid rgba(215, 195, 178, 0.85);
+  border-radius: 6px;
+  padding: 1px 4px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* Custom 5-Rarity Card Back Images (3D Expedition Carousel + Gacha Reveal Spin) */
+.exp-3d-back img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.gacha-card-back.back-ur,
+.flip-back.back-ur { background: url("assets/gacha/back_ur.webp") center/cover no-repeat !important; }
+.gacha-card-back.back-ssr,
+.flip-back.back-ssr { background: url("assets/gacha/back_ssr.webp") center/cover no-repeat !important; }
+.gacha-card-back.back-sr,
+.flip-back.back-sr { background: url("assets/gacha/back_sr.webp") center/cover no-repeat !important; }
+.gacha-card-back.back-r,
+.flip-back.back-r { background: url("assets/gacha/back_r.webp") center/cover no-repeat !important; }
+.gacha-card-back.back-n,
+.flip-back.back-n { background: url("assets/gacha/back_n.webp") center/cover no-repeat !important; }
