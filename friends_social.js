@@ -920,3 +920,93 @@ export function subscribeTodayCheersRealtime(myUid, dateKey, onReceivedList) {
     }
   );
 }
+
+// ===== Study Companion & Friends Study Room (看書陪伴模式＋好友自習室) =====
+export async function startStudySession(myProfile, pet, subject) {
+  if (!myProfile?.uid) return;
+  try {
+    await setDoc(
+      doc(db, "studySessions", myProfile.uid),
+      {
+        uid: myProfile.uid,
+        displayName: myProfile.displayName || "小熊友",
+        pet: pet || "bubu",
+        subject: subject || "民法",
+        active: true,
+        startedAt: Date.now(),
+        lastPingAt: Date.now(),
+        lastCheer: null,
+      },
+      { merge: true }
+    );
+  } catch (err) {
+    console.warn("startStudySession skipped:", err?.message || err);
+  }
+}
+
+export async function endStudySession(myUid) {
+  if (!myUid) return;
+  try {
+    await setDoc(
+      doc(db, "studySessions", myUid),
+      {
+        active: false,
+        lastPingAt: Date.now(),
+      },
+      { merge: true }
+    );
+  } catch (err) {
+    console.warn("endStudySession skipped:", err?.message || err);
+  }
+}
+
+export async function sendStudyCheer(targetUid, myProfile, emoji = "☕", label = "送你一杯提神咖啡") {
+  if (!targetUid || !myProfile?.uid) return;
+  try {
+    await updateDoc(doc(db, "studySessions", targetUid), {
+      lastCheer: {
+        fromUid: myProfile.uid,
+        fromName: myProfile.displayName || "戰友",
+        emoji,
+        label,
+        at: Date.now(),
+      },
+    });
+  } catch (err) {
+    console.warn("sendStudyCheer skipped:", err?.message || err);
+  }
+}
+
+export function subscribeStudyRoom(myUid, friendUids, onFriendsUpdate, onMyCheer) {
+  const friendSet = new Set(friendUids || []);
+  const q = query(collection(db, "studySessions"), where("active", "==", true));
+  let lastCheerAt = Date.now();
+
+  const unsub = onSnapshot(
+    q,
+    (snap) => {
+      const activeFriends = [];
+      const now = Date.now();
+      snap.forEach((d) => {
+        const data = d.data();
+        if (!data || !data.active) return;
+        // Ignore stale sessions older than 8 hours
+        if (now - (data.startedAt || 0) > 8 * 3600 * 1000) return;
+        if (data.uid === myUid) {
+          if (data.lastCheer && data.lastCheer.at > lastCheerAt && data.lastCheer.fromUid !== myUid) {
+            lastCheerAt = data.lastCheer.at;
+            onMyCheer?.(data.lastCheer);
+          }
+        } else if (friendSet.has(data.uid)) {
+          activeFriends.push(data);
+        }
+      });
+      activeFriends.sort((a, b) => (a.startedAt || 0) - (b.startedAt || 0));
+      onFriendsUpdate?.(activeFriends);
+    },
+    (err) => {
+      console.warn("Study room listener error:", err?.message || err);
+    }
+  );
+  return unsub;
+}

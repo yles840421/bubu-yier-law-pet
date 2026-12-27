@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon" href="assets/bubu-idle.png" />
   <link rel="manifest" href="manifest.webmanifest" />
 
-  <link rel="stylesheet" href="style.css?v=49" />
+  <link rel="stylesheet" href="style.css?v=50" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body ontouchstart="">
@@ -46,7 +46,7 @@
     <!-- TAB 1: PET CARE -->
     <div id="tab-pet" class="tab-view active">
       <button type="button" id="main-lucky-btn" class="main-lucky-btn" hidden>🧧 抽今日法學幸運籤</button>
-      <main class="stage-card">
+      <main class="stage-card pet-main-card">
         <div class="pet-header">
           <div>
             <span id="pet-name" class="pet-name">布布</span>
@@ -54,6 +54,7 @@
           </div>
           <div class="pet-header-right">
             <div id="streak-badge" class="streak-badge" hidden>🔥 連對 <span id="streak-count">0</span></div>
+            <button type="button" id="open-study-mode" class="quick-study-btn" aria-label="開啟看書陪伴模式">📖 伴讀</button>
             <button type="button" id="quick-draw-btn" class="quick-gacha-btn" aria-label="前往司律幸運扭蛋機">🎰 扭蛋機</button>
             <button type="button" id="quick-gacha-btn" class="quick-album-btn" aria-label="開啟紀念卡冊">🎴 紀念卡冊</button>
           </div>
@@ -104,37 +105,37 @@
             <span id="val-xp" class="stat-val">0/100</span>
           </div>
         </div>
+
+        <!-- Active Subject Indicator -->
+        <div class="subject-bar">
+          <span>目前考科：<strong id="current-subject-label">全部司律考科</strong></span>
+          <button type="button" id="quick-subject-btn" class="text-btn">切換考科</button>
+        </div>
+
+        <!-- Action Dock -->
+        <div class="action-dock" aria-label="寵物互動">
+          <button type="button" class="action-btn feed" id="open-meal-menu">
+            <span class="action-emoji">🍜</span>
+            <span class="action-text">餵食</span>
+            <span class="action-sub">選美食</span>
+          </button>
+          <button type="button" class="action-btn play" data-action="play">
+            <span class="action-emoji">🎠</span>
+            <span class="action-text">玩樂</span>
+            <span class="action-sub">心情+25</span>
+          </button>
+          <button type="button" class="action-btn outing" data-action="gift">
+            <span class="action-emoji">🎒</span>
+            <span class="action-text">出遊</span>
+            <span class="action-sub">熊幣+25</span>
+          </button>
+          <button type="button" class="action-btn shop" id="open-shop">
+            <span class="action-emoji">🎁</span>
+            <span class="action-text">禮物店</span>
+            <span class="action-sub">買禮物</span>
+          </button>
+        </div>
       </main>
-
-      <!-- Active Subject Indicator -->
-      <div class="subject-bar">
-        <span>目前考科：<strong id="current-subject-label">全部司律考科</strong></span>
-        <button type="button" id="quick-subject-btn" class="text-btn">切換考科</button>
-      </div>
-
-      <!-- Action Dock -->
-      <div class="action-dock" aria-label="寵物互動">
-        <button type="button" class="action-btn feed" id="open-meal-menu">
-          <span class="action-emoji">🍜</span>
-          <span class="action-text">餵食</span>
-          <span class="action-sub">選美食</span>
-        </button>
-        <button type="button" class="action-btn play" data-action="play">
-          <span class="action-emoji">🎠</span>
-          <span class="action-text">玩樂</span>
-          <span class="action-sub">心情+25</span>
-        </button>
-        <button type="button" class="action-btn outing" data-action="gift">
-          <span class="action-emoji">🎒</span>
-          <span class="action-text">出遊</span>
-          <span class="action-sub">熊幣+25</span>
-        </button>
-        <button type="button" class="action-btn shop" id="open-shop">
-          <span class="action-emoji">🎁</span>
-          <span class="action-text">禮物店</span>
-          <span class="action-sub">買禮物</span>
-        </button>
-      </div>
     </div>
 
     <!-- TAB 2: PIXEL THEATER (QUIZ-GATED DATE & HOME, 60 SCENARIOS) -->
@@ -830,8 +831,95 @@
     </div>
   </div>
 
+  <!-- Study Companion & Friends Study Room Modal (看書陪伴模式＋好友自習室) -->
+  <div id="study-companion-modal" class="modal-backdrop" hidden>
+    <div class="modal-card study-modal-card" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3>📖 看書陪伴模式・線上自習室</h3>
+        <button type="button" id="close-study-modal" class="close-btn" aria-label="關閉">✕</button>
+      </div>
+
+      <!-- Setup View -->
+      <div id="study-setup-view" class="study-setup-view">
+        <div class="study-stat-summary" id="study-total-summary">累計專注：0 分鐘・今日已領伴讀獎勵：0/240 分鐘</div>
+
+        <div class="study-field-group">
+          <div class="study-field-label">🐻 選擇伴讀小熊</div>
+          <div class="chip-group" id="study-pet-chips">
+            <button type="button" class="chip active" data-spet="bubu">🐻 布布陪讀</button>
+            <button type="button" class="chip" data-spet="yier">🐼 一二陪讀</button>
+            <button type="button" class="chip" data-spet="both">💕 雙熊書房</button>
+          </div>
+        </div>
+
+        <div class="study-field-group">
+          <div class="study-field-label">📚 本次專注科目</div>
+          <div class="chip-group" id="study-subject-chips">
+            <button type="button" class="chip active" data-ssub="民法">民法</button>
+            <button type="button" class="chip" data-ssub="刑法">刑法</button>
+            <button type="button" class="chip" data-ssub="公法">公法</button>
+            <button type="button" class="chip" data-ssub="商法">商法</button>
+            <button type="button" class="chip" data-ssub="訴訟法">訴訟法</button>
+            <button type="button" class="chip" data-ssub="其他">其他</button>
+          </div>
+        </div>
+
+        <div class="study-field-group">
+          <div class="study-field-label">⏱️ 計時模式</div>
+          <div class="chip-group" id="study-mode-chips">
+            <button type="button" class="chip active" data-smode="pomo25">🍅 番茄 25 分</button>
+            <button type="button" class="chip" data-smode="pomo50">📚 司律 50 分</button>
+            <button type="button" class="chip" data-smode="free">⏱️ 自由正計時</button>
+          </div>
+        </div>
+
+        <button type="button" id="start-study-btn" class="primary-btn" style="width:100%;margin-top:8px;">📖 開始專注伴讀（螢幕防休眠）</button>
+      </div>
+
+      <!-- Active Study View -->
+      <div id="study-active-view" class="study-active-view" hidden>
+        <div class="study-active-grid">
+          <div class="study-stage-col">
+            <div class="study-media-frame" id="study-media-frame">
+              <span id="study-subject-pill" class="activity-badge">📖 民法專注中</span>
+              <img id="study-companion-img" src="assets/scenes/bubu_study.webp" alt="伴讀小熊" class="study-companion-img" />
+              <div id="study-cheer-float" class="study-cheer-float" hidden></div>
+            </div>
+            <div id="study-quote-bubble" class="speech-bubble study-quote-bubble">
+              布布陪你一起唸書，加油喔！點擊可以換一句鼓勵～
+            </div>
+          </div>
+
+          <div class="study-control-col">
+            <div class="study-timer-box">
+              <div id="study-timer-mode-label" class="study-timer-label">🍅 番茄鐘倒數</div>
+              <div id="study-timer-display" class="study-timer-display">25:00</div>
+              <div id="study-reward-hint" class="cloud-auth-hint" style="margin:4px 0 0;">每滿 15 分鐘結算 🪙+15・❤️好感UP</div>
+            </div>
+
+            <div class="study-btn-row">
+              <button type="button" id="study-noise-btn" class="secondary-btn">🌧️ 白噪音：關</button>
+              <button type="button" id="study-finish-btn" class="primary-btn">✅ 結束並結算</button>
+            </div>
+
+            <!-- Friends Study Room (好友自習室) -->
+            <div class="study-room-panel">
+              <div class="study-room-head">
+                <span>🏫 好友自習室</span>
+                <span id="study-room-count" class="study-room-count">0 人在線</span>
+              </div>
+              <div id="study-room-list" class="study-room-list">
+                <div class="cloud-auth-hint" style="margin:0;">目前還沒有其他好友在自習室，快約戰友一起唸書吧！</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="app-toast" class="app-toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="app.js?v=49"></script>
+  <script type="module" src="app.js?v=50"></script>
 </body>
 </html>

@@ -67,7 +67,11 @@ import {
   postChallengeNote,
   subscribeFriendshipsRealtime,
   subscribeTodayCheersRealtime,
-} from "./friends_social.js?v=49";
+  startStudySession,
+  endStudySession,
+  sendStudyCheer,
+  subscribeStudyRoom,
+} from "./friends_social.js?v=50";
 
 const SAVE_KEY = "bubu_yier_law_pet_v1";
 
@@ -6163,3 +6167,383 @@ async function init() {
 }
 
 init();
+
+// ===== Study Companion Mode & Friends Study Room (看書陪伴模式＋好友自習室 v50) =====
+const STUDY_QUOTES = [
+  "布布也在認真背法條喔，再撐一下下就很棒了！",
+  "一二幫你把重點畫好螢光筆了，深呼吸繼續看～",
+  "每多看一頁，離上榜就更近一步，我們陪著你！",
+  "眼睛酸的話可以稍微看遠方 20 秒再回來喔！",
+  "法條雖然很多，但你每天都在悄悄變強呢！",
+  "喝口水吧！布布跟一二都超佩服這麼努力的你！",
+  "這題爭點看懂了嗎？沒關係，慢慢讀最紮實！",
+  "專注的背影最帥氣了，繼續保持這個節奏！",
+];
+
+const studyState = {
+  pet: "bubu",
+  subject: "民法",
+  mode: "pomo25", // pomo25 | pomo50 | free
+  running: false,
+  startedAt: 0,
+  timerId: null,
+  quoteTick: 0,
+  wakeLock: null,
+  roomUnsub: null,
+  noiseOn: false,
+  audioCtx: null,
+  noiseNode: null,
+  gainNode: null,
+};
+
+function ensureStudyStats() {
+  if (!state.stats) state.stats = { meals: {}, playCount: 0, outingCount: 0 };
+  if (typeof state.stats.studyMinutes !== "number") state.stats.studyMinutes = 0;
+  if (!state.stats.studyBySubject || typeof state.stats.studyBySubject !== "object") {
+    state.stats.studyBySubject = {};
+  }
+  if (!state.stats.studyDailyRewarded || typeof state.stats.studyDailyRewarded !== "object") {
+    state.stats.studyDailyRewarded = {};
+  }
+}
+
+function updateStudySummaryText() {
+  ensureStudyStats();
+  const elSum = document.getElementById("study-total-summary");
+  if (!elSum) return;
+  const totalMin = state.stats.studyMinutes || 0;
+  const hrs = Math.floor(totalMin / 60);
+  const mins = totalMin % 60;
+  const todayRewarded = state.stats.studyDailyRewarded[todayKey()] || 0;
+  elSum.textContent = `累計專注：${hrs > 0 ? `${hrs} 小時 ${mins} 分` : `${mins} 分鐘`}・今日已領伴讀獎勵：${todayRewarded}/240 分鐘`;
+}
+
+function formatStudyMMSS(totalSec) {
+  const s = Math.max(0, Math.floor(totalSec));
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+}
+
+function toggleStudyNoise(forceOff = false) {
+  const btn = document.getElementById("study-noise-btn");
+  if (forceOff || studyState.noiseOn) {
+    studyState.noiseOn = false;
+    try {
+      studyState.noiseNode?.stop();
+      studyState.audioCtx?.close();
+    } catch {}
+    studyState.noiseNode = null;
+    studyState.audioCtx = null;
+    studyState.gainNode = null;
+    if (btn) btn.textContent = "🌧️ 白噪音：關";
+    return;
+  }
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) {
+      showToast("⚠️ 此瀏覽器不支援白噪音合成", 2000);
+      return;
+    }
+    const ctx = new AudioCtx();
+    const bufferSize = ctx.sampleRate * 2;
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    let lastOut = 0.0;
+    for (let i = 0; i < bufferSize; i++) {
+      const white = Math.random() * 2 - 1;
+      data[i] = (lastOut + 0.02 * white) / 1.02;
+      lastOut = data[i];
+      data[i] *= 1.8;
+    }
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+    noise.loop = true;
+
+    const filter = ctx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.value = 520;
+
+    const gain = ctx.createGain();
+    gain.gain.value = 0.14;
+
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    noise.start();
+
+    studyState.audioCtx = ctx;
+    studyState.noiseNode = noise;
+    studyState.gainNode = gain;
+    studyState.noiseOn = true;
+    if (btn) btn.textContent = "🌧️ 白噪音：開";
+  } catch (err) {
+    console.warn("White noise failed:", err);
+  }
+}
+
+async function requestStudyWakeLock() {
+  try {
+    if ("wakeLock" in navigator) {
+      studyState.wakeLock = await navigator.wakeLock.request("screen");
+    }
+  } catch {}
+}
+
+function releaseStudyWakeLock() {
+  try {
+    studyState.wakeLock?.release();
+  } catch {}
+  studyState.wakeLock = null;
+}
+
+function showFloatingStudyCheer(cheer) {
+  const floatEl = document.getElementById("study-cheer-float");
+  if (!floatEl || !cheer) return;
+  floatEl.textContent = `${cheer.emoji || "☕"} ${cheer.fromName || "戰友"}：${cheer.label || "默默為你加油！"}`;
+  floatEl.hidden = false;
+  floatEl.classList.remove("is-pop");
+  void floatEl.offsetWidth;
+  floatEl.classList.add("is-pop");
+  clearTimeout(floatEl._hideTimer);
+  floatEl._hideTimer = setTimeout(() => {
+    floatEl.hidden = true;
+  }, 4200);
+}
+
+function renderStudyRoomFriends(activeFriends) {
+  const listEl = document.getElementById("study-room-list");
+  const countEl = document.getElementById("study-room-count");
+  if (!listEl || !countEl) return;
+  countEl.textContent = `${activeFriends.length} 人在線`;
+  if (!activeFriends.length) {
+    listEl.innerHTML = `<div class="cloud-auth-hint" style="margin:0;">目前還沒有其他好友在自習室，快約戰友一起唸書吧！</div>`;
+    return;
+  }
+  const now = Date.now();
+  listEl.innerHTML = activeFriends
+    .map((f) => {
+      const mins = Math.max(1, Math.floor((now - (f.startedAt || now)) / 60000));
+      const petIcon = f.pet === "yier" ? "🐼" : f.pet === "both" ? "💕" : "🐻";
+      return `
+        <div class="study-room-row">
+          <div class="study-room-info">
+            <span class="study-room-name">${petIcon} ${escapeHtml(f.displayName || "戰友")}</span>
+            <span class="study-room-sub">正在唸【${escapeHtml(f.subject || "司律")}】・已專注 ${mins} 分鐘</span>
+          </div>
+          <button type="button" class="study-cheer-btn" data-cheer-uid="${escapeHtml(f.uid)}" data-cheer-name="${escapeHtml(f.displayName || "戰友")}">☕ 加油</button>
+        </div>
+      `;
+    })
+    .join("");
+}
+
+async function beginStudyCompanion() {
+  studyState.running = true;
+  studyState.startedAt = Date.now();
+  studyState.quoteTick = 0;
+
+  const setupView = document.getElementById("study-setup-view");
+  const activeView = document.getElementById("study-active-view");
+  if (setupView) setupView.hidden = true;
+  if (activeView) activeView.hidden = false;
+
+  const imgEl = document.getElementById("study-companion-img");
+  if (imgEl) {
+    if (studyState.pet === "yier") imgEl.src = "assets/scenes/yier_study.webp";
+    else if (studyState.pet === "both") imgEl.src = "assets/together/study_cozy.webp";
+    else imgEl.src = "assets/scenes/bubu_study.webp";
+  }
+
+  const pillEl = document.getElementById("study-subject-pill");
+  if (pillEl) pillEl.textContent = `📖 ${studyState.subject}專注中`;
+
+  const modeLabelEl = document.getElementById("study-timer-mode-label");
+  const targetSec = studyState.mode === "pomo25" ? 25 * 60 : studyState.mode === "pomo50" ? 50 * 60 : 0;
+  if (modeLabelEl) {
+    modeLabelEl.textContent =
+      studyState.mode === "pomo25"
+        ? "🍅 番茄鐘倒數（25 分鐘）"
+        : studyState.mode === "pomo50"
+        ? "📚 司律長專注倒數（50 分鐘）"
+        : "⏱️ 自由正計時（隨時可結算）";
+  }
+
+  const displayEl = document.getElementById("study-timer-display");
+  const quoteEl = document.getElementById("study-quote-bubble");
+  if (quoteEl) quoteEl.textContent = STUDY_QUOTES[Math.floor(Math.random() * STUDY_QUOTES.length)];
+
+  await requestStudyWakeLock();
+
+  // Start Firestore Study Room presence if signed in
+  const user = getCurrentCloudUser();
+  if (user && social.myProfile) {
+    startStudySession(social.myProfile, studyState.pet, studyState.subject);
+    const friendUids = (social.friends || []).map((f) => f.otherUid).filter(Boolean);
+    if (studyState.roomUnsub) studyState.roomUnsub();
+    studyState.roomUnsub = subscribeStudyRoom(
+      user.uid,
+      friendUids,
+      (activeFriends) => renderStudyRoomFriends(activeFriends),
+      (cheer) => showFloatingStudyCheer(cheer)
+    );
+  }
+
+  const tick = () => {
+    if (!studyState.running) return;
+    const elapsedSec = Math.floor((Date.now() - studyState.startedAt) / 1000);
+    if (targetSec > 0) {
+      const remain = Math.max(0, targetSec - elapsedSec);
+      if (displayEl) displayEl.textContent = formatStudyMMSS(remain);
+      if (remain === 0) {
+        finishStudyCompanion(true);
+        return;
+      }
+    } else {
+      if (displayEl) displayEl.textContent = formatStudyMMSS(elapsedSec);
+    }
+    // Rotate gentle quote every 10 minutes
+    if (elapsedSec > 0 && elapsedSec % 600 === 0 && quoteEl) {
+      quoteEl.textContent = STUDY_QUOTES[Math.floor(Math.random() * STUDY_QUOTES.length)];
+    }
+  };
+  tick();
+  clearInterval(studyState.timerId);
+  studyState.timerId = setInterval(tick, 1000);
+}
+
+async function finishStudyCompanion(completedFullPomo = false) {
+  if (!studyState.running) return;
+  studyState.running = false;
+  clearInterval(studyState.timerId);
+  studyState.timerId = null;
+  toggleStudyNoise(true);
+  releaseStudyWakeLock();
+
+  if (studyState.roomUnsub) {
+    studyState.roomUnsub();
+    studyState.roomUnsub = null;
+  }
+  const user = getCurrentCloudUser();
+  if (user) endStudySession(user.uid);
+
+  const elapsedMin = Math.floor((Date.now() - studyState.startedAt) / 60000);
+  ensureStudyStats();
+
+  const setupView = document.getElementById("study-setup-view");
+  const activeView = document.getElementById("study-active-view");
+  if (setupView) setupView.hidden = false;
+  if (activeView) activeView.hidden = true;
+
+  if (elapsedMin < 1) {
+    showToast("📖 伴讀時間未滿 1 分鐘，休息一下再回來喔！", 2600);
+    updateStudySummaryText();
+    return;
+  }
+
+  state.stats.studyMinutes += elapsedMin;
+  state.stats.studyBySubject[studyState.subject] =
+    (state.stats.studyBySubject[studyState.subject] || 0) + elapsedMin;
+
+  const tk = todayKey();
+  const prevRewarded = state.stats.studyDailyRewarded[tk] || 0;
+  const remainingCap = Math.max(0, 240 - prevRewarded);
+  const rewardableMin = Math.min(elapsedMin, remainingCap);
+  const blocks = Math.floor(rewardableMin / 15);
+  const earnedCoins = blocks * 15;
+  const affGain = Math.min(20, Math.max(3, Math.floor(elapsedMin / 5) * 2));
+  const xpGain = Math.min(60, Math.max(5, elapsedMin));
+
+  if (blocks > 0) {
+    state.stats.studyDailyRewarded[tk] = prevRewarded + blocks * 15;
+    state.coins += earnedCoins;
+  }
+
+  const targetPets = studyState.pet === "both" ? ["bubu", "yier"] : [studyState.pet];
+  targetPets.forEach((pk) => {
+    const p = state.pets[pk];
+    if (!p) return;
+    p.affection = clamp((p.affection ?? 75) + affGain);
+    p.mood = clamp(p.mood + Math.min(15, Math.max(2, Math.floor(elapsedMin / 5))));
+    addXp(p, xpGain);
+  });
+
+  saveState();
+  render();
+  updateStudySummaryText();
+
+  const titlePrefix = completedFullPomo ? "🎉 完成專注計時！" : "📖 伴讀結算完成！";
+  const coinText = earnedCoins > 0 ? `・🪙 +${earnedCoins}` : elapsedMin < 15 ? "（滿 15 分鐘可領熊幣）" : "（今日伴讀熊幣已達上限）";
+  showToast(`${titlePrefix} 專注【${studyState.subject}】${elapsedMin} 分鐘・❤️ +${affGain}${coinText}`, 3800);
+}
+
+function bindStudyCompanionEvents() {
+  const openBtn = document.getElementById("open-study-mode");
+  const closeBtn = document.getElementById("close-study-modal");
+  const modal = document.getElementById("study-companion-modal");
+  if (!openBtn || !modal) return;
+
+  openBtn.addEventListener("click", () => {
+    updateStudySummaryText();
+    modal.hidden = false;
+  });
+
+  const handleClose = () => {
+    if (studyState.running) {
+      if (!confirm("正在專注伴讀中，確定要提前結束並結算嗎？")) return;
+      finishStudyCompanion(false);
+    }
+    modal.hidden = true;
+  };
+  if (closeBtn) closeBtn.addEventListener("click", handleClose);
+  modal.addEventListener("click", (e) => {
+    if (e.target === modal) handleClose();
+  });
+
+  document.getElementById("study-pet-chips")?.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-spet]");
+    if (!b) return;
+    studyState.pet = b.dataset.spet;
+    document.querySelectorAll("#study-pet-chips .chip").forEach((c) => c.classList.toggle("active", c === b));
+  });
+
+  document.getElementById("study-subject-chips")?.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-ssub]");
+    if (!b) return;
+    studyState.subject = b.dataset.ssub;
+    document.querySelectorAll("#study-subject-chips .chip").forEach((c) => c.classList.toggle("active", c === b));
+  });
+
+  document.getElementById("study-mode-chips")?.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-smode]");
+    if (!b) return;
+    studyState.mode = b.dataset.smode;
+    document.querySelectorAll("#study-mode-chips .chip").forEach((c) => c.classList.toggle("active", c === b));
+  });
+
+  document.getElementById("start-study-btn")?.addEventListener("click", () => beginStudyCompanion());
+  document.getElementById("study-finish-btn")?.addEventListener("click", () => finishStudyCompanion(false));
+  document.getElementById("study-noise-btn")?.addEventListener("click", () => toggleStudyNoise(false));
+
+  document.getElementById("study-quote-bubble")?.addEventListener("click", () => {
+    const q = document.getElementById("study-quote-bubble");
+    if (q) q.textContent = STUDY_QUOTES[Math.floor(Math.random() * STUDY_QUOTES.length)];
+  });
+
+  document.getElementById("study-room-list")?.addEventListener("click", async (e) => {
+    const btn = e.target.closest("button[data-cheer-uid]");
+    if (!btn || !social.myProfile) return;
+    const uid = btn.dataset.cheerUid;
+    const name = btn.dataset.cheerName || "戰友";
+    btn.disabled = true;
+    btn.textContent = "已送出 ☕";
+    await sendStudyCheer(uid, social.myProfile, "☕", "靜音送上一杯提神咖啡！");
+    showToast(`☕ 已默默為 ${name} 加油！`, 2000);
+    setTimeout(() => {
+      btn.disabled = false;
+      btn.textContent = "☕ 加油";
+    }, 15000);
+  });
+}
+
+bindStudyCompanionEvents();
