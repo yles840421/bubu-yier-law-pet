@@ -3513,6 +3513,7 @@ function renderGachaDrawPool(rarityFilter = currentGachaPoolFilter) {
       const tier = typeof getCardStarBadge === "function" ? getCardStarBadge(count) : count > 0 ? "⭐".repeat(Math.min(5, count)) : "未解鎖";
       const rate = GACHA_SINGLE_CARD_RATE[card.rarity] || "";
       const imgSrc = card.img || `assets/gacha/${card.id}.webp`;
+      const cTitle = card.name || card.title || card.id;
       return `
         <div class="gpool-card rarity-${card.rarity.toLowerCase()}${isOwned ? "" : " is-unowned"}" data-gpub-id="${escapeHtml(card.id)}" role="button" tabindex="0">
           <div class="gpool-card-top">
@@ -3520,9 +3521,9 @@ function renderGachaDrawPool(rarityFilter = currentGachaPoolFilter) {
             <span class="gpool-rate">${rate}</span>
           </div>
           <div class="gpool-art-wrap">
-            <img src="${imgSrc}" alt="${escapeHtml(card.title)}" loading="lazy" />
+            <img src="${imgSrc}" alt="${escapeHtml(cTitle)}" loading="lazy" />
           </div>
-          <div class="gpool-title">${escapeHtml(card.title)}</div>
+          <div class="gpool-title">${escapeHtml(cTitle)}</div>
           <div class="gpool-meta-row">
             <span class="gpool-owned">${isOwned ? `持有 x${count}` : "🔒 未持有"}</span>
           </div>
@@ -6931,7 +6932,7 @@ document.addEventListener("visibilitychange", () => {
   }
 })();
 
-// v58: Public Gacha Card Info Preview Modal (from #gd-pool-grid)
+// v58/v60: Public Gacha Card Info Preview Modal (from #gd-pool-grid or active expedition)
 function openPublicGachaPreview(cardId) {
   if (typeof GACHA_CARDS === "undefined") return;
   const card = GACHA_CARDS.find((c) => c.id === cardId);
@@ -6944,7 +6945,10 @@ function openPublicGachaPreview(cardId) {
   const rateEl = document.getElementById("gpub-rate");
   const imgEl = document.getElementById("gpub-img");
   const descEl = document.getElementById("gpub-desc");
-  if (titleEl) titleEl.textContent = `🎴 ${card.title}`;
+  const cTitle = card.name || card.title || card.id;
+  const expMeta = typeof getCardExpeditionMeta === "function" ? getCardExpeditionMeta(card.id) : null;
+  const tagsStr = expMeta?.tags?.length ? expMeta.tags.map((t) => `${TAG_EMOJI[t] || ""}${t}`).join(" / ") : "";
+  if (titleEl) titleEl.textContent = `🎴 ${cTitle}`;
   if (rarityEl) {
     rarityEl.textContent = card.rarity;
     rarityEl.className = `gpool-rarity-badge rarity-${card.rarity.toLowerCase()}`;
@@ -6953,8 +6957,13 @@ function openPublicGachaPreview(cardId) {
   if (rateEl) rateEl.textContent = `單卡抽中機率：${GACHA_SINGLE_CARD_RATE[card.rarity] || ""}`;
   if (imgEl) imgEl.src = card.img || `assets/gacha/${card.id}.webp`;
   if (descEl) {
-    descEl.textContent =
-      card.lore || card.desc || `【${card.rarity} 司律紀念卡】${card.title} — 收集重複卡片可自動升星（5星 → 5鑽 → 5愛心）解鎖專屬彩蛋對話！`;
+    const statLine = expMeta ? `\n⚡ 基礎效率 ${expMeta.eff} ・ 🍀 基礎幸運 ${expMeta.luck}${tagsStr ? ` ・ 標籤：${tagsStr}` : ""}` : "";
+    const baseDesc =
+      card.lore ||
+      card.quote ||
+      card.desc ||
+      `【${card.rarity} 司律紀念卡】${cTitle} — 收集重複卡片可自動升星（5星 → 5鑽 → 5愛心）解鎖專屬彩蛋對話！`;
+    descEl.textContent = `${baseDesc}${statLine}`;
   }
   modal.hidden = false;
 }
@@ -7009,24 +7018,39 @@ document.getElementById("gd-pool-filters")?.addEventListener("click", (e) => {
   renderGachaDrawPool(btn.dataset.gpool || "ALL");
 });
 
-// ===== 52-Card Idle Expedition UI & UR Dual-Core Integration (v59) =====
+// ===== 52-Card Idle Expedition UI & UR Dual-Core Integration (v59/v60) =====
 (function registerURCardsInPool() {
+  if (typeof GACHA_RARITY_META !== "undefined" && GACHA_RARITY_META && !GACHA_RARITY_META.UR) {
+    GACHA_RARITY_META.UR = {
+      label: "UR",
+      color: "#ec4899",
+      bg: "#fdf2f8",
+      exchangeCost: 1500,
+      points: 250,
+    };
+  }
   if (typeof GACHA_CARDS === "undefined" || !Array.isArray(GACHA_CARDS)) return;
   const urCards = [
     {
       id: "u01",
       num: 51,
       rarity: "UR",
+      character: "布布",
+      name: "⚔️ 聖劍騎士・正義審判布布",
       title: "⚔️ 聖劍騎士・正義審判布布",
       img: "assets/gacha/u01.jpg",
+      quote: "「以天平之劍斬開迷霧！今天每一道答對的題目，都是通往金榜的榮耀劍光⚔️」",
       lore: "「以天平之劍斬開迷霧！今天每一道答對的題目，都是通往金榜的榮耀劍光⚔️」\n【光環技能】放入遠征吉祥物光環位永久生效：答題金幣 +20%，且每答對 1 題的遠征縮時效果翻倍（-4 分鐘／題）！\n【解鎖】累計答對 1,000 題免費解鎖，或扭蛋直抽。",
     },
     {
       id: "u02",
       num: 52,
       rarity: "UR",
+      character: "一二",
+      name: "🔮 星辰魔導・真理詠唱一二",
       title: "🔮 星辰魔導・真理詠唱一二",
       img: "assets/gacha/u02.jpg",
+      quote: "「星辰魔法陣啟動！願所有溫柔與努力，都化作閃耀的奇蹟飛向我們✨」",
       lore: "「星辰魔法陣啟動！願所有溫柔與努力，都化作閃耀的奇蹟飛向我們✨」\n【光環技能】放入遠征吉祥物光環位永久生效：遠征結算有 25% 機率升級「雙倍獎勵」，並穩定額外帶回萬用星塵！\n【解鎖】圖鑑收集達 45 張免費解鎖，或扭蛋直抽。",
     },
   ];
@@ -7190,14 +7214,25 @@ async function renderExpeditionModal() {
         : `🚀 派出遠征隊（${(EXPEDITION_ROUTES.find((r) => r.id === exp.selectedRouteId) || EXPEDITION_ROUTES[0]).name}）`;
   }
 
+  const modalCard = document.querySelector("#expedition-modal .expedition-modal-card");
+  if (modalCard) modalCard.classList.toggle("is-expedition-running", isRunning);
+
   if (isRunning) {
     const avBox = document.getElementById("exp-active-avatars");
     if (avBox) {
       const ids = [exp.active.mascot, ...(exp.active.members || [])].filter(Boolean);
+      const n = Math.max(1, ids.length);
+      const radius = n <= 2 ? 95 : n === 3 ? 118 : 138;
       avBox.innerHTML = ids
-        .map((id) => {
+        .map((id, i) => {
           const c = getCardObjById(id);
-          return `<img class="exp-runner-avatar" src="${c?.img || `assets/gacha/${id}.webp`}" alt="${escapeHtml(c?.title || id)}" />`;
+          const angle = Math.round((360 / n) * i);
+          const cName = c?.name || c?.title || id;
+          return `
+            <div class="exp-3d-card rarity-${(c?.rarity || "N").toLowerCase()}" style="transform: rotateY(${angle}deg) translateZ(${radius}px);" data-gpub-id="${escapeHtml(id)}">
+              <img src="${c?.img || `assets/gacha/${id}.webp`}" alt="${escapeHtml(cName)}" />
+            </div>
+          `;
         })
         .join("");
     }
@@ -7423,6 +7458,21 @@ function claimExpeditionRewards() {
   document.getElementById("exp-auto-team-btn")?.addEventListener("click", autoPickRecommendedTeam);
   document.getElementById("exp-launch-btn")?.addEventListener("click", launchExpedition);
   document.getElementById("exp-claim-btn")?.addEventListener("click", claimExpeditionRewards);
+  document.getElementById("exp-abort-btn")?.addEventListener("click", () => {
+    const exp = ensureExpeditionState();
+    if (!exp.active) return;
+    if (!confirm("確定要中斷目前的遠征嗎？（中斷後不會獲得本次遠征獎勵）")) return;
+    exp.active = null;
+    saveState();
+    renderExpeditionModal();
+    updateExpeditionLiveUI();
+    showToast("⛔ 已中斷本次遠征，可重新編隊出發！", 2200);
+  });
+
+  document.getElementById("exp-active-avatars")?.addEventListener("click", (e) => {
+    const cardEl = e.target.closest("[data-gpub-id]");
+    if (cardEl) openPublicGachaPreview(cardEl.dataset.gpubId);
+  });
 
   document.getElementById("exp-slots-row")?.addEventListener("click", (e) => {
     const slot = e.target.closest("[data-remove-card]");
@@ -7440,11 +7490,11 @@ function claimExpeditionRewards() {
     const btn = e.target.closest("button[data-pick-card]");
     if (!btn) return;
     const exp = ensureExpeditionState();
+    const cid = btn.dataset.pickCard;
     if (exp.active) {
-      showToast("⚠️ 遠征進行中，等結算後再調整隊伍喔！", 2000);
+      openPublicGachaPreview(cid);
       return;
     }
-    const cid = btn.dataset.pickCard;
     if (exp.mascot === cid) {
       exp.mascot = null;
     } else if (exp.members.includes(cid)) {

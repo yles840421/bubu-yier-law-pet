@@ -5526,3 +5526,89 @@ button,
 .star-5 {
   box-shadow: 0 0 14px rgba(168, 85, 247, 0.55), inset 0 0 8px rgba(251, 191, 36, 0.35);
 }
+
+/* ===== v60: 3D Orbiting Card Carousel & Compact Bottom Picker During Active Expedition ===== */
+.expedition-modal-card.is-expedition-running .exp-team-section {
+  display: none !important;
+}
+
+.expedition-modal-card.is-expedition-running .exp-picker-section {
+  margin-top: 8px;
+}
+
+.expedition-modal-card.is-expedition-running .exp-card-picker {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  max-height: none !important;
+  gap: 8px !important;
+  padding-bottom: 6px !important;
+}
+
+.expedition-modal-card.is-expedition-running .exp-pick-card {
+  flex: 0 0 84px !important;
+  width: 84px !important;
+}
+
+.exp-3d-stage {
+  width: 100%;
+  height: 220px;
+  perspective: 950px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 12px 0 16px;
+  overflow: visible;
+}
+
+.exp-3d-carousel {
+  position: relative;
+  width: 112px;
+  height: 152px;
+  transform-style: preserve-3d;
+  animation: v60-orbit-3d 14s linear infinite;
+}
+
+.exp-3d-carousel:hover {
+  animation-play-state: paused;
+}
+
+@keyframes v60-orbit-3d {
+  from { transform: rotateX(-6deg) rotateY(0deg); }
+  to { transform: rotateX(-6deg) rotateY(360deg); }
+}
+
+.exp-3d-card {
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 2.5px solid #fde68a;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.38);
+  background: #fffdf9;
+  cursor: pointer;
+  backface-visibility: visible;
+}
+
+.exp-3d-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.exp-active-btn-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.exp-abort-btn {
+  padding: 6px 12px !important;
+  font-size: 0.78rem !important;
+  color: #b91c1c !important;
+  border-color: #fca5a5 !important;
+  background: #fef2f2 !important;
+}

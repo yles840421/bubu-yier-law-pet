@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon" href="assets/bubu-idle.png" />
   <link rel="manifest" href="manifest.webmanifest" />
 
-  <link rel="stylesheet" href="style.css?v=59" />
+  <link rel="stylesheet" href="style.css?v=60" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body ontouchstart="">
@@ -1004,7 +1004,9 @@
               <span id="exp-active-route-name" class="exp-scene-badge">🏃 疾風巡邏</span>
               <span id="exp-active-remain" class="exp-scene-remain">剩餘 30:00</span>
             </div>
-            <div id="exp-active-avatars" class="exp-active-avatars"></div>
+            <div class="exp-3d-stage">
+              <div id="exp-active-avatars" class="exp-3d-carousel"></div>
+            </div>
             <div class="exp-progress-track">
               <div id="exp-progress-fill" class="exp-progress-fill" style="width:0%"></div>
             </div>
@@ -1013,7 +1015,10 @@
         </div>
         <div class="exp-active-actions">
           <span id="exp-speedup-info" class="cloud-auth-hint" style="margin:0;">⚡ 答題已加速：0 分鐘</span>
-          <button type="button" id="exp-claim-btn" class="primary-btn" hidden>🎁 結算開箱領獎勵！</button>
+          <div class="exp-active-btn-group">
+            <button type="button" id="exp-abort-btn" class="secondary-btn exp-abort-btn">⛔ 中斷遠征</button>
+            <button type="button" id="exp-claim-btn" class="primary-btn" hidden>🎁 結算開箱領獎勵！</button>
+          </div>
         </div>
       </div>
 
@@ -1043,6 +1048,6 @@
 
   <div id="app-toast" class="app-toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="app.js?v=59"></script>
+  <script type="module" src="app.js?v=60"></script>
 </body>
 </html>
