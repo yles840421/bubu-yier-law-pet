@@ -4582,9 +4582,9 @@ function renderStudyContractsSubTab() {
         <div class="friend-item-actions">
           <button type="button" class="friend-mini-btn" data-contract-daily="${escapeHtml(c.id)}">${myDone ? "📖 再刷今日10題" : "📖 寫今日10題"}</button>
           ${
-            Array.isArray(todayRec?.questionIds) && todayRec.questionIds.length > 0
+            Array.isArray(c.daily?.[today]?.questionIds) && c.daily[today].questionIds.length > 0
               ? `<button type="button" class="friend-mini-btn" data-review-contract="${escapeHtml(c.id)}">📝 檢討今日考卷${
-                  (todayRec.notes || []).length ? ` (${todayRec.notes.length})` : ""
+                  (c.daily[today].notes || []).length ? ` (${c.daily[today].notes.length})` : ""
                 }</button>`
               : ""
           }
@@ -5316,7 +5316,7 @@ async function openExamReviewModal(kind, challengeId) {
   await ensureContractQuestionsLoaded();
   let ch = null;
   if (kind === "contract") {
-    const c = (social.contracts || []).find((x) => x.id === challengeId);
+    const c = (social.studyContracts || []).find((x) => x.id === challengeId);
     if (!c) return;
     const tk = todayKey();
     const rec = c.daily?.[tk] || {};
