@@ -4583,3 +4583,172 @@ button,
   color: #2c2c2c;
   letter-spacing: 0.04em;
 }
+
+/* ===== v53: Mobile (< 768px) Header Wrap + Side Vertical Alert & Gifts ===== */
+@media (max-width: 767px) {
+  .pet-main-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  /* Fix overlapping study button on mobile header */
+  .pet-main-card .pet-header {
+    order: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .pet-main-card .pet-header-right {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 6px;
+  }
+
+  .pet-main-card .pet-stage {
+    order: 2;
+    position: relative;
+  }
+
+  /* Place speech bubble directly below the bear video on mobile */
+  .pet-main-card .main-speech-bubble {
+    order: 3;
+    margin: 2px 0 4px !important;
+  }
+
+  .pet-main-card .stats-grid {
+    order: 4;
+  }
+  .pet-main-card .subject-bar {
+    order: 5;
+  }
+  .pet-main-card .action-dock {
+    order: 6;
+  }
+
+  /* Left side whitespace of video: vertical hunger/mood alert pill */
+  .pet-main-card .care-alert {
+    position: absolute;
+    left: 6px;
+    top: 96px;
+    z-index: 8;
+    writing-mode: vertical-rl;
+    text-orientation: upright;
+    max-height: 240px;
+    overflow: hidden;
+    padding: 8px 4px !important;
+    margin: 0 !important;
+    font-size: 0.72rem !important;
+    line-height: 1.25 !important;
+    border-radius: 999px !important;
+    background: rgba(255, 241, 242, 0.94) !important;
+    border: 1.5px solid #fda4af !important;
+    box-shadow: 0 3px 10px rgba(225, 29, 72, 0.14);
+  }
+
+  /* Right side whitespace of video: vertical owned gifts strip */
+  .pet-main-card .gifts-strip {
+    position: absolute;
+    right: 6px;
+    top: 96px;
+    z-index: 8;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    max-width: 54px;
+    max-height: 240px;
+    overflow-y: auto;
+    margin: 0 !important;
+    padding: 2px !important;
+  }
+  .pet-main-card .gifts-strip .gifts-empty {
+    display: none;
+  }
+  .pet-main-card .gifts-strip .gift-chip,
+  .pet-main-card .gifts-strip span {
+    font-size: 0.68rem !important;
+    padding: 3px 5px !important;
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
+    white-space: nowrap;
+  }
+}
+
+/* ===== v53: Tablet & Desktop (>= 768px) Clean Top Bar, Tight Left Video & Styled Quiz ===== */
+@media (min-width: 768px) {
+  /* Remove top blur/fog overlap on iPad/Desktop */
+  .top-bar {
+    position: relative !important;
+    top: auto !important;
+    z-index: 20 !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background: transparent !important;
+    padding-top: 6px !important;
+    margin-bottom: 10px !important;
+  }
+
+  /* Tight left video column (exact aspect ratio, zero side whitespace) + expanded right column */
+  .pet-main-card {
+    grid-template-columns: auto minmax(0, 1fr) !important;
+    gap: 20px !important;
+    align-items: stretch !important;
+  }
+  .pet-col-left {
+    width: auto !important;
+    max-width: 44vw;
+    display: flex;
+    align-items: stretch;
+  }
+  .pet-main-card .pet-stage {
+    width: auto !important;
+    max-width: 100% !important;
+    display: inline-block;
+  }
+  .pet-main-card .pet-stage .pet-img,
+  .pet-main-card .pet-stage .pet-video {
+    width: auto !important;
+    max-width: 100% !important;
+    height: min(64vh, 520px) !important;
+    max-height: 66vh !important;
+    object-fit: contain !important;
+    display: block;
+    border-radius: 18px;
+  }
+
+  /* Solo Quiz & PK/Co-op Modals: Warm Cream Question Box + Top-Aligned Options */
+  #quiz-modal .modal-card,
+  #pk-quiz-modal .pk-card {
+    align-items: start !important;
+    align-content: start !important;
+  }
+  #quiz-modal .quiz-question,
+  #pk-quiz-modal .pk-question-scroll {
+    background: #fdf8f2 !important;
+    border: 1.5px solid #eddcc9 !important;
+    border-radius: 16px !important;
+    padding: 16px 18px !important;
+    box-shadow: inset 0 1px 4px rgba(139, 94, 60, 0.06);
+  }
+  #quiz-modal .quiz-props-bar,
+  #quiz-modal .quiz-options,
+  #quiz-modal .quiz-feedback,
+  #pk-quiz-modal .pk-options-dock {
+    align-self: start !important;
+    justify-content: flex-start !important;
+  }
+  #quiz-modal .quiz-options,
+  #pk-quiz-modal .pk-options-dock {
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-start !important;
+    gap: 10px !important;
+    margin-top: 0 !important;
+  }
+}

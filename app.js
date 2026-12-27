@@ -6254,10 +6254,12 @@ async function ensureSocialReadyForStudy(user) {
       });
     }
     if (!Array.isArray(social.friends) || social.friends.length === 0) {
-      const fData = await loadFriendships(user.uid);
-      social.friends = fData.accepted || [];
+      const fData = await loadFriendshipsAndProfiles(user.uid);
+      social.friends = fData?.friends || [];
     }
-    return (social.friends || []).map((f) => f.otherUid).filter(Boolean);
+    return (social.friends || [])
+      .map((f) => f.otherUid || f.uid || f.profile?.uid)
+      .filter((id) => id && id !== user.uid);
   } catch (err) {
     console.warn("ensureSocialReadyForStudy skipped:", err?.message || err);
     return [];
