@@ -2335,7 +2335,12 @@ function handleAnswer(selectedIdx) {
       el.quizContinue.textContent = "去看布布與一二互動 💕";
     } else if (currentQuiz.actionKey === "mistake") {
       currentQuiz.won = true;
-      state.mistakes = state.mistakes.filter((id) => id !== currentQuiz.question.id);
+      const qId = currentQuiz.question.id;
+      state.mistakes = state.mistakes.filter((id) => id !== qId);
+      if (state.mistakeSources && state.mistakeSources[qId]) {
+        delete state.mistakeSources[qId];
+      }
+      recordSolved(qId);
       state.stats.mistakesFixed = (state.stats.mistakesFixed || 0) + 1;
       const gainedCoins = 20 * coinMult;
       state.coins += gainedCoins;
@@ -2406,10 +2411,11 @@ function handleAnswer(selectedIdx) {
     el.feedbackStatutes.innerHTML = renderStatutePillsAndDrawer(currentQuiz.question.statutes || []);
   }
   if (el.quizNextMistake) {
-    const showNext = currentQuiz.actionKey === "mistake" && state.mistakes.length > 0;
+    const remainMistakes = getFilteredMistakeIds();
+    const showNext = currentQuiz.actionKey === "mistake" && remainMistakes.length > 0;
     el.quizNextMistake.hidden = !showNext;
     if (showNext) {
-      el.quizNextMistake.textContent = `➡️ 下一題錯題（剩餘 ${state.mistakes.length} 題）`;
+      el.quizNextMistake.textContent = `➡️ 下一題錯題（剩餘 ${remainMistakes.length} 題）`;
     }
   }
   el.quizFeedback.hidden = false;
@@ -2419,8 +2425,9 @@ function handleAnswer(selectedIdx) {
 
 function handleNextMistake() {
   if (!currentQuiz || currentQuiz.actionKey !== "mistake") return;
-  if (state.mistakes.length === 0) {
-    showToast("🎉 錯題本已經全部清空囉！");
+  const remainMistakes = getFilteredMistakeIds();
+  if (remainMistakes.length === 0) {
+    showToast("🎉 此區錯題已經全部雪恥清空囉！");
     closeQuizModal();
     return;
   }
@@ -7018,10 +7025,10 @@ document.getElementById("gd-pool-filters")?.addEventListener("click", (e) => {
   renderGachaDrawPool(btn.dataset.gpool || "ALL");
 });
 
-// ===== 52-Card Idle Expedition UI & UR Dual-Core Integration (v59/v60) =====
+// ===== 52-Card Idle Expedition UI & UR Dual-Core Integration (v59/v61) =====
 (function registerURCardsInPool() {
-  if (typeof GACHA_RARITY_META !== "undefined" && GACHA_RARITY_META && !GACHA_RARITY_META.UR) {
-    GACHA_RARITY_META.UR = {
+  if (typeof RARITY_META !== "undefined" && RARITY_META && !RARITY_META.UR) {
+    RARITY_META.UR = {
       label: "UR",
       color: "#ec4899",
       bg: "#fdf2f8",
@@ -7029,12 +7036,18 @@ document.getElementById("gd-pool-filters")?.addEventListener("click", (e) => {
       points: 250,
     };
   }
+  if (typeof READY_GACHA_ART !== "undefined" && READY_GACHA_ART && typeof READY_GACHA_ART.add === "function") {
+    READY_GACHA_ART.add("u01");
+    READY_GACHA_ART.add("u02");
+  }
   if (typeof GACHA_CARDS === "undefined" || !Array.isArray(GACHA_CARDS)) return;
   const urCards = [
     {
       id: "u01",
       num: 51,
       rarity: "UR",
+      who: "布布",
+      emoji: "⚔️",
       character: "布布",
       name: "⚔️ 聖劍騎士・正義審判布布",
       title: "⚔️ 聖劍騎士・正義審判布布",
@@ -7046,6 +7059,8 @@ document.getElementById("gd-pool-filters")?.addEventListener("click", (e) => {
       id: "u02",
       num: 52,
       rarity: "UR",
+      who: "一二",
+      emoji: "🔮",
       character: "一二",
       name: "🔮 星辰魔導・真理詠唱一二",
       title: "🔮 星辰魔導・真理詠唱一二",
@@ -7228,9 +7243,17 @@ async function renderExpeditionModal() {
           const c = getCardObjById(id);
           const angle = Math.round((360 / n) * i);
           const cName = c?.name || c?.title || id;
+          const rLower = (c?.rarity || "N").toLowerCase();
           return `
-            <div class="exp-3d-card rarity-${(c?.rarity || "N").toLowerCase()}" style="transform: rotateY(${angle}deg) translateZ(${radius}px);" data-gpub-id="${escapeHtml(id)}">
-              <img src="${c?.img || `assets/gacha/${id}.webp`}" alt="${escapeHtml(cName)}" />
+            <div class="exp-3d-card rarity-${rLower}" style="transform: rotateY(${angle}deg) translateZ(${radius}px);" data-gpub-id="${escapeHtml(id)}">
+              <div class="exp-3d-face exp-3d-front">
+                <img src="${c?.img || `assets/gacha/${id}.webp`}" alt="${escapeHtml(cName)}" />
+              </div>
+              <div class="exp-3d-face exp-3d-back back-${rLower}">
+                <div class="exp-3d-back-crest">⚖️</div>
+                <div class="exp-3d-back-label">${c?.rarity || "N"}</div>
+                <div class="exp-3d-back-sub">BUBU × YIER</div>
+              </div>
             </div>
           `;
         })

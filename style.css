@@ -5612,3 +5612,82 @@ button,
   border-color: #fca5a5 !important;
   background: #fef2f2 !important;
 }
+
+/* ===== v61: 3D Expedition Card Back Faces ===== */
+.exp-3d-card {
+  transform-style: preserve-3d !important;
+  overflow: visible !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.exp-3d-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border: 2.5px solid #fde68a;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.38);
+}
+
+.exp-3d-front {
+  background: #fffdf9;
+}
+
+.exp-3d-front img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.exp-3d-back {
+  transform: rotateY(180deg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: #fef3c7;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+.exp-3d-back.back-ur {
+  background: linear-gradient(135deg, #be185d, #7e22ce, #f59e0b);
+  border-color: #fbcfe8;
+}
+.exp-3d-back.back-ssr {
+  background: linear-gradient(135deg, #b45309, #f59e0b, #fde047);
+  border-color: #fef08a;
+}
+.exp-3d-back.back-sr {
+  background: linear-gradient(135deg, #581c87, #7e22ce, #a855f7);
+  border-color: #e9d5ff;
+}
+.exp-3d-back.back-r {
+  background: linear-gradient(135deg, #1e3a8a, #2563eb, #60a5fa);
+  border-color: #bfdbfe;
+}
+.exp-3d-back.back-n {
+  background: linear-gradient(135deg, #5c4033, #8b5e3c, #b08968);
+  border-color: #e6ccb2;
+}
+
+.exp-3d-back-crest {
+  font-size: 2rem;
+  line-height: 1;
+}
+.exp-3d-back-label {
+  font-size: 0.95rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+}
+.exp-3d-back-sub {
+  font-size: 0.62rem;
+  font-weight: 700;
+  opacity: 0.85;
+  letter-spacing: 0.08em;
+}
