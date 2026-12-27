@@ -629,12 +629,23 @@ export function isContractStreakBroken(contract, todayKey, yesterdayKey) {
   return false;
 }
 
-export async function submitContractDaily(contract, myUid, score, dateKey, yesterdayKey) {
+export async function submitContractDaily(contract, myUid, score, dateKey, yesterdayKey, extra = {}) {
   const ref = doc(db, "studyContracts", contract.id);
   const snap = await getDoc(ref);
   const cur = snap.exists() ? snap.data() : contract;
   const daily = { ...(cur.daily || {}) };
-  const todayScores = { ...(daily[dateKey] || {}), [myUid]: score };
+  const prevToday = daily[dateKey] || {};
+  const todayScores = {
+    ...prevToday,
+    [myUid]: score,
+    questionIds: prevToday.questionIds?.length ? prevToday.questionIds : extra.questionIds || [],
+    correctAnswers: prevToday.correctAnswers?.length ? prevToday.correctAnswers : extra.correctAnswers || [],
+    answers: {
+      ...(prevToday.answers || {}),
+      ...(Array.isArray(extra.answers) ? { [myUid]: extra.answers } : {}),
+    },
+    notes: Array.isArray(prevToday.notes) ? prevToday.notes : [],
+  };
   daily[dateKey] = todayScores;
 
   const partnerUid = (cur.users || []).find((u) => u !== myUid);
@@ -666,6 +677,23 @@ export async function submitContractDaily(contract, myUid, score, dateKey, yeste
     updatedAt: serverTimestamp(),
   });
   return { streak, streakIncreased, myPass, partnerPass };
+}
+
+export async function postContractDailyNote(contractId, dateKey, questionId, myProfile, text) {
+  const clean = String(text || "").trim().slice(0, 140);
+  if (!clean) throw new Error("請輸入留言內容喔！");
+  const noteObj = {
+    qId: questionId,
+    uid: myProfile.uid,
+    name: myProfile.displayName || "小熊友",
+    text: clean,
+    at: Date.now(),
+  };
+  await updateDoc(doc(db, "studyContracts", contractId), {
+    [`daily.${dateKey}.notes`]: arrayUnion(noteObj),
+    updatedAt: serverTimestamp(),
+  });
+  return noteObj;
 }
 
 export async function sendStudyNudge(contractId, myProfile) {
@@ -924,6 +952,7 @@ export function subscribeTodayCheersRealtime(myUid, dateKey, onReceivedList) {
 // ===== Study Companion & Friends Study Room (改用既有 profiles 與 cheers 集合，免改權限即刻同步) =====
 export async function startStudySession(myProfile, pet, subject, todaySolved = 0) {
   if (!myProfile?.uid) return;
+  const now = Date.now();
   try {
     await setDoc(
       doc(db, "profiles", myProfile.uid),
@@ -932,7 +961,8 @@ export async function startStudySession(myProfile, pet, subject, todaySolved = 0
           active: true,
           pet: pet || "bubu",
           subject: subject || "民法",
-          startedAt: Date.now(),
+          startedAt: now,
+          lastPingAt: now,
           todaySolved: Number(todaySolved) || 0,
         },
         updatedAt: serverTimestamp(),
@@ -941,6 +971,17 @@ export async function startStudySession(myProfile, pet, subject, todaySolved = 0
     );
   } catch (err) {
     console.warn("startStudySession skipped:", err?.message || err);
+  }
+}
+
+export async function pingStudySession(myUid) {
+  if (!myUid) return;
+  try {
+    await updateDoc(doc(db, "profiles", myUid), {
+      "studyStatus.lastPingAt": Date.now(),
+    });
+  } catch (err) {
+    console.warn("pingStudySession skipped:", err?.message || err);
   }
 }
 
@@ -990,13 +1031,15 @@ export function subscribeStudyRoom(myUid, friendUids, onFriendsUpdate, onMyCheer
     const list = [];
     friendMap.forEach((data) => {
       const st = data?.studyStatus;
-      if (st?.active && now - (st.startedAt || 0) < 8 * 3600 * 1000) {
+      const lastPing = st?.lastPingAt || st?.startedAt || 0;
+      if (st?.active && now - lastPing < 5 * 60 * 1000) {
         list.push({
           uid: data.uid,
           displayName: data.displayName || "戰友",
           pet: st.pet || "bubu",
           subject: st.subject || "司律",
           startedAt: st.startedAt || now,
+          lastPingAt: lastPing,
           todaySolved: st.todaySolved ?? data.totalCorrect ?? 0,
         });
       }

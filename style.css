@@ -4777,3 +4777,27 @@ button,
     margin-top: 0 !important;
   }
 }
+
+/* ===== v55: Low-Glare OLED Encouragement Box & Responsive Speech Bubble ===== */
+.study-dim-white-box {
+  background: #0d0d0d !important;
+  color: #8a8a8a !important;
+  border: 1px solid #2c2c2c !important;
+  box-shadow: none !important;
+  font-weight: 700 !important;
+}
+
+.main-speech-bubble {
+  font-size: clamp(0.98rem, 1.55vw, 1.28rem) !important;
+  line-height: 1.55 !important;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+
+@media (min-width: 768px) {
+  .pet-main-card .main-speech-bubble {
+    padding: 12px 16px !important;
+    min-height: 58px !important;
+  }
+}

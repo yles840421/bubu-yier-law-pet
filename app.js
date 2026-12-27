@@ -52,6 +52,7 @@ import {
   createStudyContract,
   isContractStreakBroken,
   submitContractDaily,
+  postContractDailyNote,
   sendStudyNudge,
   submitHellMakeup,
   claimContractMilestone,
@@ -68,10 +69,11 @@ import {
   subscribeFriendshipsRealtime,
   subscribeTodayCheersRealtime,
   startStudySession,
+  pingStudySession,
   endStudySession,
   sendStudyCheer,
   subscribeStudyRoom,
-} from "./friends_social.js?v=52";
+} from "./friends_social.js?v=55";
 
 const SAVE_KEY = "bubu_yier_law_pet_v1";
 
@@ -4488,6 +4490,13 @@ function renderStudyContractsSubTab() {
         <div class="friend-item-actions">
           <button type="button" class="friend-mini-btn" data-contract-daily="${escapeHtml(c.id)}">${myDone ? "📖 再刷今日10題" : "📖 寫今日10題"}</button>
           ${
+            Array.isArray(todayRec?.questionIds) && todayRec.questionIds.length > 0
+              ? `<button type="button" class="friend-mini-btn" data-review-contract="${escapeHtml(c.id)}">📝 檢討今日考卷${
+                  (todayRec.notes || []).length ? ` (${todayRec.notes.length})` : ""
+                }</button>`
+              : ""
+          }
+          ${
             !partnerDone
               ? `<button type="button" class="friend-mini-btn ghost" data-contract-nudge="${escapeHtml(c.id)}">🔨 敲法槌催讀書</button>`
               : ""
@@ -4950,7 +4959,11 @@ async function handlePkAnswer(selectedIdx) {
     const user = getCurrentCloudUser();
     try {
       if (s.kind === "contract_daily") {
-        const res = await submitContractDaily(s.contract, user.uid, s.score, todayKey(), yesterdayKey());
+        const res = await submitContractDaily(s.contract, user.uid, s.score, todayKey(), yesterdayKey(), {
+          questionIds: s.questions.map((x) => x.id),
+          correctAnswers: s.questions.map((x) => x.answer),
+          answers: s.answers,
+        });
         await addFriendAffinity(s.contract.pairId || s.contract.id, 10);
         showToast(
           res.streakIncreased
@@ -5179,12 +5192,22 @@ async function startContractQuiz(contract, kind) {
     return;
   }
   const needCount = kind === "contract_hell" ? 20 : 10;
-  const pool = [...contractQuestions];
-  for (let i = pool.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [pool[i], pool[j]] = [pool[j], pool[i]];
+  let picked = [];
+  if (kind === "contract_daily") {
+    const existingIds = contract?.daily?.[todayKey()]?.questionIds;
+    if (Array.isArray(existingIds) && existingIds.length > 0) {
+      const qMap = new Map(contractQuestions.map((q) => [q.id, q]));
+      picked = existingIds.map((id) => qMap.get(id)).filter(Boolean);
+    }
   }
-  const picked = pool.slice(0, Math.min(needCount, pool.length));
+  if (picked.length < needCount) {
+    const pool = [...contractQuestions];
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    picked = pool.slice(0, Math.min(needCount, pool.length));
+  }
   launchSocialQuizModal({
     kind,
     mode: kind,
@@ -5197,8 +5220,40 @@ async function startContractQuiz(contract, kind) {
 async function openExamReviewModal(kind, challengeId) {
   await ensurePastExamQuestionsLoaded();
   await ensureQuestionsLoaded();
-  const list = kind === "pk" ? social.pkList : social.coopList;
-  const ch = list.find((x) => x.id === challengeId);
+  await ensureContractQuestionsLoaded();
+  let ch = null;
+  if (kind === "contract") {
+    const c = (social.contracts || []).find((x) => x.id === challengeId);
+    if (!c) return;
+    const tk = todayKey();
+    const rec = c.daily?.[tk] || {};
+    if (!Array.isArray(rec.questionIds) || !rec.questionIds.length) {
+      showToast("⚠️ 今日共學契約還沒有可檢討的考卷紀錄喔！", 2400);
+      return;
+    }
+    const uIds = c.users || [];
+    const u1 = uIds[0];
+    const u2 = uIds[1];
+    ch = {
+      id: c.id,
+      dateKey: tk,
+      subject: "共學契約",
+      questionIds: rec.questionIds,
+      notes: Array.isArray(rec.notes) ? rec.notes : [],
+      u1,
+      u2,
+      u1Name: c.names?.[u1] || "戰友A",
+      u2Name: c.names?.[u2] || "戰友B",
+      u1Score: rec[u1],
+      u2Score: rec[u2],
+      u1Answers: rec.answers?.[u1] || [],
+      u2Answers: rec.answers?.[u2] || [],
+      _rawContract: c,
+    };
+  } else {
+    const list = kind === "pk" ? social.pkList : social.coopList;
+    ch = list.find((x) => x.id === challengeId);
+  }
   if (!ch) return;
   const seenKey = `review:${kind}:${challengeId}`;
   const prevSeenAt = Number(getSocialSeenMap()[seenKey] || 0);
@@ -5208,7 +5263,7 @@ async function openExamReviewModal(kind, challengeId) {
   markSocialSeen(seenKey, Date.now());
   renderFriendsSubTab();
   if (kind === "pk") renderPkSubTab();
-  else renderCoopSubTab();
+  else if (kind === "coop") renderCoopSubTab();
   updateFriendsBadgeDot(false);
   social.reviewTarget = { kind, challenge: ch };
   social.reviewFilter = "all";
@@ -5223,6 +5278,11 @@ async function openExamReviewModal(kind, challengeId) {
     if (titleEl) titleEl.textContent = `📝 PK 試卷檢討（${subLabel}）`;
     if (sumEl) {
       sumEl.textContent = `${ch.challengerName} ${ch.challengerScore}/10 題 vs ${ch.opponentName} ${ch.opponentScore}/10 題`;
+    }
+  } else if (kind === "contract") {
+    if (titleEl) titleEl.textContent = `📝 每日共學契約檢討（${ch.dateKey}）`;
+    if (sumEl) {
+      sumEl.textContent = `${ch.u1Name} ${ch.u1Score ?? "未寫"}/10 題 ・ ${ch.u2Name} ${ch.u2Score ?? "未寫"}/10 題`;
     }
   } else {
     if (titleEl) titleEl.textContent = `📝 協力試卷檢討（${subLabel}）`;
@@ -5245,7 +5305,18 @@ function renderExamReviewList(autoScrollUnread = false) {
   const letters = ["A", "B", "C", "D"];
 
   let items = [];
-  if (kind === "pk") {
+  if (kind === "contract") {
+    const qMap = new Map(contractQuestions.map((q) => [q.id, q]));
+    items = (ch.questionIds || []).map((id, idx) => ({
+      idx: idx + 1,
+      id,
+      q: qMap.get(id) || findSocialQuestionById(id),
+      players: [
+        { name: ch.u1Name, isMe: ch.u1 === user?.uid, ans: ch.u1Answers[idx] },
+        { name: ch.u2Name, isMe: ch.u2 === user?.uid, ans: ch.u2Answers[idx] },
+      ],
+    }));
+  } else if (kind === "pk") {
     const qIds = ch.questionIds || [];
     const cAns = ch.challengerAnswers || [];
     const oAns = ch.opponentAnswers || [];
@@ -5925,21 +5996,36 @@ function bindSocialEvents() {
       const input = reviewList.querySelector(`input[data-rnote-input="${CSS.escape(qId)}"]`);
       if (!input) return;
       const { kind, challenge } = social.reviewTarget;
-      const colName = kind === "pk" ? "pkChallenges" : "coopChallenges";
       try {
-        const noteObj = await postChallengeNote(colName, challenge.id, qId, social.myProfile, input.value);
+        let noteObj;
+        if (kind === "contract") {
+          noteObj = await postContractDailyNote(challenge.id, challenge.dateKey, qId, social.myProfile, input.value);
+          if (challenge._rawContract?.daily?.[challenge.dateKey]) {
+            if (!Array.isArray(challenge._rawContract.daily[challenge.dateKey].notes)) {
+              challenge._rawContract.daily[challenge.dateKey].notes = [];
+            }
+            challenge._rawContract.daily[challenge.dateKey].notes.push(noteObj);
+          }
+        } else {
+          const colName = kind === "pk" ? "pkChallenges" : "coopChallenges";
+          noteObj = await postChallengeNote(colName, challenge.id, qId, social.myProfile, input.value);
+        }
         if (!Array.isArray(challenge.notes)) challenge.notes = [];
         challenge.notes.push(noteObj);
         input.value = "";
         renderExamReviewList();
         if (kind === "pk") renderPkSubTab();
-        else renderCoopSubTab();
+        else if (kind === "coop") renderCoopSubTab();
         showToast("💬 已新增題目討論留言！", 1800);
       } catch (err) {
         showToast(`⚠️ ${err.message}`, 2200);
       }
     });
   }
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-review-contract]");
+    if (btn) openExamReviewModal("contract", btn.dataset.reviewContract);
+  });
 
   if (el.quizFeedback) {
     el.quizFeedback.addEventListener("click", async (e) => {
@@ -6385,13 +6471,14 @@ function renderStudyRoomFriends(activeFriends) {
   const listEl = document.getElementById("study-room-list");
   const countEl = document.getElementById("study-room-count");
   if (!listEl || !countEl) return;
-  countEl.textContent = `${activeFriends.length} 人在線`;
-  if (!activeFriends.length) {
+  const now = Date.now();
+  const live = (activeFriends || []).filter((f) => now - (f.lastPingAt || f.startedAt || 0) < 5 * 60 * 1000);
+  countEl.textContent = `${live.length} 人在線`;
+  if (!live.length) {
     listEl.innerHTML = `<div class="cloud-auth-hint" style="margin:0;">目前還沒有其他好友在自習室，快約戰友一起唸書吧！</div>`;
     return;
   }
-  const now = Date.now();
-  listEl.innerHTML = activeFriends
+  listEl.innerHTML = live
     .map((f) => {
       const mins = Math.max(1, Math.floor((now - (f.startedAt || now)) / 60000));
       const petIcon = f.pet === "yier" ? "🐼" : f.pet === "both" ? "💕" : "🐻";
@@ -6492,7 +6579,16 @@ async function beginStudyCompanion() {
       if (displayEl) displayEl.textContent = formatted;
       if (dimClockEl) dimClockEl.textContent = formatted;
     }
-    // Every 5 minutes (300s): show pure-white encouragement box for 30 seconds in OLED dark mode
+    // Every 15 seconds: refresh friend study minutes locally & prune stale (>5min) sessions
+    if (elapsedSec > 0 && elapsedSec % 15 === 0) {
+      renderStudyRoomFriends(studyState.activeFriends);
+    }
+    // Every 3 minutes (180s): send lightweight heartbeat ping
+    if (elapsedSec > 0 && elapsedSec % 180 === 0) {
+      const u = getCurrentCloudUser();
+      if (u) pingStudySession(u.uid);
+    }
+    // Every 5 minutes (300s): show low-glare encouragement box for 30 seconds in OLED dark mode
     if (elapsedSec > 0 && elapsedSec % 300 === 0) {
       const msg = buildDynamicStudyQuote();
       if (quoteEl) quoteEl.textContent = msg;
@@ -6656,3 +6752,22 @@ function bindStudyCompanionEvents() {
 }
 
 bindStudyCompanionEvents();
+
+// v55: Clean up study session on tab close & strip waves from mobile vertical care-alert
+window.addEventListener("pagehide", () => {
+  if (studyState.running) {
+    const u = getCurrentCloudUser();
+    if (u) endStudySession(u.uid);
+  }
+});
+
+(function setupMobileCareAlertWaveStrip() {
+  const alertEl = document.getElementById("care-alert");
+  if (!alertEl || typeof MutationObserver === "undefined") return;
+  const obs = new MutationObserver(() => {
+    if (window.innerWidth < 768 && /[～~]/.test(alertEl.textContent || "")) {
+      alertEl.textContent = (alertEl.textContent || "").replace(/[～~]/g, "");
+    }
+  });
+  obs.observe(alertEl, { childList: true, characterData: true, subtree: true });
+})();
