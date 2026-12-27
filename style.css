@@ -5017,3 +5017,79 @@ button,
     letter-spacing: 0.02em;
   }
 }
+
+/* ===== v58: Public Gacha Card Preview Modal & Fixed Left Video Frame Size ===== */
+.gpool-card {
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.gpool-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 14px rgba(90, 56, 36, 0.12);
+}
+
+.gacha-public-preview-card {
+  max-width: min(92vw, 440px);
+  width: 100%;
+  text-align: center;
+}
+
+.gpub-badges-row {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.gpub-art-box {
+  width: 100%;
+  max-width: 280px;
+  margin: 0 auto 12px;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 2px solid #ead8c3;
+  background: #fdf6ec;
+}
+.gpub-art-box img {
+  width: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.gpub-desc {
+  font-size: 0.9rem;
+  line-height: 1.65;
+  color: #4a3529;
+  background: #fdf8f2;
+  border: 1px solid #eddcc9;
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin: 0;
+}
+
+@media (min-width: 768px) {
+  /* Fixed portrait video box size so switching between videos and old square images never jumps */
+  .pet-col-left {
+    width: clamp(270px, 31vw, 340px) !important;
+    max-width: none !important;
+    flex-shrink: 0;
+  }
+  .pet-main-card .pet-stage {
+    width: 100% !important;
+    aspect-ratio: 9 / 15.5 !important;
+    height: auto !important;
+    max-height: 64vh !important;
+    border-radius: 18px;
+    overflow: hidden;
+    background: #fdf6ec !important;
+  }
+  .pet-main-card .pet-stage .pet-img,
+  .pet-main-card .pet-stage .pet-video {
+    width: 100% !important;
+    height: 100% !important;
+    max-height: none !important;
+    object-fit: cover !important;
+  }
+}

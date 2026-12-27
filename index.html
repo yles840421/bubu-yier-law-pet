@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon" href="assets/bubu-idle.png" />
   <link rel="manifest" href="manifest.webmanifest" />
 
-  <link rel="stylesheet" href="style.css?v=57" />
+  <link rel="stylesheet" href="style.css?v=58" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body ontouchstart="">
@@ -919,7 +919,7 @@
             <div class="study-timer-box">
               <div id="study-timer-mode-label" class="study-timer-label">🍅 番茄鐘倒數</div>
               <div id="study-timer-display" class="study-timer-display">25:00</div>
-              <div id="study-reward-hint" class="cloud-auth-hint" style="margin:4px 0 0;">每滿 15 分鐘結算 🪙+15・❤️好感UP</div>
+              <div id="study-reward-hint" class="cloud-auth-hint" style="margin:4px 0 0;">每滿 15 分鐘結算 🪙+300・❤️好感+50・🍙飽食+50</div>
             </div>
 
             <div class="study-btn-row">
@@ -950,8 +950,27 @@
     </div>
   </div>
 
+  <!-- Public Gacha Card Info Preview Modal (公版卡片基礎資訊) -->
+  <div id="gacha-public-preview-modal" class="modal-backdrop" hidden>
+    <div class="modal-card gacha-public-preview-card" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3 id="gpub-title">🎴 卡片基礎資訊</h3>
+        <button type="button" id="close-gpub-modal" class="close-btn" aria-label="關閉">✕</button>
+      </div>
+      <div class="gpub-badges-row">
+        <span id="gpub-rarity" class="gpool-rarity-badge">SSR</span>
+        <span id="gpub-id" class="level-badge">#01</span>
+        <span id="gpub-rate" class="level-badge">抽中機率：1.0%</span>
+      </div>
+      <div class="gpub-art-box">
+        <img id="gpub-img" src="" alt="卡片預覽" />
+      </div>
+      <p id="gpub-desc" class="gpub-desc"></p>
+    </div>
+  </div>
+
   <div id="app-toast" class="app-toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="app.js?v=57"></script>
+  <script type="module" src="app.js?v=58"></script>
 </body>
 </html>

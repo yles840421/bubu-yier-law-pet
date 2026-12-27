@@ -73,7 +73,7 @@ import {
   endStudySession,
   sendStudyCheer,
   subscribeStudyRoom,
-} from "./friends_social.js?v=55";
+} from "./friends_social.js?v=58";
 
 const SAVE_KEY = "bubu_yier_law_pet_v1";
 
@@ -3498,7 +3498,7 @@ function renderGachaDrawPool(rarityFilter = currentGachaPoolFilter) {
       const rate = GACHA_SINGLE_CARD_RATE[card.rarity] || "";
       const imgSrc = card.img || `assets/gacha/${card.id}.webp`;
       return `
-        <div class="gpool-card rarity-${card.rarity.toLowerCase()}${isOwned ? "" : " is-unowned"}">
+        <div class="gpool-card rarity-${card.rarity.toLowerCase()}${isOwned ? "" : " is-unowned"}" data-gpub-id="${escapeHtml(card.id)}" role="button" tabindex="0">
           <div class="gpool-card-top">
             <span class="gpool-rarity-badge">${card.rarity}</span>
             <span class="gpool-rate">${rate}</span>
@@ -6565,7 +6565,7 @@ function renderStudyRoomFriends(activeFriends) {
   const countEl = document.getElementById("study-room-count");
   if (!listEl || !countEl) return;
   const now = Date.now();
-  const live = (activeFriends || []).filter((f) => now - (f.lastPingAt || f.startedAt || 0) < 5 * 60 * 1000);
+  const live = (activeFriends || []).filter((f) => now - (f.lastPingAt || f.startedAt || 0) < 60 * 60 * 1000);
   countEl.textContent = `${live.length} 人在線`;
   if (!live.length) {
     listEl.innerHTML = `<div class="cloud-auth-hint" style="margin:0;">目前還沒有其他好友在自習室，快約戰友一起唸書吧！</div>`;
@@ -6588,10 +6588,33 @@ function renderStudyRoomFriends(activeFriends) {
     .join("");
 }
 
-async function beginStudyCompanion() {
+const STUDY_PERSIST_KEY = "bubu_active_study_session_v1";
+
+function saveActiveStudyPersist() {
+  try {
+    localStorage.setItem(
+      STUDY_PERSIST_KEY,
+      JSON.stringify({
+        pet: studyState.pet,
+        subject: studyState.subject,
+        mode: studyState.mode,
+        startedAt: studyState.startedAt,
+      })
+    );
+  } catch {}
+}
+
+function clearActiveStudyPersist() {
+  try {
+    localStorage.removeItem(STUDY_PERSIST_KEY);
+  } catch {}
+}
+
+async function beginStudyCompanion(resumeStartedAt = null) {
   studyState.running = true;
-  studyState.startedAt = Date.now();
+  studyState.startedAt = typeof resumeStartedAt === "number" && resumeStartedAt > 0 ? resumeStartedAt : Date.now();
   studyState.activeFriends = [];
+  saveActiveStudyPersist();
 
   const setupView = document.getElementById("study-setup-view");
   const activeView = document.getElementById("study-active-view");
@@ -6696,6 +6719,7 @@ async function beginStudyCompanion() {
 async function finishStudyCompanion(completedFullPomo = false) {
   if (!studyState.running) return;
   studyState.running = false;
+  clearActiveStudyPersist();
   clearInterval(studyState.timerId);
   studyState.timerId = null;
   clearTimeout(studyState.dimIdleTimer);
@@ -6739,9 +6763,10 @@ async function finishStudyCompanion(completedFullPomo = false) {
   const remainingCap = Math.max(0, 240 - prevRewarded);
   const rewardableMin = Math.min(elapsedMin, remainingCap);
   const blocks = Math.floor(rewardableMin / 15);
-  const earnedCoins = blocks * 15;
-  const affGain = Math.min(20, Math.max(3, Math.floor(elapsedMin / 5) * 2));
-  const xpGain = Math.min(60, Math.max(5, elapsedMin));
+  const earnedCoins = blocks * 300;
+  const affGain = blocks > 0 ? blocks * 50 : Math.min(15, Math.max(3, elapsedMin));
+  const hungerGain = blocks > 0 ? blocks * 50 : Math.min(15, Math.max(3, elapsedMin));
+  const xpGain = Math.min(120, Math.max(5, elapsedMin * 2));
 
   if (blocks > 0) {
     state.stats.studyDailyRewarded[tk] = prevRewarded + blocks * 15;
@@ -6753,7 +6778,8 @@ async function finishStudyCompanion(completedFullPomo = false) {
     const p = state.pets[pk];
     if (!p) return;
     p.affection = clamp((p.affection ?? 75) + affGain);
-    p.mood = clamp(p.mood + Math.min(15, Math.max(2, Math.floor(elapsedMin / 5))));
+    p.hunger = clamp((p.hunger ?? 70) + hungerGain);
+    p.mood = clamp(p.mood + Math.min(30, Math.max(5, elapsedMin)));
     addXp(p, xpGain);
   });
 
@@ -6762,8 +6788,13 @@ async function finishStudyCompanion(completedFullPomo = false) {
   updateStudySummaryText();
 
   const titlePrefix = completedFullPomo ? "🎉 完成專注計時！" : "📖 伴讀結算完成！";
-  const coinText = earnedCoins > 0 ? `・🪙 +${earnedCoins}` : elapsedMin < 15 ? "（滿 15 分鐘可領熊幣）" : "（今日伴讀熊幣已達上限）";
-  showToast(`${titlePrefix} 專注【${studyState.subject}】${elapsedMin} 分鐘・❤️ +${affGain}${coinText}`, 3800);
+  const coinText =
+    earnedCoins > 0
+      ? `・🪙 +${earnedCoins}・❤️ +${affGain}・🍙 +${hungerGain}`
+      : elapsedMin < 15
+      ? `・❤️ +${affGain}・🍙 +${hungerGain}（滿 15 分鐘可領 🪙+300）`
+      : "（今日伴讀熊幣已達上限）";
+  showToast(`${titlePrefix} 專注【${studyState.subject}】${elapsedMin} 分鐘${coinText}`, 4200);
 }
 
 function bindStudyCompanionEvents() {
@@ -6846,12 +6877,92 @@ function bindStudyCompanionEvents() {
 
 bindStudyCompanionEvents();
 
-// v55: Clean up study session on tab close & strip waves from mobile vertical care-alert
-window.addEventListener("pagehide", () => {
-  if (studyState.running) {
+// v58: Visibilitychange instant heartbeat + auto-resume study session if iOS reloaded the tab
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && studyState.running) {
     const u = getCurrentCloudUser();
-    if (u) endStudySession(u.uid);
+    if (u) pingStudySession(u.uid);
+    renderStudyRoomFriends(studyState.activeFriends);
+    requestStudyWakeLock();
   }
+});
+
+(function tryResumeStudySession() {
+  try {
+    const raw = localStorage.getItem(STUDY_PERSIST_KEY);
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    if (!saved || !saved.startedAt) {
+      clearActiveStudyPersist();
+      return;
+    }
+    const ageMs = Date.now() - saved.startedAt;
+    if (ageMs > 6 * 3600 * 1000 || ageMs < 0) {
+      clearActiveStudyPersist();
+      return;
+    }
+    studyState.pet = saved.pet || "bubu";
+    studyState.subject = saved.subject || "民法";
+    studyState.mode = saved.mode || "free";
+    setTimeout(() => {
+      const modal = document.getElementById("study-companion-modal");
+      if (modal) modal.hidden = false;
+      beginStudyCompanion(saved.startedAt);
+      showToast("📖 已自動接續您剛剛的伴讀計時！", 2600);
+    }, 600);
+  } catch {
+    clearActiveStudyPersist();
+  }
+})();
+
+// v58: Public Gacha Card Info Preview Modal (from #gd-pool-grid)
+function openPublicGachaPreview(cardId) {
+  if (typeof GACHA_CARDS === "undefined") return;
+  const card = GACHA_CARDS.find((c) => c.id === cardId);
+  if (!card) return;
+  const modal = document.getElementById("gacha-public-preview-modal");
+  if (!modal) return;
+  const titleEl = document.getElementById("gpub-title");
+  const rarityEl = document.getElementById("gpub-rarity");
+  const idEl = document.getElementById("gpub-id");
+  const rateEl = document.getElementById("gpub-rate");
+  const imgEl = document.getElementById("gpub-img");
+  const descEl = document.getElementById("gpub-desc");
+  if (titleEl) titleEl.textContent = `🎴 ${card.title}`;
+  if (rarityEl) {
+    rarityEl.textContent = card.rarity;
+    rarityEl.className = `gpool-rarity-badge rarity-${card.rarity.toLowerCase()}`;
+  }
+  if (idEl) idEl.textContent = `#${String(card.num || card.id).replace(/\D/g, "").padStart(2, "0")}`;
+  if (rateEl) rateEl.textContent = `單卡抽中機率：${GACHA_SINGLE_CARD_RATE[card.rarity] || ""}`;
+  if (imgEl) imgEl.src = card.img || `assets/gacha/${card.id}.webp`;
+  if (descEl) {
+    descEl.textContent =
+      card.lore || card.desc || `【${card.rarity} 司律紀念卡】${card.title} — 收集重複卡片可自動升星（5星 → 5鑽 → 5愛心）解鎖專屬彩蛋對話！`;
+  }
+  modal.hidden = false;
+}
+
+document.getElementById("gd-pool-grid")?.addEventListener("click", (e) => {
+  const cardEl = e.target.closest(".gpool-card[data-gpub-id]");
+  if (cardEl) openPublicGachaPreview(cardEl.dataset.gpubId);
+});
+
+const gpubModal = document.getElementById("gacha-public-preview-modal");
+document.getElementById("close-gpub-modal")?.addEventListener("click", () => {
+  if (gpubModal) gpubModal.hidden = true;
+});
+gpubModal?.addEventListener("click", (e) => {
+  if (e.target === gpubModal) gpubModal.hidden = true;
+});
+
+// v58: Always scroll Gacha Album card detail modal back to top when opening any new card
+document.getElementById("gacha-album-grid")?.addEventListener("click", () => {
+  requestAnimationFrame(() => {
+    document.querySelectorAll("#gacha-detail-modal .modal-card, #gacha-card-modal .modal-card, .gacha-detail-card").forEach((el) => {
+      el.scrollTop = 0;
+    });
+  });
 });
 
 (function setupMobileCareAlertWaveStrip() {

@@ -1032,7 +1032,7 @@ export function subscribeStudyRoom(myUid, friendUids, onFriendsUpdate, onMyCheer
     friendMap.forEach((data) => {
       const st = data?.studyStatus;
       const lastPing = st?.lastPingAt || st?.startedAt || 0;
-      if (st?.active && now - lastPing < 5 * 60 * 1000) {
+      if (st?.active && now - lastPing < 60 * 60 * 1000) {
         list.push({
           uid: data.uid,
           displayName: data.displayName || "戰友",
