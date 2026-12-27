@@ -6255,7 +6255,7 @@ async function ensureSocialReadyForStudy(user) {
     }
     if (!Array.isArray(social.friends) || social.friends.length === 0) {
       const fData = await loadFriendshipsAndProfiles(user.uid);
-      social.friends = fData?.friends || [];
+      social.friends = fData?.accepted || [];
     }
     return (social.friends || [])
       .map((f) => f.otherUid || f.uid || f.profile?.uid)

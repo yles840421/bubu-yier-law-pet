@@ -4673,14 +4673,14 @@ button,
   .pet-main-card .gifts-strip .gift-chip,
   .pet-main-card .gifts-strip span {
     font-size: 0.68rem !important;
-    padding: 3px 5px !important;
+    padding: 4px 4px !important;
     writing-mode: vertical-rl;
-    text-orientation: mixed;
+    text-orientation: upright;
     white-space: nowrap;
   }
 }
 
-/* ===== v53: Tablet & Desktop (>= 768px) Clean Top Bar, Tight Left Video & Styled Quiz ===== */
+/* ===== v53/v54: Tablet & Desktop (>= 768px) Clean Top Bar, Tight Left Video & Styled Quiz ===== */
 @media (min-width: 768px) {
   /* Remove top blur/fog overlap on iPad/Desktop */
   .top-bar {
@@ -4728,23 +4728,48 @@ button,
     align-items: start !important;
     align-content: start !important;
   }
-  #quiz-modal .quiz-question,
-  #pk-quiz-modal .pk-question-scroll {
+  #quiz-modal .quiz-question {
+    grid-column: 1 !important;
+    grid-row: 2 / span 4 !important;
     background: #fdf8f2 !important;
     border: 1.5px solid #eddcc9 !important;
     border-radius: 16px !important;
     padding: 16px 18px !important;
     box-shadow: inset 0 1px 4px rgba(139, 94, 60, 0.06);
   }
-  #quiz-modal .quiz-props-bar,
-  #quiz-modal .quiz-options,
-  #quiz-modal .quiz-feedback,
-  #pk-quiz-modal .pk-options-dock {
-    align-self: start !important;
-    justify-content: flex-start !important;
+  #pk-quiz-modal .pk-question-scroll {
+    grid-column: 1 !important;
+    grid-row: 5 / span 3 !important;
+    background: #fdf8f2 !important;
+    border: 1.5px solid #eddcc9 !important;
+    border-radius: 16px !important;
+    padding: 16px 18px !important;
+    box-shadow: inset 0 1px 4px rgba(139, 94, 60, 0.06);
   }
-  #quiz-modal .quiz-options,
+  #quiz-modal .quiz-props-bar {
+    grid-column: 2 !important;
+    grid-row: 2 !important;
+    align-self: start !important;
+    margin-bottom: 0 !important;
+  }
+  #quiz-modal .quiz-options {
+    grid-column: 2 !important;
+    grid-row: 3 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-start !important;
+    gap: 10px !important;
+    margin-top: 0 !important;
+  }
+  #quiz-modal .quiz-feedback {
+    grid-column: 2 !important;
+    grid-row: 4 !important;
+    align-self: start !important;
+  }
   #pk-quiz-modal .pk-options-dock {
+    grid-column: 2 !important;
+    grid-row: 5 !important;
+    align-self: start !important;
     display: flex !important;
     flex-direction: column !important;
     justify-content: flex-start !important;
