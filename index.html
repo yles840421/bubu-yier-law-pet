@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon" href="assets/bubu-idle.png" />
   <link rel="manifest" href="manifest.webmanifest" />
 
-  <link rel="stylesheet" href="style.css?v=51" />
+  <link rel="stylesheet" href="style.css?v=52" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body ontouchstart="">
@@ -57,10 +57,6 @@
               <span id="serve-text" class="serve-text">熱騰騰拉麵上菜囉！</span>
             </div>
             <div id="fx-layer" class="fx-layer" aria-hidden="true"></div>
-          </div>
-
-          <div class="speech-bubble" id="speech-bubble">
-            答對法條題目，就可以陪我玩喔！
           </div>
         </div>
 
@@ -137,6 +133,10 @@
               <span class="action-text">禮物店</span>
               <span class="action-sub">買禮物</span>
             </button>
+          </div>
+
+          <div class="speech-bubble main-speech-bubble" id="speech-bubble">
+            答對法條題目，就可以陪我玩喔！( •̀ ω •́ )✧
           </div>
         </div>
       </main>
@@ -919,11 +919,18 @@
           </div>
         </div>
       </div>
+
+      <!-- Ultra-Dark OLED Power-Saving Overlay (10秒自動進入，每5分鐘白框打氣30秒) -->
+      <div id="study-dim-overlay" class="study-dim-overlay" hidden>
+        <div class="study-dim-clock" id="study-dim-clock">25:00</div>
+        <div class="study-dim-white-box" id="study-dim-white-box" hidden></div>
+        <div class="study-dim-hint">🌙 省電伴讀中・輕觸螢幕喚醒</div>
+      </div>
     </div>
   </div>
 
   <div id="app-toast" class="app-toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="app.js?v=50"></script>
+  <script type="module" src="app.js?v=52"></script>
 </body>
 </html>

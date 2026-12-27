@@ -921,21 +921,21 @@ export function subscribeTodayCheersRealtime(myUid, dateKey, onReceivedList) {
   );
 }
 
-// ===== Study Companion & Friends Study Room (看書陪伴模式＋好友自習室) =====
-export async function startStudySession(myProfile, pet, subject) {
+// ===== Study Companion & Friends Study Room (改用既有 profiles 與 cheers 集合，免改權限即刻同步) =====
+export async function startStudySession(myProfile, pet, subject, todaySolved = 0) {
   if (!myProfile?.uid) return;
   try {
     await setDoc(
-      doc(db, "studySessions", myProfile.uid),
+      doc(db, "profiles", myProfile.uid),
       {
-        uid: myProfile.uid,
-        displayName: myProfile.displayName || "小熊友",
-        pet: pet || "bubu",
-        subject: subject || "民法",
-        active: true,
-        startedAt: Date.now(),
-        lastPingAt: Date.now(),
-        lastCheer: null,
+        studyStatus: {
+          active: true,
+          pet: pet || "bubu",
+          subject: subject || "民法",
+          startedAt: Date.now(),
+          todaySolved: Number(todaySolved) || 0,
+        },
+        updatedAt: serverTimestamp(),
       },
       { merge: true }
     );
@@ -948,10 +948,13 @@ export async function endStudySession(myUid) {
   if (!myUid) return;
   try {
     await setDoc(
-      doc(db, "studySessions", myUid),
+      doc(db, "profiles", myUid),
       {
-        active: false,
-        lastPingAt: Date.now(),
+        studyStatus: {
+          active: false,
+          endedAt: Date.now(),
+        },
+        updatedAt: serverTimestamp(),
       },
       { merge: true }
     );
@@ -960,17 +963,18 @@ export async function endStudySession(myUid) {
   }
 }
 
-export async function sendStudyCheer(targetUid, myProfile, emoji = "☕", label = "送你一杯提神咖啡") {
+export async function sendStudyCheer(targetUid, myProfile, emoji = "☕", label = "送你一杯提神咖啡！") {
   if (!targetUid || !myProfile?.uid) return;
   try {
-    await updateDoc(doc(db, "studySessions", targetUid), {
-      lastCheer: {
-        fromUid: myProfile.uid,
-        fromName: myProfile.displayName || "戰友",
-        emoji,
-        label,
-        at: Date.now(),
-      },
+    await addDoc(collection(db, "cheers"), {
+      fromUid: myProfile.uid,
+      fromName: myProfile.displayName || "戰友",
+      toUid: targetUid,
+      type: "study_coffee",
+      emoji,
+      label,
+      at: Date.now(),
+      createdAt: serverTimestamp(),
     });
   } catch (err) {
     console.warn("sendStudyCheer skipped:", err?.message || err);
@@ -978,35 +982,80 @@ export async function sendStudyCheer(targetUid, myProfile, emoji = "☕", label 
 }
 
 export function subscribeStudyRoom(myUid, friendUids, onFriendsUpdate, onMyCheer) {
-  const friendSet = new Set(friendUids || []);
-  const q = query(collection(db, "studySessions"), where("active", "==", true));
-  let lastCheerAt = Date.now();
+  const unsubs = [];
+  const friendMap = new Map();
 
-  const unsub = onSnapshot(
-    q,
-    (snap) => {
-      const activeFriends = [];
-      const now = Date.now();
-      snap.forEach((d) => {
-        const data = d.data();
-        if (!data || !data.active) return;
-        // Ignore stale sessions older than 8 hours
-        if (now - (data.startedAt || 0) > 8 * 3600 * 1000) return;
-        if (data.uid === myUid) {
-          if (data.lastCheer && data.lastCheer.at > lastCheerAt && data.lastCheer.fromUid !== myUid) {
-            lastCheerAt = data.lastCheer.at;
-            onMyCheer?.(data.lastCheer);
-          }
-        } else if (friendSet.has(data.uid)) {
-          activeFriends.push(data);
+  const emitFriends = () => {
+    const now = Date.now();
+    const list = [];
+    friendMap.forEach((data) => {
+      const st = data?.studyStatus;
+      if (st?.active && now - (st.startedAt || 0) < 8 * 3600 * 1000) {
+        list.push({
+          uid: data.uid,
+          displayName: data.displayName || "戰友",
+          pet: st.pet || "bubu",
+          subject: st.subject || "司律",
+          startedAt: st.startedAt || now,
+          todaySolved: st.todaySolved ?? data.totalCorrect ?? 0,
+        });
+      }
+    });
+    list.sort((a, b) => (a.startedAt || 0) - (b.startedAt || 0));
+    onFriendsUpdate?.(list);
+  };
+
+  (friendUids || []).forEach((fUid) => {
+    if (!fUid || fUid === myUid) return;
+    const u = onSnapshot(
+      doc(db, "profiles", fUid),
+      (snap) => {
+        if (snap.exists()) {
+          friendMap.set(fUid, { uid: fUid, ...snap.data() });
+        } else {
+          friendMap.delete(fUid);
         }
-      });
-      activeFriends.sort((a, b) => (a.startedAt || 0) - (b.startedAt || 0));
-      onFriendsUpdate?.(activeFriends);
-    },
-    (err) => {
-      console.warn("Study room listener error:", err?.message || err);
-    }
-  );
-  return unsub;
+        emitFriends();
+      },
+      (err) => {
+        console.warn("Friend study profile listener error:", err?.message || err);
+      }
+    );
+    unsubs.push(u);
+  });
+
+  if (myUid) {
+    const listenStart = Date.now();
+    const seenCheerIds = new Set();
+    const qCheers = query(collection(db, "cheers"), where("toUid", "==", myUid));
+    const uCheer = onSnapshot(
+      qCheers,
+      (snap) => {
+        snap.forEach((d) => {
+          const data = d.data();
+          if (
+            data?.type === "study_coffee" &&
+            data.fromUid !== myUid &&
+            (data.at || 0) >= listenStart &&
+            !seenCheerIds.has(d.id)
+          ) {
+            seenCheerIds.add(d.id);
+            onMyCheer?.(data);
+          }
+        });
+      },
+      (err) => {
+        console.warn("Study cheer listener error:", err?.message || err);
+      }
+    );
+    unsubs.push(uCheer);
+  }
+
+  return () => {
+    unsubs.forEach((fn) => {
+      try {
+        fn();
+      } catch {}
+    });
+  };
 }

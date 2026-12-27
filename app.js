@@ -71,7 +71,7 @@ import {
   endStudySession,
   sendStudyCheer,
   subscribeStudyRoom,
-} from "./friends_social.js?v=50";
+} from "./friends_social.js?v=52";
 
 const SAVE_KEY = "bubu_yier_law_pet_v1";
 
@@ -6187,7 +6187,10 @@ const studyState = {
   running: false,
   startedAt: 0,
   timerId: null,
-  quoteTick: 0,
+  dimIdleTimer: null,
+  dimQuoteHideTimer: null,
+  isDimmed: false,
+  activeFriends: [],
   wakeLock: null,
   roomUnsub: null,
   noiseOn: false,
@@ -6195,6 +6198,71 @@ const studyState = {
   noiseNode: null,
   gainNode: null,
 };
+
+function buildDynamicStudyQuote() {
+  const friends = studyState.activeFriends || [];
+  if (friends.length > 0 && Math.random() < 0.65) {
+    const f = friends[Math.floor(Math.random() * friends.length)];
+    const mins = Math.max(1, Math.floor((Date.now() - (f.startedAt || Date.now())) / 60000));
+    const templates = [
+      `✨ 「${f.displayName}」此時也正在唸【${f.subject}】一起努力唷！( •̀ ω •́ )✧`,
+      `🔥 「${f.displayName}」已經專注讀了 ${mins} 分鐘了呢，我們也繼續加油！(ง •̀_•́)ง`,
+      `📚 「${f.displayName}」累計已經完成 ${f.todaySolved || 0} 題司律題囉，一起衝上榜！(｡•̀ᴗ-)✧`,
+    ];
+    return templates[Math.floor(Math.random() * templates.length)];
+  }
+  return STUDY_QUOTES[Math.floor(Math.random() * STUDY_QUOTES.length)];
+}
+
+function showDimWhiteBox(text, durationMs = 30000) {
+  const box = document.getElementById("study-dim-white-box");
+  if (!box) return;
+  box.textContent = text;
+  box.hidden = false;
+  clearTimeout(studyState.dimQuoteHideTimer);
+  studyState.dimQuoteHideTimer = setTimeout(() => {
+    box.hidden = true;
+  }, durationMs);
+}
+
+function enterStudyDimMode() {
+  if (!studyState.running) return;
+  studyState.isDimmed = true;
+  const ov = document.getElementById("study-dim-overlay");
+  if (ov) ov.hidden = false;
+}
+
+function wakeStudyDimMode() {
+  studyState.isDimmed = false;
+  const ov = document.getElementById("study-dim-overlay");
+  if (ov) ov.hidden = true;
+  clearTimeout(studyState.dimIdleTimer);
+  if (studyState.running) {
+    studyState.dimIdleTimer = setTimeout(() => enterStudyDimMode(), 10000);
+  }
+}
+
+async function ensureSocialReadyForStudy(user) {
+  if (!user) return [];
+  try {
+    if (!social.myProfile) {
+      social.myProfile = await ensureUserProfile(user, {
+        displayName: user.displayName || "小熊友",
+        photoURL: user.photoURL || "",
+        totalCorrect: state.totalCorrect || 0,
+        streak: state.streak || 0,
+      });
+    }
+    if (!Array.isArray(social.friends) || social.friends.length === 0) {
+      const fData = await loadFriendships(user.uid);
+      social.friends = fData.accepted || [];
+    }
+    return (social.friends || []).map((f) => f.otherUid).filter(Boolean);
+  } catch (err) {
+    console.warn("ensureSocialReadyForStudy skipped:", err?.message || err);
+    return [];
+  }
+}
 
 function ensureStudyStats() {
   if (!state.stats) state.stats = { meals: {}, playCount: 0, outingCount: 0 };
@@ -6341,7 +6409,7 @@ function renderStudyRoomFriends(activeFriends) {
 async function beginStudyCompanion() {
   studyState.running = true;
   studyState.startedAt = Date.now();
-  studyState.quoteTick = 0;
+  studyState.activeFriends = [];
 
   const setupView = document.getElementById("study-setup-view");
   const activeView = document.getElementById("study-active-view");
@@ -6370,41 +6438,63 @@ async function beginStudyCompanion() {
   }
 
   const displayEl = document.getElementById("study-timer-display");
+  const dimClockEl = document.getElementById("study-dim-clock");
   const quoteEl = document.getElementById("study-quote-bubble");
-  if (quoteEl) quoteEl.textContent = STUDY_QUOTES[Math.floor(Math.random() * STUDY_QUOTES.length)];
+  if (quoteEl) quoteEl.textContent = buildDynamicStudyQuote();
 
   await requestStudyWakeLock();
+  wakeStudyDimMode(); // Starts 10-second countdown to ultra-dark OLED mode
 
-  // Start Firestore Study Room presence if signed in
+  // Auto-load friends & start Firestore Study Room presence if signed in
   const user = getCurrentCloudUser();
-  if (user && social.myProfile) {
-    startStudySession(social.myProfile, studyState.pet, studyState.subject);
-    const friendUids = (social.friends || []).map((f) => f.otherUid).filter(Boolean);
-    if (studyState.roomUnsub) studyState.roomUnsub();
-    studyState.roomUnsub = subscribeStudyRoom(
-      user.uid,
-      friendUids,
-      (activeFriends) => renderStudyRoomFriends(activeFriends),
-      (cheer) => showFloatingStudyCheer(cheer)
-    );
+  if (user) {
+    const friendUids = await ensureSocialReadyForStudy(user);
+    if (social.myProfile) {
+      startStudySession(social.myProfile, studyState.pet, studyState.subject, state.totalCorrect || 0);
+      if (studyState.roomUnsub) studyState.roomUnsub();
+      studyState.roomUnsub = subscribeStudyRoom(
+        user.uid,
+        friendUids,
+        (activeFriends) => {
+          studyState.activeFriends = activeFriends;
+          renderStudyRoomFriends(activeFriends);
+        },
+        (cheer) => {
+          showFloatingStudyCheer(cheer);
+          if (studyState.isDimmed) {
+            showDimWhiteBox(
+              `${cheer.emoji || "☕"} ${cheer.fromName || "戰友"}：${cheer.label || "默默為你加油！"}`,
+              12000
+            );
+          }
+        }
+      );
+    }
   }
 
   const tick = () => {
     if (!studyState.running) return;
     const elapsedSec = Math.floor((Date.now() - studyState.startedAt) / 1000);
+    let formatted = "00:00";
     if (targetSec > 0) {
       const remain = Math.max(0, targetSec - elapsedSec);
-      if (displayEl) displayEl.textContent = formatStudyMMSS(remain);
+      formatted = formatStudyMMSS(remain);
+      if (displayEl) displayEl.textContent = formatted;
+      if (dimClockEl) dimClockEl.textContent = formatted;
       if (remain === 0) {
         finishStudyCompanion(true);
         return;
       }
     } else {
-      if (displayEl) displayEl.textContent = formatStudyMMSS(elapsedSec);
+      formatted = formatStudyMMSS(elapsedSec);
+      if (displayEl) displayEl.textContent = formatted;
+      if (dimClockEl) dimClockEl.textContent = formatted;
     }
-    // Rotate gentle quote every 10 minutes
-    if (elapsedSec > 0 && elapsedSec % 600 === 0 && quoteEl) {
-      quoteEl.textContent = STUDY_QUOTES[Math.floor(Math.random() * STUDY_QUOTES.length)];
+    // Every 5 minutes (300s): show pure-white encouragement box for 30 seconds in OLED dark mode
+    if (elapsedSec > 0 && elapsedSec % 300 === 0) {
+      const msg = buildDynamicStudyQuote();
+      if (quoteEl) quoteEl.textContent = msg;
+      showDimWhiteBox(msg, 30000);
     }
   };
   tick();
@@ -6417,6 +6507,14 @@ async function finishStudyCompanion(completedFullPomo = false) {
   studyState.running = false;
   clearInterval(studyState.timerId);
   studyState.timerId = null;
+  clearTimeout(studyState.dimIdleTimer);
+  clearTimeout(studyState.dimQuoteHideTimer);
+  studyState.isDimmed = false;
+  const ov = document.getElementById("study-dim-overlay");
+  if (ov) ov.hidden = true;
+  const box = document.getElementById("study-dim-white-box");
+  if (box) box.hidden = true;
+
   toggleStudyNoise(true);
   releaseStudyWakeLock();
 
@@ -6543,6 +6641,15 @@ function bindStudyCompanionEvents() {
       btn.disabled = false;
       btn.textContent = "☕ 加油";
     }, 15000);
+  });
+  document.getElementById("study-dim-overlay")?.addEventListener("click", () => {
+    wakeStudyDimMode();
+  });
+
+  document.getElementById("study-active-view")?.addEventListener("pointerdown", () => {
+    if (studyState.running && !studyState.isDimmed) {
+      wakeStudyDimMode();
+    }
   });
 }
 
