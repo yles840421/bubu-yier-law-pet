@@ -2382,7 +2382,8 @@ function handleAnswer(selectedIdx) {
       const totalCoins = Math.round((reward.coins + bonusCoin) * coinMult * ur01Mult);
       state.coins += totalCoins;
       if (typeof accelerateExpeditionOnCorrectAnswer === "function") {
-        accelerateExpeditionOnCorrectAnswer();
+        const srcKey = currentQuiz.actionKey === "review" || currentQuiz.isMistake ? "mistake" : "daily";
+        accelerateExpeditionOnCorrectAnswer(srcKey);
       }
 
       const buffNote =
@@ -5096,7 +5097,8 @@ async function handlePkAnswer(selectedIdx) {
       recordBankAnswer(q.id, true);
     }
     if (typeof accelerateExpeditionOnCorrectAnswer === "function") {
-      accelerateExpeditionOnCorrectAnswer();
+      const spSrc = s.kind === "pk" ? "pk" : s.kind === "coop" ? "coop" : "contract";
+      accelerateExpeditionOnCorrectAnswer(spSrc);
     }
   } else {
     if (s.kind === "pk" || s.kind === "coop" || s.kind === "contract_daily" || s.kind === "contract_hell") {
@@ -7202,14 +7204,32 @@ function formatExpTime(sec) {
   return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
 }
 
-function accelerateExpeditionOnCorrectAnswer() {
+const EXP_SPEEDUP_SOURCE_META = {
+  daily: { icon: "🍖", label: "日常互動" },
+  mistake: { icon: "📝", label: "錯題複習" },
+  coop: { icon: "🤝", label: "協力模式" },
+  pk: { icon: "⚔️", label: "好友 PK" },
+  contract: { icon: "📜", label: "共學契約" },
+};
+
+function accelerateExpeditionOnCorrectAnswer(source = "daily") {
   const exp = ensureExpeditionState();
   if (!exp.active) return;
   const route = EXPEDITION_ROUTES.find((r) => r.id === exp.active.routeId) || EXPEDITION_ROUTES[0];
   const stepMin = exp.active.mascot === "u01" ? 4 : 2;
   const maxSpeed = route.maxSpeedupMin || 60;
-  if ((exp.active.speedupMin || 0) >= maxSpeed) return;
-  exp.active.speedupMin = Math.min(maxSpeed, (exp.active.speedupMin || 0) + stepMin);
+  const curSpeed = exp.active.speedupMin || 0;
+  if (curSpeed >= maxSpeed) return;
+  const actualAdd = Math.min(maxSpeed - curSpeed, stepMin);
+  if (actualAdd <= 0) return;
+  exp.active.speedupMin = curSpeed + actualAdd;
+  if (!exp.active.speedupLog || typeof exp.active.speedupLog !== "object") {
+    exp.active.speedupLog = {};
+  }
+  const key = EXP_SPEEDUP_SOURCE_META[source] ? source : "daily";
+  if (!exp.active.speedupLog[key]) exp.active.speedupLog[key] = { count: 0, min: 0 };
+  exp.active.speedupLog[key].count += 1;
+  exp.active.speedupLog[key].min += actualAdd;
   updateExpeditionLiveUI();
 }
 
@@ -7588,8 +7608,26 @@ function claimExpeditionRewards() {
           : `🌿 隊伍悠閒漫步完成了整趟遠征旅程（下次答題可加速縮短時間喔！）`;
     }
     if (diaEl) {
-      const diaries = (route.diaries || []).slice(0, 3);
-      diaEl.innerHTML = diaries.map((d) => `<div class="exp-res-diary-item">📖 ${escapeHtml(d)}</div>`).join("");
+      if (speedupMin > 0) {
+        const log = act.speedupLog && typeof act.speedupLog === "object" ? act.speedupLog : {};
+        const entries = Object.entries(log)
+          .filter(([, v]) => v && v.min > 0)
+          .sort((a, b) => b[1].min - a[1].min)
+          .slice(0, 3);
+        if (entries.length > 0) {
+          diaEl.innerHTML = entries
+            .map(([k, v]) => {
+              const meta = EXP_SPEEDUP_SOURCE_META[k] || { icon: "⚡", label: "努力答題" };
+              return `<div class="exp-res-diary-item">${meta.icon} 因為【${meta.label}】答對了 ${v.count} 次，縮短了 ${v.min} 分鐘！</div>`;
+            })
+            .join("");
+        } else {
+          diaEl.innerHTML = `<div class="exp-res-diary-item">⚡ 因為這段期間的努力答題，總共縮短了 ${speedupMin} 分鐘！</div>`;
+        }
+      } else {
+        const diaries = (route.diaries || []).slice(0, 3);
+        diaEl.innerHTML = diaries.map((d) => `<div class="exp-res-diary-item">📖 ${escapeHtml(d)}</div>`).join("");
+      }
     }
     resModal.hidden = false;
   } else {

@@ -5870,10 +5870,20 @@ button,
   }
 }
 
-/* ===== v64: Animated bg_patrol Background, ? Help Circle, Aura/Estimate Bars, Result Modal & GM Dashboard ===== */
+/* ===== v64/v67: Animated Expedition Backgrounds, ? Help Circle, Aura/Estimate Bars, Result Modal & GM Dashboard ===== */
 .route-patrol {
   background: linear-gradient(rgba(15, 23, 42, 0.34), rgba(15, 23, 42, 0.44)),
     url("assets/expedition/bg_patrol.webp") center/cover no-repeat !important;
+  animation: none !important;
+}
+.route-tavern {
+  background: linear-gradient(rgba(15, 23, 42, 0.34), rgba(15, 23, 42, 0.44)),
+    url("assets/expedition/bg_tavern.webp") center/cover no-repeat !important;
+  animation: none !important;
+}
+.route-overnight {
+  background: linear-gradient(rgba(15, 23, 42, 0.34), rgba(15, 23, 42, 0.44)),
+    url("assets/expedition/bg_overnight_night.webp") center/cover no-repeat !important;
   animation: none !important;
 }
 
