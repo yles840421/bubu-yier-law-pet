@@ -5802,3 +5802,65 @@ button,
 .flip-back.back-r { background: url("assets/gacha/back_r.webp") center/cover no-repeat !important; }
 .gacha-card-back.back-n,
 .flip-back.back-n { background: url("assets/gacha/back_n.webp") center/cover no-repeat !important; }
+
+/* ===== v63: Full-Screen Sync Loading Overlay & Disable Sticky Touch Hover on Quiz Options ===== */
+.sync-loading-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  background: rgba(42, 28, 20, 0.45);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.sync-loading-overlay[hidden] {
+  display: none !important;
+}
+.sync-loading-box {
+  background: #fffdf9;
+  border: 2px solid #e7c9b0;
+  border-radius: 20px;
+  padding: 22px 28px;
+  text-align: center;
+  box-shadow: 0 12px 32px rgba(58, 39, 28, 0.25);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.sync-loading-spinner {
+  font-size: 2.2rem;
+  animation: v49-spin 1.4s linear infinite;
+}
+.sync-loading-text {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: #4a3529;
+}
+
+/* Disable sticky :hover / :focus dark highlight on iPhone/iPad touch screens during continuous quizzes */
+@media (hover: none), (pointer: coarse) {
+  .option-btn:hover,
+  .option-btn:focus {
+    background: #fffdf9 !important;
+    border-color: #ead8c3 !important;
+    color: inherit !important;
+    transform: none !important;
+    box-shadow: none !important;
+  }
+  .option-btn.correct,
+  .option-btn.correct:hover,
+  .option-btn.correct:focus {
+    background: #ecfdf5 !important;
+    border-color: #34d399 !important;
+  }
+  .option-btn.wrong,
+  .option-btn.wrong:hover,
+  .option-btn.wrong:focus {
+    background: #fef2f2 !important;
+    border-color: #f87171 !important;
+  }
+}

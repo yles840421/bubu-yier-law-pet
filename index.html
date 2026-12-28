@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon" href="assets/bubu-idle.png" />
   <link rel="manifest" href="manifest.webmanifest" />
 
-  <link rel="stylesheet" href="style.css?v=62" />
+  <link rel="stylesheet" href="style.css?v=63" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body ontouchstart="">
@@ -1051,8 +1051,16 @@
     </div>
   </div>
 
+  <!-- Full-Screen Cloud Sync Loading Overlay (v63) -->
+  <div id="sync-loading-overlay" class="sync-loading-overlay" hidden>
+    <div class="sync-loading-box">
+      <div class="sync-loading-spinner">☁️</div>
+      <div class="sync-loading-text">正在雙向同步雲端進度、遠征與已讀提醒…</div>
+    </div>
+  </div>
+
   <div id="app-toast" class="app-toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="app.js?v=62"></script>
+  <script type="module" src="app.js?v=63"></script>
 </body>
 </html>

@@ -1692,16 +1692,18 @@ function pickQuestion(fromMistakes = false, excludeId = null) {
   if (base.length === 0) return null;
 
   const solvedSet = new Set(Array.isArray(state.solvedIds) ? state.solvedIds : []);
-  let unsolved = base.filter((q) => !solvedSet.has(q.id));
+  const mistakeSet = new Set(Array.isArray(state.mistakes) ? state.mistakes : []);
+  let unsolved = base.filter((q) => !solvedSet.has(q.id) && !mistakeSet.has(q.id));
 
-  // Once every question in this pool has been answered correctly, start a fresh cycle for this pool!
+  // Once every non-mistake question in this pool has been answered correctly, start a fresh cycle!
   if (unsolved.length === 0) {
     const baseIds = new Set(base.map((q) => q.id));
     state.solvedIds = (state.solvedIds || []).filter((id) => !baseIds.has(id));
     saveState();
     const scopeName = state.subjectFilter === "ALL" ? "全部題庫" : state.subjectFilter;
-    showToast(`🎉 太強了！「${scopeName}」全部 ${base.length} 題都已答對一輪，開啟全新一輪刷題！`, 3400);
-    unsolved = base;
+    showToast(`🎉 太強了！「${scopeName}」全部題目都已輪完一輪，開啟全新一輪刷題！`, 3400);
+    unsolved = base.filter((q) => !mistakeSet.has(q.id));
+    if (unsolved.length === 0) unsolved = base;
   }
 
   const candidates = excludeId && unsolved.length > 1 ? unsolved.filter((q) => q.id !== excludeId) : unsolved;
@@ -3789,15 +3791,48 @@ function mergeLocalAndCloudState(localSt, cloudSt) {
   const localNewer = (localNorm.lastUpdated || 0) >= (cloudNorm.lastUpdated || 0);
   const base = localNewer ? JSON.parse(JSON.stringify(localNorm)) : JSON.parse(JSON.stringify(cloudNorm));
   const other = localNewer ? cloudNorm : localNorm;
+  const rawBase = localNewer ? localSt : cloudSt;
+  const rawOther = localNewer ? cloudSt : localSt;
 
-  // Always keep this device's preferred activePet (Bubu/Yier) so switching stays remembered
+  // Always keep this device's preferred activePet (Bubu/Yier)
   base.activePet = localNorm.activePet;
 
-  // Union solvedIds, claimedAchievements, couple memories, and keep richer numeric progress
-  base.solvedIds = Array.from(new Set([...(base.solvedIds || []), ...(other.solvedIds || [])]));
+  // Core assets (coins, gacha, pets, expedition) strictly follow the newer lastUpdated device
+  // so spending coins to pull gacha on device A never merges with old unspent coins from device B.
+  if (rawBase?.expedition) {
+    base.expedition = JSON.parse(JSON.stringify(rawBase.expedition));
+  } else if (rawOther?.expedition) {
+    base.expedition = JSON.parse(JSON.stringify(rawOther.expedition));
+  }
+
+  // Unified Math.max merge for socialSeen read timestamps across all devices
+  const mergedSeen = { ...(getSocialSeenMap() || {}) };
+  [rawBase?.socialSeen, rawOther?.socialSeen].forEach((m) => {
+    if (m && typeof m === "object") {
+      Object.entries(m).forEach(([k, v]) => {
+        mergedSeen[k] = Math.max(Number(mergedSeen[k] || 0), Number(v || 0));
+      });
+    }
+  });
+  base.socialSeen = mergedSeen;
+  try {
+    localStorage.setItem(SOCIAL_SEEN_KEY, JSON.stringify(mergedSeen));
+  } catch {}
+
+  // Preserve mistakeSources from newer device
+  if (rawBase?.mistakeSources) {
+    base.mistakeSources = JSON.parse(JSON.stringify(rawBase.mistakeSources));
+  } else if (rawOther?.mistakeSources) {
+    base.mistakeSources = JSON.parse(JSON.stringify(rawOther.mistakeSources));
+  }
+
+  // Union solvedIds (excluding current mistakes), claimedAchievements, couple memories
+  const mistakeSet = new Set(Array.isArray(base.mistakes) ? base.mistakes : []);
+  base.solvedIds = Array.from(new Set([...(base.solvedIds || []), ...(other.solvedIds || [])])).filter(
+    (id) => !mistakeSet.has(id)
+  );
   base.claimedAchievements = Array.from(new Set([...(base.claimedAchievements || []), ...(other.claimedAchievements || [])]));
   base.couple.memories = Array.from(new Set([...(base.couple?.memories || []), ...(other.couple?.memories || [])]));
-  base.coins = Math.max(base.coins || 0, other.coins || 0);
   base.totalCorrect = Math.max(base.totalCorrect || 0, other.totalCorrect || 0);
   base.totalAnswered = Math.max(base.totalAnswered || 0, other.totalAnswered || 0);
   base.bestStreak = Math.max(base.bestStreak || 0, other.bestStreak || 0);
@@ -3815,28 +3850,12 @@ function mergeLocalAndCloudState(localSt, cloudSt) {
     },
   };
 
-  // Merge gacha owned & card copies/ranks by taking max
-  const mergedOwned = { ...(other.gacha?.owned || {}), ...(base.gacha?.owned || {}) };
-  for (const [cid, cnt] of Object.entries(other.gacha?.owned || {})) {
-    mergedOwned[cid] = Math.max(mergedOwned[cid] || 0, cnt || 0);
-  }
-  base.gacha.owned = mergedOwned;
-  if (other.gacha?.cards) {
-    base.gacha.cards = base.gacha.cards || {};
-    for (const [cid, info] of Object.entries(other.gacha.cards)) {
-      const cur = base.gacha.cards[cid];
-      if (!cur || (info?.rank || 0) > (cur.rank || 0) || (info?.copies || 0) > (cur.copies || 0)) {
-        base.gacha.cards[cid] = { ...info };
-      }
-    }
-  }
-  base.gacha.points = Math.max(base.gacha?.points || 0, other.gacha?.points || 0);
-  base.gacha.totalPulls = Math.max(base.gacha?.totalPulls || 0, other.gacha?.totalPulls || 0);
-  base.gacha.claimedMilestones = Array.from(
-    new Set([...(base.gacha?.claimedMilestones || []), ...(other.gacha?.claimedMilestones || [])])
-  );
-
-  return normalizeState(base);
+  const out = normalizeState(base);
+  // Ensure normalizeState does not strip expedition, socialSeen, or mistakeSources
+  if (base.expedition) out.expedition = base.expedition;
+  if (base.socialSeen) out.socialSeen = base.socialSeen;
+  if (base.mistakeSources) out.mistakeSources = base.mistakeSources;
+  return out;
 }
 
 function updateCloudAuthUI(user) {
@@ -3856,35 +3875,36 @@ function updateCloudAuthUI(user) {
 }
 
 async function runTwoWayCloudSync(triggerBtn = null) {
+  const overlay = document.getElementById("sync-loading-overlay");
+  if (overlay) overlay.hidden = false;
   if (triggerBtn) triggerBtn.classList.add("is-spinning");
   try {
     const cloudState = await pullCloudState();
     if (cloudState) {
       suppressCloudPush = true;
-      const mergedSeen = { ...(state.socialSeen || {}) };
-      if (cloudState.socialSeen && typeof cloudState.socialSeen === "object") {
-        Object.entries(cloudState.socialSeen).forEach(([k, v]) => {
-          mergedSeen[k] = Math.max(Number(mergedSeen[k] || 0), Number(v || 0));
-        });
-      }
       state = mergeLocalAndCloudState(state, cloudState);
-      state.socialSeen = mergedSeen;
       saveState();
       suppressCloudPush = false;
       lockDateTheater();
       render();
       showDailyState(currentDailyIdx);
+      if (typeof updateExpeditionLiveUI === "function") updateExpeditionLiveUI();
       if (el.settingsModal && !el.settingsModal.hidden) openSettingsModal();
     }
     const ok = await forceCloudSave(state);
     if (typeof refreshSocialHub === "function") {
       await refreshSocialHub(false);
     }
-    showToast(ok ? "☁️ 雙機進度與已讀提醒已完全同步！" : "⚠️ 同步失敗，請檢查網路連線", 2400);
+    if (typeof updateExpeditionLiveUI === "function") updateExpeditionLiveUI();
+    render();
+    if (overlay) overlay.hidden = true;
+    showToast(ok ? "☁️ 雙機進度、遠征與已讀提醒已完全同步！" : "⚠️ 同步失敗，請檢查網路連線", 2400);
   } catch (err) {
     console.error("Two-way sync error:", err);
+    if (overlay) overlay.hidden = true;
     showToast("⚠️ 雙向同步失敗，請檢查網路或重新登入", 2400);
   } finally {
+    if (overlay) overlay.hidden = true;
     if (triggerBtn) {
       setTimeout(() => triggerBtn.classList.remove("is-spinning"), 450);
     }
@@ -5060,15 +5080,18 @@ async function handlePkAnswer(selectedIdx) {
   if (isCorrect) {
     s.score += 1;
     state.totalCorrect += 1;
-    if (s.kind === "pk" || s.kind === "coop") {
+    if (s.kind === "pk" || s.kind === "coop" || s.kind === "contract_daily" || s.kind === "contract_hell") {
       recordSolved(q.id);
       recordBankAnswer(q.id, true);
+    }
+    if (typeof accelerateExpeditionOnCorrectAnswer === "function") {
+      accelerateExpeditionOnCorrectAnswer();
     }
   } else {
     if (s.kind === "pk" || s.kind === "coop" || s.kind === "contract_daily" || s.kind === "contract_hell") {
       const mSrc = s.kind === "pk" ? "pk" : s.kind === "coop" ? "coop" : "contract";
       recordMistake(q.id, mSrc);
-      if (s.kind === "pk" || s.kind === "coop") recordBankAnswer(q.id, false);
+      recordBankAnswer(q.id, false);
     }
   }
   state.totalAnswered += 1;
@@ -5326,9 +5349,11 @@ async function startCoopMatch({ mode, partnerProfile, subject, challenge }) {
 }
 
 async function startContractQuiz(contract, kind) {
+  await ensurePastExamQuestionsLoaded();
   await ensureContractQuestionsLoaded();
-  if (!contractQuestions.length) {
-    showToast("⚠️ 共學專用題庫尚未載入，請稍後重試", 2400);
+  const fullPool = pastExamQuestions.length > 0 ? pastExamQuestions : contractQuestions;
+  if (!fullPool.length) {
+    showToast("⚠️ 司律題庫尚未載入，請稍後重試", 2400);
     return;
   }
   const needCount = kind === "contract_hell" ? 20 : 10;
@@ -5336,17 +5361,20 @@ async function startContractQuiz(contract, kind) {
   if (kind === "contract_daily") {
     const existingIds = contract?.daily?.[todayKey()]?.questionIds;
     if (Array.isArray(existingIds) && existingIds.length > 0) {
-      const qMap = new Map(contractQuestions.map((q) => [q.id, q]));
+      const qMap = new Map([...fullPool, ...contractQuestions].map((q) => [q.id, q]));
       picked = existingIds.map((id) => qMap.get(id)).filter(Boolean);
     }
   }
   if (picked.length < needCount) {
-    const pool = [...contractQuestions];
-    for (let i = pool.length - 1; i > 0; i--) {
+    const solvedSet = new Set(Array.isArray(state.solvedIds) ? state.solvedIds : []);
+    const mistakeSet = new Set(Array.isArray(state.mistakes) ? state.mistakes : []);
+    const unseen = fullPool.filter((q) => !solvedSet.has(q.id) && !mistakeSet.has(q.id));
+    const sourcePool = unseen.length >= needCount ? [...unseen] : [...fullPool];
+    for (let i = sourcePool.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
-      [pool[i], pool[j]] = [pool[j], pool[i]];
+      [sourcePool[i], sourcePool[j]] = [sourcePool[j], sourcePool[i]];
     }
-    picked = pool.slice(0, Math.min(needCount, pool.length));
+    picked = sourcePool.slice(0, Math.min(needCount, sourcePool.length));
   }
   launchSocialQuizModal({
     kind,
