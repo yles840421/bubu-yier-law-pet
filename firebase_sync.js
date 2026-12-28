@@ -45,6 +45,8 @@ let syncInFlight = false;
 let pendingState = null;
 let unsubUserDoc = null;
 let lastAppliedCloudTs = 0;
+let isSessionDisplaced = false;
+let initialPullComplete = false;
 
 function notifyStatus(stateCode, detail = "") {
   if (typeof statusCb === "function") {
@@ -56,7 +58,25 @@ export function getCurrentCloudUser() {
   return currentUser;
 }
 
-export function initFirebaseSync({ onUserChanged, onCloudLoaded, onRemoteUpdate, onSyncStatusChanged }) {
+export function isCloudSessionDisplaced() {
+  return isSessionDisplaced;
+}
+
+async function claimActiveSession() {
+  if (!currentUser) return;
+  const ref = doc(db, "users", currentUser.uid);
+  await setDoc(
+    ref,
+    {
+      activeSessionId: DEVICE_ID,
+      activeSessionAt: Date.now(),
+    },
+    { merge: true }
+  );
+  isSessionDisplaced = false;
+}
+
+export function initFirebaseSync({ onUserChanged, onCloudLoaded, onRemoteUpdate, onSyncStatusChanged, onSessionDisplaced }) {
   statusCb = onSyncStatusChanged || null;
 
   // Complete any pending redirect sign-in (iOS Safari / PWA fallback)
@@ -68,6 +88,8 @@ export function initFirebaseSync({ onUserChanged, onCloudLoaded, onRemoteUpdate,
 
   onAuthStateChanged(auth, async (user) => {
     currentUser = user || null;
+    initialPullComplete = false;
+    isSessionDisplaced = false;
     if (unsubUserDoc) {
       unsubUserDoc();
       unsubUserDoc = null;
@@ -91,17 +113,32 @@ export function initFirebaseSync({ onUserChanged, onCloudLoaded, onRemoteUpdate,
       const snap = await getDoc(ref);
       const cloudData = snap.exists() ? snap.data() : null;
       lastAppliedCloudTs = cloudData?.clientUpdatedAt || 0;
+      initialPullComplete = true;
       if (typeof onCloudLoaded === "function") {
         await onCloudLoaded(cloudData?.state || null, lastAppliedCloudTs, currentUser);
       }
+      await claimActiveSession();
       notifyStatus("synced", "雲端已同步");
 
-      // Realtime listener so updates from another device sync automatically
+      // Realtime listener: detect if another device takes over activeSessionId
       unsubUserDoc = onSnapshot(
         ref,
         (docSnap) => {
           if (!docSnap.exists() || docSnap.metadata.hasPendingWrites) return;
           const data = docSnap.data();
+          if (data?.activeSessionId && data.activeSessionId !== DEVICE_ID) {
+            isSessionDisplaced = true;
+            if (syncTimer) {
+              clearTimeout(syncTimer);
+              syncTimer = null;
+            }
+            pendingState = null;
+            notifyStatus("error", "帳號已在其他裝置開啟，此裝置已暫停同步");
+            if (typeof onSessionDisplaced === "function") {
+              onSessionDisplaced();
+            }
+            return;
+          }
           const ts = data?.clientUpdatedAt || 0;
           if (!data?.state) return;
           if (data.lastDeviceId === DEVICE_ID) return;
@@ -118,9 +155,25 @@ export function initFirebaseSync({ onUserChanged, onCloudLoaded, onRemoteUpdate,
       );
     } catch (err) {
       console.error("Firestore load error:", err);
+      initialPullComplete = true;
       notifyStatus("error", err?.code === "permission-denied" ? "請確認 Firestore 規則已發布" : "雲端讀取失敗，暫以本機存檔遊玩");
     }
   });
+}
+
+export async function reclaimCloudSession() {
+  if (!currentUser) return null;
+  notifyStatus("syncing", "正在同步最新進度並切換至此裝置…");
+  const ref = doc(db, "users", currentUser.uid);
+  const snap = await getDoc(ref);
+  const data = snap.exists() ? snap.data() : null;
+  if (data?.clientUpdatedAt) {
+    lastAppliedCloudTs = Math.max(lastAppliedCloudTs, data.clientUpdatedAt);
+  }
+  initialPullComplete = true;
+  await claimActiveSession();
+  notifyStatus("synced", "已切換回此裝置並同步完成");
+  return data?.state || null;
 }
 
 export async function pullCloudState() {
@@ -234,7 +287,7 @@ export async function signOutGoogle() {
 }
 
 async function flushCloudSave(stateSnapshot) {
-  if (!currentUser) return false;
+  if (!currentUser || isSessionDisplaced || !initialPullComplete) return false;
   if (syncInFlight) {
     pendingState = stateSnapshot;
     return false;
@@ -253,6 +306,7 @@ async function flushCloudSave(stateSnapshot) {
         state: cleanState,
         clientUpdatedAt: now,
         lastDeviceId: DEVICE_ID,
+        activeSessionId: DEVICE_ID,
         updatedAt: serverTimestamp(),
         email: currentUser.email || "",
         displayName: currentUser.displayName || "",
@@ -267,7 +321,7 @@ async function flushCloudSave(stateSnapshot) {
     return false;
   } finally {
     syncInFlight = false;
-    if (pendingState && currentUser) {
+    if (pendingState && currentUser && !isSessionDisplaced) {
       const next = pendingState;
       pendingState = null;
       flushCloudSave(next);
@@ -276,7 +330,7 @@ async function flushCloudSave(stateSnapshot) {
 }
 
 export function scheduleCloudSave(stateObj) {
-  if (!currentUser) return;
+  if (!currentUser || isSessionDisplaced || !initialPullComplete) return;
   if (syncTimer) clearTimeout(syncTimer);
   syncTimer = setTimeout(() => {
     syncTimer = null;
@@ -285,7 +339,7 @@ export function scheduleCloudSave(stateObj) {
 }
 
 export async function forceCloudSave(stateObj) {
-  if (!currentUser) return false;
+  if (!currentUser || isSessionDisplaced) return false;
   if (syncTimer) {
     clearTimeout(syncTimer);
     syncTimer = null;

@@ -22,7 +22,9 @@ import {
   forceCloudSave,
   pullCloudState,
   getCurrentCloudUser,
-} from "./firebase_sync.js?v=33";
+  isCloudSessionDisplaced,
+  reclaimCloudSession,
+} from "./firebase_sync.js?v=68";
 import {
   CHEER_STICKERS,
   GUESTBOOK_STAMPS,
@@ -930,6 +932,7 @@ function loadState() {
 let suppressCloudPush = false;
 
 function saveState(syncCloud = true) {
+  if (typeof isCloudSessionDisplaced === "function" && isCloudSessionDisplaced()) return;
   state.lastUpdated = Date.now();
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify(state));
@@ -983,7 +986,11 @@ function applyTimeDecay() {
   }
 
   state.lastDecayAt = now;
-  saveState();
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+  } catch {
+    // ignore storage errors
+  }
   return true;
 }
 
@@ -6381,6 +6388,10 @@ async function init() {
     onSyncStatusChanged: (info) => {
       updateCloudSyncBadge(info);
     },
+    onSessionDisplaced: () => {
+      const ov = document.getElementById("session-displaced-overlay");
+      if (ov) ov.hidden = false;
+    },
     onRemoteUpdate: (remoteState) => {
       if (!remoteState) return;
       suppressCloudPush = true;
@@ -6419,6 +6430,44 @@ async function init() {
       if (el.settingsModal && !el.settingsModal.hidden) openSettingsModal();
       showToast("☁️ 已登入並安全合併本機與雲端進度！", 2600);
     },
+  });
+
+  // v68: Single-Device Standby Reclaim Button (no Google re-login needed)
+  document.getElementById("reclaim-session-btn")?.addEventListener("click", async () => {
+    const btn = document.getElementById("reclaim-session-btn");
+    const ov = document.getElementById("session-displaced-overlay");
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "⏳ 正在同步最新進度並切換中…";
+    }
+    try {
+      const latestCloud = await reclaimCloudSession();
+      if (latestCloud) {
+        suppressCloudPush = true;
+        state = normalizeState(latestCloud);
+        if (latestCloud.expedition) state.expedition = latestCloud.expedition;
+        if (latestCloud.socialSeen) state.socialSeen = latestCloud.socialSeen;
+        if (latestCloud.mistakeSources) state.mistakeSources = latestCloud.mistakeSources;
+        try {
+          localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+        } catch {}
+        suppressCloudPush = false;
+      }
+      lockDateTheater();
+      render();
+      if (typeof updateExpeditionLiveUI === "function") updateExpeditionLiveUI();
+      if (typeof refreshSocialHub === "function") refreshSocialHub(false);
+      if (ov) ov.hidden = true;
+      showToast("☁️ 已同步最新進度並切換回此裝置！", 2600);
+    } catch (err) {
+      console.error("Reclaim session error:", err);
+      showToast("⚠️ 切換失敗，請檢查網路連線後重試", 2600);
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "🔄 切換回此裝置繼續遊玩";
+      }
+    }
   });
 
   // Load questions independently from dialogues so slow/failed dialogues never block quizzes
