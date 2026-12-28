@@ -73,7 +73,9 @@ import {
   endStudySession,
   sendStudyCheer,
   subscribeStudyRoom,
-} from "./friends_social.js?v=58";
+  gmLoadOverview,
+  gmResetTodayContracts,
+} from "./friends_social.js?v=64";
 import {
   EXPEDITION_ROUTES,
   TAG_EMOJI,
@@ -85,7 +87,8 @@ import {
   getDailyBountyTag,
   getDailyResetCountdownText,
   computeTeamSummary,
-} from "./expedition.js?v=59";
+  estimateExpeditionRewards,
+} from "./expedition.js?v=64";
 
 const SAVE_KEY = "bubu_yier_law_pet_v1";
 
@@ -3861,6 +3864,11 @@ function mergeLocalAndCloudState(localSt, cloudSt) {
 function updateCloudAuthUI(user) {
   const quickSyncBtn = document.getElementById("quick-sync-btn");
   if (quickSyncBtn) quickSyncBtn.hidden = !user;
+  const gmBtn = document.getElementById("open-gm-btn");
+  if (gmBtn) {
+    const isGm = Boolean(user?.email && user.email.toLowerCase() === "yles840421@gmail.com");
+    gmBtn.hidden = !isGm;
+  }
   if (!el.cloudSignedOut || !el.cloudSignedIn) return;
   if (user) {
     el.cloudSignedOut.hidden = true;
@@ -7281,12 +7289,27 @@ async function renderExpeditionModal() {
 
   if (activeStage) activeStage.hidden = !isRunning;
   if (routesSection) routesSection.hidden = isRunning;
+  const auraBar = document.getElementById("exp-aura-bar");
+  const estBar = document.getElementById("exp-estimate-bar");
+  const est = estimateExpeditionRewards(state, exp.selectedRouteId);
+  if (auraBar) {
+    if (exp.mascot && est.auraDesc) {
+      auraBar.hidden = false;
+      auraBar.textContent = `👑 光環發動【${est.auraName || "專屬光環"}】：${est.auraDesc}`;
+    } else {
+      auraBar.hidden = true;
+    }
+  }
+  if (estBar) {
+    estBar.innerHTML = `📊 預期收益：<strong>🪙 ${est.minCoins}～${est.maxCoins}</strong> ・ <strong>✨ ${est.minDust}～${est.maxDust} 星塵</strong> ・ 🌟 幸運雙倍機率 <strong>${est.doublePct}%</strong>`;
+  }
+
   if (launchBtn) {
     launchBtn.hidden = isRunning;
-    launchBtn.disabled = exp.members.length === 0;
+    launchBtn.disabled = exp.members.length === 0 && !exp.mascot;
     launchBtn.textContent =
-      exp.members.length === 0
-        ? "請先選擇至少 1 張出戰卡牌"
+      exp.members.length === 0 && !exp.mascot
+        ? "請先選擇至少 1 張卡牌"
         : `🚀 派出遠征隊（${(EXPEDITION_ROUTES.find((r) => r.id === exp.selectedRouteId) || EXPEDITION_ROUTES[0]).name}）`;
   }
 
@@ -7479,7 +7502,8 @@ function claimExpeditionRewards() {
   if (!done) return;
 
   const route = EXPEDITION_ROUTES.find((r) => r.id === act.routeId) || EXPEDITION_ROUTES[0];
-  const sum = computeTeamSummary(state, route.id);
+  const est = estimateExpeditionRewards(state, route.id);
+  const sum = est.sum;
 
   const randRange = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
   const rawCoins = randRange(route.baseCoins[0], route.baseCoins[1]);
@@ -7490,7 +7514,6 @@ function claimExpeditionRewards() {
   let stardustGain = randRange(route.baseShards[0], route.baseShards[1]) * 10;
   if (act.mascot === "u02") stardustGain += 25;
 
-  // Luck + UR-02 double reward chance
   const doubleChance = Math.min(0.65, sum.totalLuck / 350 + (act.mascot === "u02" ? 0.25 : 0));
   const isDouble = Math.random() < doubleChance;
   if (isDouble) {
@@ -7498,6 +7521,7 @@ function claimExpeditionRewards() {
     stardustGain *= 2;
   }
 
+  const speedupMin = act.speedupMin || 0;
   state.coins += finalCoins;
   exp.stardust = (exp.stardust || 0) + stardustGain;
   exp.completedCount = (exp.completedCount || 0) + 1;
@@ -7507,8 +7531,36 @@ function claimExpeditionRewards() {
   renderExpeditionModal();
   updateExpeditionLiveUI();
 
-  const doubleTag = isDouble ? "【🌟 幸運雙倍大豐收！】" : "";
-  showToast(`🎁 ${route.name}結算完成！${doubleTag} 獲得 🪙 +${finalCoins}・✨ 萬用星塵 +${stardustGain}！`, 4200);
+  // Populate & open 🏆 Expedition Settlement Result Modal
+  const resModal = document.getElementById("exp-result-modal");
+  if (resModal) {
+    const titleEl = document.getElementById("exp-res-title");
+    const dblEl = document.getElementById("exp-res-double-badge");
+    const cmpEl = document.getElementById("exp-res-compare");
+    const effEl = document.getElementById("exp-res-effort");
+    const diaEl = document.getElementById("exp-res-diaries");
+    if (titleEl) titleEl.textContent = `🏆 ${route.icon} ${route.name}・戰果結算`;
+    if (dblEl) dblEl.hidden = !isDouble;
+    if (cmpEl) {
+      cmpEl.innerHTML = `
+        <div class="exp-res-row"><span>原本預期收益</span><span>🪙 ${est.minCoins}～${est.maxCoins} ・ ✨ ${est.minDust}～${est.maxDust}</span></div>
+        <div class="exp-res-row is-actual"><span>實際獲得戰利品</span><span>🪙 +${finalCoins} ・ ✨ +${stardustGain} 星塵</span></div>
+      `;
+    }
+    if (effEl) {
+      effEl.textContent =
+        speedupMin > 0
+          ? `⚡ 因為您的努力答題，本次遠征共加速縮短了 ${speedupMin} 分鐘！`
+          : `🌿 隊伍悠閒漫步完成了整趟遠征旅程（下次答題可加速縮短時間喔！）`;
+    }
+    if (diaEl) {
+      const diaries = (route.diaries || []).slice(0, 3);
+      diaEl.innerHTML = diaries.map((d) => `<div class="exp-res-diary-item">📖 ${escapeHtml(d)}</div>`).join("");
+    }
+    resModal.hidden = false;
+  } else {
+    showToast(`🎁 ${route.name}結算完成！獲得 🪙 +${finalCoins}・✨ 萬用星塵 +${stardustGain}！`, 4200);
+  }
 }
 
 // Bind Expedition UI events
@@ -7585,7 +7637,7 @@ function claimExpeditionRewards() {
       exp.mascot = null;
     } else if (exp.members.includes(cid)) {
       exp.members = exp.members.filter((id) => id !== cid);
-    } else if (cid === "u01" || cid === "u02") {
+    } else if (!exp.mascot || cid === "u01" || cid === "u02") {
       exp.mascot = cid;
     } else {
       const cap = getExpeditionSlotCap();
@@ -7607,4 +7659,133 @@ function claimExpeditionRewards() {
     ensureExpeditionCardsLoaded();
     updateExpeditionLiveUI();
   }, 800);
+})();
+
+// ===== v64: Expedition Help, Result Modal & GM Admin Dashboard Controller =====
+(function bindV64Modals() {
+  // 1. Expedition ? Help Modal
+  const helpModal = document.getElementById("exp-help-modal");
+  document.getElementById("open-exp-help")?.addEventListener("click", () => {
+    if (helpModal) helpModal.hidden = false;
+  });
+  document.getElementById("close-exp-help")?.addEventListener("click", () => {
+    if (helpModal) helpModal.hidden = true;
+  });
+  helpModal?.addEventListener("click", (e) => {
+    if (e.target === helpModal) helpModal.hidden = true;
+  });
+
+  // 2. Expedition Settlement Result Modal
+  const resModal = document.getElementById("exp-result-modal");
+  const closeRes = () => {
+    if (resModal) resModal.hidden = true;
+  };
+  document.getElementById("close-exp-result")?.addEventListener("click", closeRes);
+  document.getElementById("exp-res-ok")?.addEventListener("click", closeRes);
+  resModal?.addEventListener("click", (e) => {
+    if (e.target === resModal) closeRes();
+  });
+
+  // 3. GM Admin Dashboard Modal (yles840421@gmail.com only)
+  const gmModal = document.getElementById("gm-dashboard-modal");
+  const gmBody = document.getElementById("gm-overview-body");
+
+  async function renderGmOverview() {
+    if (!gmBody) return;
+    gmBody.innerHTML = `<div class="cloud-auth-hint" style="text-align:center;padding:16px;">⏳ 正在讀取全站玩家與互動資料…</div>`;
+    try {
+      const { profiles, contracts, pks, coops } = await gmLoadOverview();
+      const now = Date.now();
+      const tk = todayKey();
+
+      const playersHtml = profiles
+        .map((p) => {
+          const studying = p.studyStatus?.active && now - (p.studyStatus.lastPingAt || p.studyStatus.startedAt || 0) < 60 * 60 * 1000;
+          const studyTag = studying ? `<span class="gm-live-tag">📖 伴讀中(${escapeHtml(p.studyStatus.subject || "")})</span>` : "";
+          return `
+            <div class="gm-row">
+              <strong>${escapeHtml(p.displayName || "未命名")}</strong> ${studyTag}
+              <span class="gm-meta">🐻Lv.${p.bubuLevel || 1} 🐼Lv.${p.yierLevel || 1}・✅${p.totalCorrect || 0}題・🎴${p.gachaCount || 0}/52</span>
+            </div>
+          `;
+        })
+        .join("");
+
+      const contractsHtml = contracts
+        .map((c) => {
+          const names = Object.values(c.names || {}).join(" × ");
+          const rec = c.daily?.[tk];
+          const todayInfo = rec ? `今日已作答 (${Object.keys(rec.answers || {}).length}人)` : "今日尚未作答";
+          return `<div class="gm-row"><strong>🔥 ${escapeHtml(names || c.id)}</strong><span class="gm-meta">連勝 ${c.streak || 0} 天・${todayInfo}</span></div>`;
+        })
+        .join("");
+
+      const pkHtml = pks
+        .slice(0, 12)
+        .map((pk) => {
+          return `<div class="gm-row"><strong>⚔️ ${escapeHtml(pk.challengerName || "")} vs ${escapeHtml(pk.opponentName || "")}</strong><span class="gm-meta">${pk.status || ""}・${pk.challengerScore ?? "-"}/${pk.opponentScore ?? "-"}</span></div>`;
+        })
+        .join("");
+
+      const coopHtml = coops
+        .slice(0, 12)
+        .map((co) => {
+          return `<div class="gm-row"><strong>🤝 ${escapeHtml(co.creatorName || "")} ＋ ${escapeHtml(co.partnerName || "")}</strong><span class="gm-meta">${co.status || ""}・合計 ${co.totalScore ?? "-"}/20</span></div>`;
+        })
+        .join("");
+
+      gmBody.innerHTML = `
+        <div class="gm-section">
+          <div class="gm-sec-title">👥 全站玩家總覽（${profiles.length} 人）</div>
+          ${playersHtml || '<div class="cloud-auth-hint">尚無玩家資料</div>'}
+        </div>
+        <div class="gm-section">
+          <div class="gm-sec-title">🔥 每日共學契約（${contracts.length} 組）</div>
+          ${contractsHtml || '<div class="cloud-auth-hint">尚無共學契約</div>'}
+        </div>
+        <div class="gm-section">
+          <div class="gm-sec-title">⚔️ 近期 PK 賽（${pks.length} 場）</div>
+          ${pkHtml || '<div class="cloud-auth-hint">尚無 PK 紀錄</div>'}
+        </div>
+        <div class="gm-section">
+          <div class="gm-sec-title">🤝 近期雙人協力（${coops.length} 場）</div>
+          ${coopHtml || '<div class="cloud-auth-hint">尚無協力紀錄</div>'}
+        </div>
+      `;
+    } catch (err) {
+      console.error("GM overview error:", err);
+      gmBody.innerHTML = `<div class="cloud-auth-hint" style="color:#b91c1c;">⚠️ 讀取失敗：${escapeHtml(err?.message || String(err))}</div>`;
+    }
+  }
+
+  document.getElementById("open-gm-btn")?.addEventListener("click", () => {
+    if (gmModal) gmModal.hidden = false;
+    renderGmOverview();
+  });
+  document.getElementById("close-gm-modal")?.addEventListener("click", () => {
+    if (gmModal) gmModal.hidden = true;
+  });
+  gmModal?.addEventListener("click", (e) => {
+    if (e.target === gmModal) gmModal.hidden = true;
+  });
+  document.getElementById("gm-refresh-btn")?.addEventListener("click", renderGmOverview);
+
+  document.getElementById("gm-reset-contracts-btn")?.addEventListener("click", async () => {
+    if (!confirm(`確定要重置全站所有玩家今日（${todayKey()}）的共學契約作答紀錄嗎？`)) return;
+    try {
+      const cnt = await gmResetTodayContracts(todayKey());
+      showToast(`🛡️ 已重置 ${cnt} 組今日共學契約！大家可以重抽 3,657 題司律考古題囉！`, 3400);
+      await renderGmOverview();
+      if (typeof refreshSocialHub === "function") await refreshSocialHub(false);
+    } catch (err) {
+      showToast(`⚠️ 重置失敗：${err?.message || err}`, 2800);
+    }
+  });
+
+  document.getElementById("gm-reset-lucky-btn")?.addEventListener("click", () => {
+    state.lastLuckyDate = "";
+    saveState();
+    render();
+    showToast("🧧 已重置本機今日幸運籤！", 2200);
+  });
 })();

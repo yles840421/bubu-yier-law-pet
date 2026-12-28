@@ -1102,3 +1102,49 @@ export function subscribeStudyRoom(myUid, friendUids, onFriendsUpdate, onMyCheer
     });
   };
 }
+
+// ===== GM Admin Dashboard Helpers (僅限 GM 帳號使用 v64) =====
+export async function gmLoadOverview() {
+  const [pSnap, cSnap, pkSnap, coSnap] = await Promise.all([
+    getDocs(query(collection(db, "profiles"), limit(60))),
+    getDocs(query(collection(db, "studyContracts"), limit(50))),
+    getDocs(query(collection(db, "pkChallenges"), limit(40))),
+    getDocs(query(collection(db, "coopChallenges"), limit(40))),
+  ]);
+  const profiles = [];
+  pSnap.forEach((d) => profiles.push({ id: d.id, ...d.data() }));
+  profiles.sort((a, b) => (b.totalCorrect || 0) - (a.totalCorrect || 0));
+
+  const contracts = [];
+  cSnap.forEach((d) => contracts.push({ id: d.id, ...d.data() }));
+
+  const pks = [];
+  pkSnap.forEach((d) => pks.push({ id: d.id, ...d.data() }));
+  pks.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+
+  const coops = [];
+  coSnap.forEach((d) => coops.push({ id: d.id, ...d.data() }));
+  coops.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+
+  return { profiles, contracts, pks, coops };
+}
+
+export async function gmResetTodayContracts(dateKey) {
+  const snap = await getDocs(collection(db, "studyContracts"));
+  let count = 0;
+  await Promise.all(
+    snap.docs.map(async (d) => {
+      const data = d.data() || {};
+      if (data.daily && data.daily[dateKey]) {
+        const nextDaily = { ...data.daily };
+        delete nextDaily[dateKey];
+        await updateDoc(doc(db, "studyContracts", d.id), {
+          daily: nextDaily,
+          updatedAt: serverTimestamp(),
+        });
+        count += 1;
+      }
+    })
+  );
+  return count;
+}

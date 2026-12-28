@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon" href="assets/bubu-idle.png" />
   <link rel="manifest" href="manifest.webmanifest" />
 
-  <link rel="stylesheet" href="style.css?v=63" />
+  <link rel="stylesheet" href="style.css?v=64" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body ontouchstart="">
@@ -37,6 +37,7 @@
           <span class="coin-icon">🪙</span>
           <span id="coin-count">0</span>
         </div>
+        <button type="button" id="open-gm-btn" class="icon-btn gm-top-btn" aria-label="GM 控制台" title="GM 管理員控制台" hidden>🛡️</button>
         <button type="button" id="quick-sync-btn" class="icon-btn quick-sync-btn" aria-label="立即雙向同步" title="立即與雲端雙向同步" hidden>🔄</button>
         <button type="button" id="open-friends" class="icon-btn icon-btn-rel" aria-label="好友與競賽">🤝<span id="friends-badge-dot" class="care-dot" hidden></span></button>
         <button type="button" id="open-settings" class="icon-btn" aria-label="設定與考科篩選">⚙️</button>
@@ -990,7 +991,10 @@
   <div id="expedition-modal" class="modal-backdrop" hidden>
     <div class="modal-card expedition-modal-card" role="dialog" aria-modal="true">
       <div class="modal-header">
-        <h3>🧭 司律放置遠征隊（52張卡池）</h3>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <h3 style="margin:0;">🧭 司律放置遠征隊（52張卡池）</h3>
+          <button type="button" id="open-exp-help" class="exp-help-circle" aria-label="遠征玩法說明" title="遠征玩法說明">?</button>
+        </div>
         <button type="button" id="close-expedition-modal" class="close-btn" aria-label="關閉">✕</button>
       </div>
 
@@ -1040,14 +1044,63 @@
           <button type="button" id="exp-auto-team-btn" class="secondary-btn exp-auto-btn">✨ 一鍵推薦編隊</button>
         </div>
         <div id="exp-slots-row" class="exp-slots-row"></div>
+        <div id="exp-aura-bar" class="exp-aura-bar" hidden></div>
+        <div id="exp-estimate-bar" class="exp-estimate-bar"></div>
         <button type="button" id="exp-launch-btn" class="primary-btn exp-launch-btn">🚀 派出遠征隊！</button>
       </div>
 
       <!-- Owned Card Picker for Team Formation -->
       <div class="exp-picker-section">
-        <div class="exp-section-title">🎴 點選已擁有卡牌加入／移除隊伍（UR 自動放入光環位）</div>
+        <div class="exp-section-title">🎴 點選已擁有卡牌加入／移除隊伍（所有卡牌皆可放入光環位發動專屬技能！）</div>
         <div id="exp-card-picker" class="exp-card-picker"></div>
       </div>
+    </div>
+  </div>
+
+  <!-- Expedition Help Modal (? 解說) -->
+  <div id="exp-help-modal" class="modal-backdrop gpub-top-layer" hidden>
+    <div class="modal-card exp-help-card" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3>🧭 放置遠征玩法解說</h3>
+        <button type="button" id="close-exp-help" class="close-btn" aria-label="關閉">✕</button>
+      </div>
+      <div class="exp-help-body">
+        <p><strong>1. 學習 ⇄ 放置循環</strong>：派出隊伍後，關掉網頁或休息時也會隨時間推進；在任何模式（單人／PK／協力／共學）每答對 1 題，立即縮短 <strong>2 分鐘</strong>（裝備 UR-01 光環翻倍為 <strong>4 分鐘</strong>）！</p>
+        <p><strong>2. 👑 光環位（全 52 張卡皆可放入）</strong>：只有放在「👑 光環位」的卡片會發動它的專屬光環技能；其他 3～4 個出戰位則負責貢獻 <strong>⚡ 效率值</strong>（提升基礎收益）、<strong>🍀 幸運值</strong>（提升雙倍大爆擊機率）與 <strong>標籤羈絆</strong>！</p>
+        <p><strong>3. 標籤羈絆與公會懸賞</strong>：同隊 2 張同標籤收益 <strong>+15%</strong>、3 張以上 <strong>+30%</strong>；每日「📌 公會懸賞」符合當日 2x 標籤再加碼 <strong>+50%</strong>！</p>
+        <p><strong>4. 幸運雙倍開箱</strong>：結算時依隊伍幸運值（最高 65%）有機會觸發 <strong>🌟 幸運雙倍大豐收 ×2</strong>，讓實際收益翻倍！</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Expedition Settlement Result Modal (🏆 遠征戰果結算彈窗) -->
+  <div id="exp-result-modal" class="modal-backdrop gpub-top-layer" hidden>
+    <div class="modal-card exp-result-card" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3 id="exp-res-title">🏆 遠征戰果結算</h3>
+        <button type="button" id="close-exp-result" class="close-btn" aria-label="關閉">✕</button>
+      </div>
+      <div id="exp-res-double-badge" class="exp-res-double-badge" hidden>🌟 幸運雙倍大豐收 ×2！</div>
+      <div id="exp-res-compare" class="exp-res-compare"></div>
+      <div id="exp-res-effort" class="exp-res-effort"></div>
+      <div id="exp-res-diaries" class="exp-res-diaries"></div>
+      <button type="button" id="exp-res-ok" class="primary-btn" style="width:100%;margin-top:10px;">收下戰利品！</button>
+    </div>
+  </div>
+
+  <!-- GM Admin Dashboard Modal (🛡️ 僅限 GM Google 帳號) -->
+  <div id="gm-dashboard-modal" class="modal-backdrop gpub-top-layer" hidden>
+    <div class="modal-card gm-dashboard-card" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3>🛡️ GM 管理員控制台</h3>
+        <button type="button" id="close-gm-modal" class="close-btn" aria-label="關閉">✕</button>
+      </div>
+      <div class="gm-actions-row">
+        <button type="button" id="gm-reset-contracts-btn" class="primary-btn">🔄 重置全站今日共學契約</button>
+        <button type="button" id="gm-reset-lucky-btn" class="secondary-btn">🧧 重置本機今日幸運籤</button>
+        <button type="button" id="gm-refresh-btn" class="secondary-btn">🔍 重新整理總覽</button>
+      </div>
+      <div id="gm-overview-body" class="gm-overview-body">載入全站資料中…</div>
     </div>
   </div>
 
@@ -1061,6 +1114,6 @@
 
   <div id="app-toast" class="app-toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="app.js?v=63"></script>
+  <script type="module" src="app.js?v=64"></script>
 </body>
 </html>

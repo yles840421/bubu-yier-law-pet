@@ -5864,3 +5864,195 @@ button,
     border-color: #f87171 !important;
   }
 }
+
+/* ===== v64: Animated bg_patrol Background, ? Help Circle, Aura/Estimate Bars, Result Modal & GM Dashboard ===== */
+.route-patrol {
+  background: linear-gradient(rgba(15, 23, 42, 0.34), rgba(15, 23, 42, 0.44)),
+    url("assets/expedition/bg_patrol.webp") center/cover no-repeat !important;
+  animation: none !important;
+}
+
+.exp-help-circle {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1.5px solid #cbd5e1;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 0.82rem;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.exp-help-circle:hover {
+  background: #e2e8f0;
+}
+
+.exp-aura-bar {
+  background: linear-gradient(90deg, #fdf2f8, #fffbeb);
+  border: 1.5px solid #f9a8d4;
+  color: #9d174d;
+  border-radius: 10px;
+  padding: 7px 12px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  margin-bottom: 8px;
+}
+
+.exp-estimate-bar {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 7px 12px;
+  font-size: 0.8rem;
+  color: #334155;
+  text-align: center;
+  margin-bottom: 8px;
+}
+
+.exp-help-card {
+  max-width: min(92vw, 520px);
+  width: 100%;
+}
+.exp-help-body {
+  font-size: 0.88rem;
+  line-height: 1.65;
+  color: #4a3529;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.exp-help-body p {
+  margin: 0;
+}
+
+/* Expedition Settlement Result Modal */
+.exp-result-card {
+  max-width: min(92vw, 480px);
+  width: 100%;
+  text-align: center;
+}
+.exp-res-double-badge {
+  display: inline-block;
+  background: linear-gradient(90deg, #f59e0b, #ec4899);
+  color: #fff;
+  font-weight: 900;
+  font-size: 0.92rem;
+  padding: 5px 16px;
+  border-radius: 999px;
+  margin-bottom: 10px;
+  box-shadow: 0 4px 14px rgba(236, 72, 153, 0.35);
+}
+.exp-res-compare {
+  background: #fdf8f2;
+  border: 1.5px solid #eddcc9;
+  border-radius: 12px;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.exp-res-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.86rem;
+  color: #6b5344;
+  font-weight: 700;
+}
+.exp-res-row.is-actual {
+  font-size: 0.98rem;
+  font-weight: 900;
+  color: #b45309;
+  border-top: 1px dashed #e2ccb4;
+  padding-top: 8px;
+}
+.exp-res-effort {
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #065f46;
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  margin-bottom: 10px;
+}
+.exp-res-diaries {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+}
+.exp-res-diary-item {
+  background: #ffffff;
+  border: 1px solid #f0e1d2;
+  border-radius: 10px;
+  padding: 7px 10px;
+  font-size: 0.8rem;
+  color: #4a3529;
+  line-height: 1.45;
+}
+
+/* GM Admin Dashboard */
+.gm-top-btn {
+  background: linear-gradient(135deg, #fef3c7, #fde68a) !important;
+  border: 1.5px solid #f59e0b !important;
+}
+.gm-dashboard-card {
+  max-width: min(94vw, 860px) !important;
+  width: 100% !important;
+  max-height: 88vh !important;
+  overflow-y: auto;
+}
+.gm-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.gm-overview-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.gm-section {
+  background: #fdf8f2;
+  border: 1px solid #eddcc9;
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+.gm-sec-title {
+  font-size: 0.86rem;
+  font-weight: 900;
+  color: #3a271c;
+  margin-bottom: 8px;
+}
+.gm-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 8px;
+  background: #fff;
+  border-radius: 8px;
+  border: 1px solid #f0e1d2;
+  margin-bottom: 5px;
+  font-size: 0.8rem;
+}
+.gm-meta {
+  color: #6b5344;
+  font-size: 0.76rem;
+}
+.gm-live-tag {
+  background: #dcfce7;
+  color: #166534;
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+}

@@ -105,7 +105,7 @@ let cardStatsPromise = null;
 export async function ensureExpeditionCardsLoaded() {
   if (Object.keys(cardStatsMap).length > 0) return cardStatsMap;
   if (cardStatsPromise) return cardStatsPromise;
-  cardStatsPromise = fetch("data/expedition_cards.json?v=59")
+  cardStatsPromise = fetch("data/expedition_cards.json?v=64")
     .then((r) => (r.ok ? r.json() : {}))
     .then((d) => {
       if (d && typeof d === "object") cardStatsMap = d;
@@ -215,5 +215,28 @@ export function computeTeamSummary(state, routeId) {
     bountyBonus,
     hasUr01: mascot === "u01",
     hasUr02: mascot === "u02",
+  };
+}
+
+export function estimateExpeditionRewards(state, routeId) {
+  const route = EXPEDITION_ROUTES.find((r) => r.id === routeId) || EXPEDITION_ROUTES[0];
+  const sum = computeTeamSummary(state, route.id);
+  const effMult = 1 + sum.totalEff / 200;
+  const tagMult = 1 + sum.synergyBonus + sum.bountyBonus;
+  const minCoins = Math.round(route.baseCoins[0] * effMult * tagMult);
+  const maxCoins = Math.round(route.baseCoins[1] * effMult * tagMult);
+  const baseMinDust = route.baseShards[0] * 10 + (sum.hasUr02 ? 25 : 0);
+  const baseMaxDust = route.baseShards[1] * 10 + (sum.hasUr02 ? 25 : 0);
+  const doublePct = Math.round(Math.min(0.65, sum.totalLuck / 350 + (sum.hasUr02 ? 0.25 : 0)) * 100);
+  const auraMeta = sum.mascot ? getCardExpeditionMeta(sum.mascot) : null;
+  return {
+    minCoins,
+    maxCoins,
+    minDust: baseMinDust,
+    maxDust: baseMaxDust,
+    doublePct,
+    auraName: auraMeta?.skillName || "",
+    auraDesc: auraMeta?.aura || "",
+    sum,
   };
 }
