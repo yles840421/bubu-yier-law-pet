@@ -25,6 +25,7 @@ import {
   isCloudSessionDisplaced,
   reclaimCloudSession,
 } from "./firebase_sync.js?v=68";
+import { initCourtBattle } from "./court_battle.js?v=69";
 import {
   CHEER_STICKERS,
   GUESTBOOK_STAMPS,
@@ -3867,6 +3868,7 @@ function mergeLocalAndCloudState(localSt, cloudSt) {
   const out = normalizeState(base);
   // Ensure normalizeState does not strip expedition, socialSeen, or mistakeSources
   if (base.expedition) out.expedition = base.expedition;
+  if (base.courtBattle) out.courtBattle = base.courtBattle;
   if (base.socialSeen) out.socialSeen = base.socialSeen;
   if (base.mistakeSources) out.mistakeSources = base.mistakeSources;
   return out;
@@ -6446,6 +6448,7 @@ async function init() {
         suppressCloudPush = true;
         state = normalizeState(latestCloud);
         if (latestCloud.expedition) state.expedition = latestCloud.expedition;
+        if (latestCloud.courtBattle) state.courtBattle = latestCloud.courtBattle;
         if (latestCloud.socialSeen) state.socialSeen = latestCloud.socialSeen;
         if (latestCloud.mistakeSources) state.mistakeSources = latestCloud.mistakeSources;
         try {
@@ -6468,6 +6471,18 @@ async function init() {
         btn.textContent = "🔄 切換回此裝置繼續遊玩";
       }
     }
+  });
+
+  // v69: Initialize 15-Subject Court Battle Game
+  initCourtBattle({
+    getState: () => state,
+    saveState,
+    renderMain: render,
+    showToast,
+    getGachaCards: () => (typeof GACHA_CARDS !== "undefined" ? GACHA_CARDS : []),
+    getCardEffectiveStats,
+    getQuizProps: () => (typeof QUIZ_PROPS !== "undefined" ? QUIZ_PROPS : []),
+    todayKey,
   });
 
   // Load questions independently from dialogues so slow/failed dialogues never block quizzes
@@ -7955,6 +7970,8 @@ document.getElementById("gm-sync-sheet-btn")?.addEventListener("click", async ()
               skillName: cols[12] || "",
               aura: cols[13] || "",
               recRoute: cols[14] || "",
+              battleUltName: cols[15] || "-",
+              battleUltDesc: cols[16] || "-",
             };
           }
         });

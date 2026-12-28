@@ -11,7 +11,9 @@
     "luck": 6,
     "skillName": "新手幹勁",
     "aura": "短途遠征效率 +5%",
-    "recRoute": "疾風巡邏"
+    "recRoute": "疾風巡邏",
+    "battleUltName": "-",
+    "battleUltDesc": "-"
   },
   "g02": {
     "id": "g02",
@@ -26,7 +28,9 @@
     "luck": 6,
     "skillName": "彩虹劃記",
     "aura": "隊伍答題加速效果 +3%",
-    "recRoute": "疾風巡邏"
+    "recRoute": "疾風巡邏",
+    "battleUltName": "-",
+    "battleUltDesc": "-"
   },
   "g03": {
     "id": "g03",
@@ -40,7 +44,9 @@
     "luck": 5,
     "skillName": "咖啡因提神",
     "aura": "疾風巡邏金幣產出 +5%",
-    "recRoute": "疾風巡邏"
+    "recRoute": "疾風巡邏",
+    "battleUltName": "-",
+    "battleUltDesc": "-"
   },
   "g04": {
     "id": "g04",
@@ -54,7 +60,9 @@
     "luck": 7,
     "skillName": "記憶書籤",
     "aura": "升星碎片掉落率小幅 +2%",
-    "recRoute": "秘境研習"
+    "recRoute": "秘境研習",
+    "battleUltName": "-",
+    "battleUltDesc": "-"
   },
   "g05": {
     "id": "g05",
@@ -68,7 +76,9 @@
     "luck": 5,
     "skillName": "二倍速吸收",
     "aura": "放置遠征時間 -2%",
-    "recRoute": "秘境研習"
+    "recRoute": "秘境研習",
+    "battleUltName": "-",
+    "battleUltDesc": "-"
   },
   "g06": {
     "id": "g06",
@@ -82,7 +92,9 @@
     "luck": 9,
     "skillName": "偷吃補充",
     "aura": "隊伍士氣值流失減緩",
-    "recRoute": "秘境研習"
+    "recRoute": "秘境研習",
+    "battleUltName": "-",
+    "battleUltDesc": "-"
   },
   "g07": {
     "id": "g07",
@@ -96,7 +108,9 @@
     "luck": 8,
     "skillName": "突然開竅",
     "aura": "結算時偶爾多帶回 +5 金幣",
-    "recRoute": "疾風巡邏"
+    "recRoute": "疾風巡邏",
+    "battleUltName": "-",
+    "battleUltDesc": "-"
   },
   "g08": {
     "id": "g08",
@@ -110,7 +124,9 @@
     "luck": 5,
     "skillName": "負重訓練",
     "aura": "跨夜遠征基礎金幣 +5%",
-    "recRoute": "跨夜遠征"
+    "recRoute": "跨夜遠征",
+    "battleUltName": "-",
+    "battleUltDesc": "-"
   },
   "g09": {
     "id": "g09",
@@ -125,7 +141,9 @@
     "luck": 8,
     "skillName": "糖分補給",
     "aura": "隊伍含「專注」卡時金幣 +6%",
-    "recRoute": "秘境研習"
+    "recRoute": "秘境研習",
+    "battleUltName": "-",
+    "battleUltDesc": "-"
   },
   "g10": {
     "id": "g10",
@@ -139,7 +157,9 @@
     "luck": 5,
     "skillName": "25分鐘法則",
     "aura": "疾風巡邏時間 -3%",
-    "recRoute": "疾風巡邏"
+    "recRoute": "疾風巡邏",
+    "battleUltName": "-",
+    "battleUltDesc": "-"
   },
   "g11": {
     "id": "g11",
@@ -154,7 +174,9 @@
     "luck": 7,
     "skillName": "熱湯暖胃",
     "aura": "跨夜遠征金幣 +4%",
-    "recRoute": "跨夜遠征"
+    "recRoute": "跨夜遠征",
+    "battleUltName": "-",
+    "battleUltDesc": "-"
   },
   "g12": {
     "id": "g12",
@@ -168,7 +190,9 @@
     "luck": 10,
     "skillName": "小確幸",
     "aura": "遠征小日記觸發率提升",
-    "recRoute": "公會懸賞"
+    "recRoute": "公會懸賞",
+    "battleUltName": "-",
+    "battleUltDesc": "-"
   },
   "g13": {
     "id": "g13",
@@ -182,7 +206,9 @@
     "luck": 6,
     "skillName": "風雨無阻",
     "aura": "公會懸賞不受標籤懲罰",
-    "recRoute": "公會懸賞"
+    "recRoute": "公會懸賞",
+    "battleUltName": "-",
+    "battleUltDesc": "-"
   },
   "g14": {
     "id": "g14",
@@ -196,7 +222,9 @@
     "luck": 9,
     "skillName": "記憶固化",
     "aura": "8 小時長途收益額外 +6%",
-    "recRoute": "跨夜遠征"
+    "recRoute": "跨夜遠征",
+    "battleUltName": "-",
+    "battleUltDesc": "-"
   },
   "g15": {
     "id": "g15",
@@ -210,7 +238,9 @@
     "luck": 6,
     "skillName": "筆芯累積",
     "aura": "每答對 5 題額外 +3 金幣",
-    "recRoute": "疾風巡邏"
+    "recRoute": "疾風巡邏",
+    "battleUltName": "-",
+    "battleUltDesc": "-"
   },
   "g16": {
     "id": "g16",
@@ -224,7 +254,9 @@
     "luck": 7,
     "skillName": "書堆防禦",
     "aura": "隊伍整體幸運值 +2",
-    "recRoute": "跨夜遠征"
+    "recRoute": "跨夜遠征",
+    "battleUltName": "-",
+    "battleUltDesc": "-"
   },
   "g17": {
     "id": "g17",
@@ -239,7 +271,9 @@
     "luck": 10,
     "skillName": "小獎勵",
     "aura": "結算時 5% 機率多 1 個碎片",
-    "recRoute": "秘境研習"
+    "recRoute": "秘境研習",
+    "battleUltName": "-",
+    "battleUltDesc": "-"
   },
   "g18": {
     "id": "g18",
@@ -254,7 +288,9 @@
     "luck": 6,
     "skillName": "零碎時間",
     "aura": "離線掛機效率 +4%",
-    "recRoute": "疾風巡邏"
+    "recRoute": "疾風巡邏",
+    "battleUltName": "-",
+    "battleUltDesc": "-"
   },
   "g19": {
     "id": "g19",
@@ -269,7 +305,9 @@
     "luck": 11,
     "skillName": "雙熊默契",
     "aura": "與另一張雙熊同隊效率 +8%",
-    "recRoute": "秘境研習"
+    "recRoute": "秘境研習",
+    "battleUltName": "-",
+    "battleUltDesc": "-"
   },
   "g20": {
     "id": "g20",
@@ -284,7 +322,9 @@
     "luck": 12,
     "skillName": "雙務契約",
     "aura": "隊伍內同時有布布與一二金幣 +8%",
-    "recRoute": "秘境研習"
+    "recRoute": "秘境研習",
+    "battleUltName": "-",
+    "battleUltDesc": "-"
   },
   "g21": {
     "id": "g21",
@@ -299,7 +339,9 @@
     "luck": 14,
     "skillName": "夢中背法條",
     "aura": "跨夜遠征效率 +10%",
-    "recRoute": "跨夜遠征"
+    "recRoute": "跨夜遠征",
+    "battleUltName": "-",
+    "battleUltDesc": "-"
   },
   "g22": {
     "id": "g22",
@@ -314,7 +356,9 @@
     "luck": 16,
     "skillName": "大法庭雷達",
     "aura": "升星碎片掉落率 +6%",
-    "recRoute": "公會懸賞"
+    "recRoute": "公會懸賞",
+    "battleUltName": "-",
+    "battleUltDesc": "-"
   },
   "g23": {
     "id": "g23",
@@ -329,7 +373,9 @@
     "luck": 12,
     "skillName": "精算分配",
     "aura": "金幣產出 +10%",
-    "recRoute": "秘境研習"
+    "recRoute": "秘境研習",
+    "battleUltName": "-",
+    "battleUltDesc": "-"
   },
   "g24": {
     "id": "g24",
@@ -344,7 +390,9 @@
     "luck": 18,
     "skillName": "未來出庭",
     "aura": "公會懸賞獎勵 +10%",
-    "recRoute": "公會懸賞"
+    "recRoute": "公會懸賞",
+    "battleUltName": "-",
+    "battleUltDesc": "-"
   },
   "g25": {
     "id": "g25",
@@ -359,7 +407,9 @@
     "luck": 15,
     "skillName": "衡平哲學",
     "aura": "隊伍效率與幸運平衡加成 +6%",
-    "recRoute": "秘境研習"
+    "recRoute": "秘境研習",
+    "battleUltName": "-",
+    "battleUltDesc": "-"
   },
   "g26": {
     "id": "g26",
@@ -374,7 +424,9 @@
     "luck": 12,
     "skillName": "破音速筆法",
     "aura": "答題加速每題額外 -15 秒",
-    "recRoute": "疾風巡邏"
+    "recRoute": "疾風巡邏",
+    "battleUltName": "-",
+    "battleUltDesc": "-"
   },
   "g27": {
     "id": "g27",
@@ -389,7 +441,9 @@
     "luck": 13,
     "skillName": "考古聖母峰",
     "aura": "遠征基礎時間 -5%",
-    "recRoute": "跨夜遠征"
+    "recRoute": "跨夜遠征",
+    "battleUltName": "-",
+    "battleUltDesc": "-"
   },
   "g28": {
     "id": "g28",
@@ -403,7 +457,9 @@
     "luck": 22,
     "skillName": "金榜祈願",
     "aura": "雙倍掉落率 +6%",
-    "recRoute": "公會懸賞"
+    "recRoute": "公會懸賞",
+    "battleUltName": "-",
+    "battleUltDesc": "-"
   },
   "g29": {
     "id": "g29",
@@ -417,7 +473,9 @@
     "luck": 14,
     "skillName": "學說總整理",
     "aura": "隊伍內 N 卡效率額外 +12%",
-    "recRoute": "秘境研習"
+    "recRoute": "秘境研習",
+    "battleUltName": "-",
+    "battleUltDesc": "-"
   },
   "g30": {
     "id": "g30",
@@ -432,7 +490,9 @@
     "luck": 16,
     "skillName": "職場加分",
     "aura": "金幣收益 +12%",
-    "recRoute": "疾風巡邏"
+    "recRoute": "疾風巡邏",
+    "battleUltName": "-",
+    "battleUltDesc": "-"
   },
   "g31": {
     "id": "g31",
@@ -446,7 +506,9 @@
     "luck": 13,
     "skillName": "深夜專注",
     "aura": "晚間 21:00–02:00 效率 +15%",
-    "recRoute": "跨夜遠征"
+    "recRoute": "跨夜遠征",
+    "battleUltName": "-",
+    "battleUltDesc": "-"
   },
   "g32": {
     "id": "g32",
@@ -460,7 +522,9 @@
     "luck": 19,
     "skillName": "深呼吸回穩",
     "aura": "隊伍士氣值固定 +10%",
-    "recRoute": "秘境研習"
+    "recRoute": "秘境研習",
+    "battleUltName": "-",
+    "battleUltDesc": "-"
   },
   "g33": {
     "id": "g33",
@@ -475,7 +539,9 @@
     "luck": 18,
     "skillName": "珍奶賭約",
     "aura": "每答對 10 題額外得 +15 金幣",
-    "recRoute": "疾風巡邏"
+    "recRoute": "疾風巡邏",
+    "battleUltName": "-",
+    "battleUltDesc": "-"
   },
   "g34": {
     "id": "g34",
@@ -490,7 +556,9 @@
     "luck": 20,
     "skillName": "海風吹拂",
     "aura": "遠征結束時士氣回復 +15%",
-    "recRoute": "跨夜遠征"
+    "recRoute": "跨夜遠征",
+    "battleUltName": "-",
+    "battleUltDesc": "-"
   },
   "g35": {
     "id": "g35",
@@ -505,7 +573,9 @@
     "luck": 18,
     "skillName": "暖胃火力",
     "aura": "隊伍全員效率 +6%",
-    "recRoute": "跨夜遠征"
+    "recRoute": "跨夜遠征",
+    "battleUltName": "-",
+    "battleUltDesc": "-"
   },
   "g36": {
     "id": "g36",
@@ -520,7 +590,9 @@
     "luck": 22,
     "skillName": "準時遞狀",
     "aura": "遠征時間 -8%，金幣 +10%",
-    "recRoute": "疾風巡邏"
+    "recRoute": "疾風巡邏",
+    "battleUltName": "-",
+    "battleUltDesc": "-"
   },
   "g37": {
     "id": "g37",
@@ -535,7 +607,9 @@
     "luck": 24,
     "skillName": "異議駁回",
     "aura": "隊伍含「靈感」卡時效率 +15%",
-    "recRoute": "秘境研習"
+    "recRoute": "秘境研習",
+    "battleUltName": "-",
+    "battleUltDesc": "-"
   },
   "g38": {
     "id": "g38",
@@ -550,7 +624,9 @@
     "luck": 22,
     "skillName": "舉證追訴",
     "aura": "答題加速每題額外 -30 秒",
-    "recRoute": "疾風巡邏"
+    "recRoute": "疾風巡邏",
+    "battleUltName": "-",
+    "battleUltDesc": "-"
   },
   "g39": {
     "id": "g39",
@@ -565,7 +641,9 @@
     "luck": 28,
     "skillName": "判決確定",
     "aura": "結算獎勵保底 +15%",
-    "recRoute": "跨夜遠征"
+    "recRoute": "跨夜遠征",
+    "battleUltName": "-",
+    "battleUltDesc": "-"
   },
   "g40": {
     "id": "g40",
@@ -579,7 +657,9 @@
     "luck": 20,
     "skillName": "每分150字",
     "aura": "所有遠征金幣產出 +15%",
-    "recRoute": "疾風巡邏"
+    "recRoute": "疾風巡邏",
+    "battleUltName": "-",
+    "battleUltDesc": "-"
   },
   "g41": {
     "id": "g41",
@@ -594,7 +674,9 @@
     "luck": 27,
     "skillName": "無罪推定",
     "aura": "隊伍跨夜遠征效率 +14%",
-    "recRoute": "跨夜遠征"
+    "recRoute": "跨夜遠征",
+    "battleUltName": "-",
+    "battleUltDesc": "-"
   },
   "g42": {
     "id": "g42",
@@ -609,7 +691,9 @@
     "luck": 25,
     "skillName": "併購紅利",
     "aura": "遠征金幣上限 +18%",
-    "recRoute": "公會懸賞"
+    "recRoute": "公會懸賞",
+    "battleUltName": "-",
+    "battleUltDesc": "-"
   },
   "g43": {
     "id": "g43",
@@ -624,7 +708,9 @@
     "luck": 26,
     "skillName": "訴願撤銷",
     "aura": "公會懸賞無視條件並 +15% 獎勵",
-    "recRoute": "公會懸賞"
+    "recRoute": "公會懸賞",
+    "battleUltName": "-",
+    "battleUltDesc": "-"
   },
   "g44": {
     "id": "g44",
@@ -639,7 +725,9 @@
     "luck": 31,
     "skillName": "檢辯聯手",
     "aura": "同隊 R 卡以下效率 +18%",
-    "recRoute": "公會懸賞"
+    "recRoute": "公會懸賞",
+    "battleUltName": "-",
+    "battleUltDesc": "-"
   },
   "g45": {
     "id": "g45",
@@ -654,7 +742,9 @@
     "luck": 35,
     "skillName": "金榜煙火",
     "aura": "雙倍獎勵與稀有紀念品率 +10%",
-    "recRoute": "跨夜遠征"
+    "recRoute": "跨夜遠征",
+    "battleUltName": "-",
+    "battleUltDesc": "-"
   },
   "g46": {
     "id": "g46",
@@ -669,7 +759,9 @@
     "luck": 42,
     "skillName": "憲法宣告",
     "aura": "全隊效率 +15%，答題金幣 +10%",
-    "recRoute": "全路線通用"
+    "recRoute": "全路線通用",
+    "battleUltName": "法槌震懾",
+    "battleUltDesc": "立刻對關主造成 1 次中量直接傷害，並讓下一題傷害 ×1.3"
   },
   "g47": {
     "id": "g47",
@@ -684,7 +776,9 @@
     "luck": 48,
     "skillName": "光之天平",
     "aura": "碎片與萬用星塵掉落率 +15%",
-    "recRoute": "公會懸賞"
+    "recRoute": "公會懸賞",
+    "battleUltName": "天平治癒",
+    "battleUltDesc": "立刻回復玩家 25% HP，並獲得 1 次答錯免扣血護盾"
   },
   "g48": {
     "id": "g48",
@@ -699,7 +793,9 @@
     "luck": 46,
     "skillName": "雙料榜首",
     "aura": "答題加速 +25%，短途金幣 +20%",
-    "recRoute": "疾風巡邏"
+    "recRoute": "疾風巡邏",
+    "battleUltName": "榜首直覺",
+    "battleUltDesc": "立刻幫本題自動排除 1 個錯誤分流區，並延長本題時間 +4 秒"
   },
   "g49": {
     "id": "g49",
@@ -714,7 +810,9 @@
     "luck": 40,
     "skillName": "合憲守護",
     "aura": "遠征基礎時間 -12%，全標籤視同符合",
-    "recRoute": "跨夜遠征"
+    "recRoute": "跨夜遠征",
+    "battleUltName": "合憲結界",
+    "battleUltDesc": "接下來 2 題內答錯不扣血、不斷 Combo"
   },
   "g50": {
     "id": "g50",
@@ -729,7 +827,9 @@
     "luck": 52,
     "skillName": "永恆合意",
     "aura": "結算時 15% 機率雙倍，全隊幸運 +15%",
-    "recRoute": "跨夜遠征"
+    "recRoute": "跨夜遠征",
+    "battleUltName": "默契連擊",
+    "battleUltDesc": "立刻讓目前 Combo +3，且接下來 2 題連擊傷害額外 +25%"
   },
   "u01": {
     "id": "u01",
@@ -744,7 +844,9 @@
     "luck": 65,
     "skillName": "聖劍破陣（光環）",
     "aura": "吉祥物光環：答題金幣 +20%，且每答對 1 題的「遠征縮時效果」翻倍（×2）",
-    "recRoute": "全路線／刷題衝刺"
+    "recRoute": "全路線／刷題衝刺",
+    "battleUltName": "聖劍法理透視（究極）",
+    "battleUltDesc": "接下來 3 題直接高亮顯示法條要件提示＋傷害 ×1.6"
   },
   "u02": {
     "id": "u02",
@@ -759,6 +861,8 @@
     "luck": 75,
     "skillName": "星穹恩寵（光環）",
     "aura": "吉祥物光環：遠征結算 25% 機率觸發雙倍獎勵，並穩定額外帶回萬用星塵",
-    "recRoute": "全路線／跨夜遠征"
+    "recRoute": "全路線／跨夜遠征",
+    "battleUltName": "星穹時停領域（究極）",
+    "battleUltDesc": "10 秒內倒數完全暫停＋Combo 傷害 ×2.0＋答對額外回血"
   }
 }
