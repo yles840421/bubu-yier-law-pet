@@ -7453,12 +7453,12 @@ async function renderExpeditionModal() {
               <div class="exp-pick-art-wrap">
                 <div class="exp-pick-tags-top">${tagsHtml}</div>
                 <img src="${c.img || `assets/gacha/${c.id}.webp`}" alt="${escapeHtml(c.name || c.title || c.id)}" loading="lazy" />
+                ${inTeam ? `<span class="exp-picked-tag">已上場</span>` : ""}
               </div>
               <div class="exp-pick-meta">
                 <span class="exp-pick-name">${c.rarity} ★${st.star}</span>
                 <span class="exp-pick-stats">⚡${st.eff} 🍀${st.luck}</span>
               </div>
-              ${inTeam ? `<span class="exp-picked-tag">已上場</span>` : ""}
             </button>
           `;
         })
@@ -7821,6 +7821,21 @@ function claimExpeditionRewards() {
     saveState();
     render();
     showToast("🧧 已重置本機今日幸運籤！", 2200);
+  });
+
+  document.getElementById("gm-finish-exp-btn")?.addEventListener("click", () => {
+    const exp = ensureExpeditionState();
+    if (!exp.active) {
+      showToast("⚠️ 目前沒有進行中的遠征喔！", 2200);
+      return;
+    }
+    const route = (typeof EXPEDITION_ROUTES !== "undefined" ? EXPEDITION_ROUTES : []).find((r) => r.id === exp.active.routeId);
+    const totalMin = exp.active.durationMin || route?.durationMin || 60;
+    exp.active.startedAt = Date.now() - totalMin * 60000 - 5000;
+    saveState();
+    if (typeof updateExpeditionLiveUI === "function") updateExpeditionLiveUI();
+    if (typeof renderExpeditionModal === "function") renderExpeditionModal();
+    showToast("⚡ 已一鍵完成現有遠征！請前往遠征畫面開箱領獎～", 2600);
   });
 })();
 

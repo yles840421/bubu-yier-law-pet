@@ -5504,14 +5504,19 @@ button,
 }
 .exp-picked-tag {
   position: absolute;
-  top: 4px;
-  right: 4px;
-  background: #10b981;
+  bottom: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(16, 185, 129, 0.94);
   color: #fff;
-  font-size: 0.62rem;
+  font-size: 0.64rem;
   font-weight: 800;
-  padding: 1px 5px;
+  padding: 2px 8px;
   border-radius: 999px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+  white-space: nowrap;
+  z-index: 3;
+  pointer-events: none;
 }
 
 /* UR Rainbow-Gold & 3★/5★ Visual Star Upgrades */
