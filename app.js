@@ -75,12 +75,15 @@ import {
   subscribeStudyRoom,
   gmLoadOverview,
   gmResetTodayContracts,
-} from "./friends_social.js?v=64";
+  gmSaveExpeditionCardsOverride,
+  loadExpeditionCardsOverride,
+} from "./friends_social.js?v=65";
 import {
   EXPEDITION_ROUTES,
   TAG_EMOJI,
   STARDUST_OVERFLOW,
   ensureExpeditionCardsLoaded,
+  applyExpeditionCardsOverride,
   getCardExpeditionMeta,
   getCardStarLevel,
   getCardEffectiveStats,
@@ -88,7 +91,7 @@ import {
   getDailyResetCountdownText,
   computeTeamSummary,
   estimateExpeditionRewards,
-} from "./expedition.js?v=64";
+} from "./expedition.js?v=65";
 
 const SAVE_KEY = "bubu_yier_law_pet_v1";
 
@@ -7318,18 +7321,45 @@ async function renderExpeditionModal() {
 
   if (isRunning) {
     const avBox = document.getElementById("exp-active-avatars");
+    const auraBanner = document.getElementById("exp-active-aura-banner");
+    const sunId = exp.active.mascot || exp.active.members?.[0] || "g01";
+    const planetIds = (exp.active.members || []).filter((id) => id && id !== sunId);
+
+    if (auraBanner) {
+      const mMeta = exp.active.mascot ? getCardExpeditionMeta(exp.active.mascot) : null;
+      if (mMeta && mMeta.aura) {
+        auraBanner.hidden = false;
+        auraBanner.textContent = `👑 恆星光環生效中【${mMeta.skillName || "專屬光環"}】：${mMeta.aura}`;
+      } else {
+        auraBanner.hidden = true;
+      }
+    }
+
     if (avBox) {
-      const ids = [exp.active.mascot, ...(exp.active.members || [])].filter(Boolean);
-      const n = Math.max(1, ids.length);
-      const radius = n <= 2 ? 95 : n === 3 ? 118 : 138;
-      avBox.innerHTML = ids
+      const sunCard = getCardObjById(sunId);
+      const sunLower = (sunCard?.rarity || "N").toLowerCase();
+      const sunName = sunCard?.name || sunCard?.title || sunId;
+      const sunHtml = `
+        <div class="exp-sun-card rarity-${sunLower}" data-gpub-id="${escapeHtml(sunId)}" title="恆星光環卡（點擊查看）">
+          <div class="exp-3d-face exp-3d-front">
+            <img src="${sunCard?.img || `assets/gacha/${sunId}.webp`}" alt="${escapeHtml(sunName)}" />
+          </div>
+          <div class="exp-3d-face exp-3d-back back-${sunLower}">
+            <img src="assets/gacha/back_${sunLower}.webp" alt="${sunCard?.rarity || "N"}卡背" />
+          </div>
+        </div>
+      `;
+
+      const pCount = Math.max(1, planetIds.length);
+      const orbitRadius = 155;
+      const planetsHtml = planetIds
         .map((id, i) => {
           const c = getCardObjById(id);
-          const angle = Math.round((360 / n) * i);
-          const cName = c?.name || c?.title || id;
           const rLower = (c?.rarity || "N").toLowerCase();
+          const cName = c?.name || c?.title || id;
+          const angle = Math.round((360 / pCount) * i);
           return `
-            <div class="exp-3d-card rarity-${rLower}" style="transform: rotateY(${angle}deg) translateZ(${radius}px);" data-gpub-id="${escapeHtml(id)}">
+            <div class="exp-planet-card rarity-${rLower}" style="transform: rotateY(${angle}deg) translateZ(${orbitRadius}px);" data-gpub-id="${escapeHtml(id)}">
               <div class="exp-3d-face exp-3d-front">
                 <img src="${c?.img || `assets/gacha/${id}.webp`}" alt="${escapeHtml(cName)}" />
               </div>
@@ -7340,6 +7370,8 @@ async function renderExpeditionModal() {
           `;
         })
         .join("");
+
+      avBox.innerHTML = `${sunHtml}<div class="exp-planet-orbit">${planetsHtml}</div>`;
     }
     updateExpeditionLiveUI();
   }
@@ -7447,29 +7479,31 @@ function autoPickRecommendedTeam() {
   const route = EXPEDITION_ROUTES.find((r) => r.id === exp.selectedRouteId) || EXPEDITION_ROUTES[0];
   const targetTags = route.id === "bounty" ? [getDailyBountyTag()] : route.tags;
 
-  // Pick UR for mascot slot if owned (UR-01 for short/mid, UR-02 for overnight/bounty)
+  const scoredAll = ownedCards
+    .map((c) => {
+      const meta = getCardExpeditionMeta(c.id);
+      const st = getCardEffectiveStats(c.id, c.rarity, ownedMap[c.id] || 1);
+      const tagMatch = st.tags.some((t) => targetTags.includes(t)) ? 1.45 : 1;
+      const routeMatch = meta.recRoute && meta.recRoute.includes(route.name) ? 1.25 : 1;
+      return { id: c.id, score: (st.eff + st.luck) * tagMatch * routeMatch };
+    })
+    .sort((a, b) => b.score - a.score);
+
+  // Pick UR for Aura slot if owned; otherwise pick the #1 highest-scoring card for Aura slot!
   if (ownedMap.u01 && (route.id === "patrol" || route.id === "tavern" || !ownedMap.u02)) {
     exp.mascot = "u01";
   } else if (ownedMap.u02) {
     exp.mascot = "u02";
   } else {
-    exp.mascot = null;
+    exp.mascot = scoredAll[0]?.id || null;
   }
 
-  const candidates = ownedCards
-    .filter((c) => c.id !== exp.mascot)
-    .map((c) => {
-      const st = getCardEffectiveStats(c.id, c.rarity, ownedMap[c.id] || 1);
-      const tagMatch = st.tags.some((t) => targetTags.includes(t)) ? 1.45 : 1;
-      return { id: c.id, score: (st.eff + st.luck) * tagMatch };
-    })
-    .sort((a, b) => b.score - a.score);
-
+  const candidates = scoredAll.filter((x) => x.id !== exp.mascot);
   const cap = getExpeditionSlotCap();
   exp.members = candidates.slice(0, cap).map((x) => x.id);
   saveState();
   renderExpeditionModal();
-  showToast("✨ 已依本日推薦標籤完成最佳編隊！", 2000);
+  showToast("✨ 已依本日推薦標籤完成最佳編隊（含恆星光環位）！", 2000);
 }
 
 function launchExpedition() {
@@ -7789,3 +7823,59 @@ function claimExpeditionRewards() {
     showToast("🧧 已重置本機今日幸運籤！", 2200);
   });
 })();
+
+// v65: GM Manual Update 52-Card Stats from Google Sheet (only runs when GM clicks the button!)
+document.getElementById("gm-sync-sheet-btn")?.addEventListener("click", async () => {
+  if (!confirm("確定要從雲端試算表手動同步最新的 52 張卡牌數值與光環技能到全站嗎？")) return;
+  try {
+    showToast("⏳ 正在從試算表讀取最新 52 張卡牌數值…", 2000);
+    const csvUrl = "https://docs.google.com/spreadsheets/d/1Q_URrFGCgyMwYfbWy5UuiGQwbSuOnkxopmW7JLXSL5I/export?format=csv";
+    let cardsMap = null;
+    try {
+      const res = await fetch(csvUrl);
+      if (res.ok) {
+        const text = await res.text();
+        const lines = text.split(/\r?\n/).filter((l) => l.trim());
+        const parsed = {};
+        lines.forEach((line) => {
+          const cols = line.split(",").map((s) => s.replace(/^"|"$/g, "").trim());
+          const cid = cols[1];
+          if (cid && /^[gu]\d+$/.test(cid)) {
+            const tags = [cols[6], cols[7]].filter((t) => t && t !== "-");
+            parsed[cid] = {
+              id: cid,
+              rarity: cols[3] || "N",
+              char: cols[4] || "",
+              name: cols[5] || "",
+              tags,
+              eff: Math.round(Number(cols[8]) || 10),
+              luck: Math.round(Number(cols[10]) || 5),
+              skillName: cols[12] || "",
+              aura: cols[13] || "",
+              recRoute: cols[14] || "",
+            };
+          }
+        });
+        if (Object.keys(parsed).length >= 50) cardsMap = parsed;
+      }
+    } catch {}
+
+    if (!cardsMap) {
+      const fallback = await fetch(`data/expedition_cards.json?t=${Date.now()}`);
+      if (fallback.ok) cardsMap = await fallback.json();
+    }
+    if (!cardsMap || !Object.keys(cardsMap).length) throw new Error("無法讀取試算表資料（請確認試算表已設為知道連結者可檢視）");
+
+    await gmSaveExpeditionCardsOverride(cardsMap);
+    applyExpeditionCardsOverride(cardsMap);
+    showToast(`✅ 已成功同步 ${Object.keys(cardsMap).length} 張卡牌數值與光環技能到全站！`, 3400);
+  } catch (err) {
+    showToast(`⚠️ 同步失敗：${err?.message || err}`, 3200);
+  }
+});
+
+// Load GM-pushed card overrides if present (read-only cache, never scans Google Sheets automatically)
+setTimeout(async () => {
+  const ov = await loadExpeditionCardsOverride();
+  if (ov) applyExpeditionCardsOverride(ov);
+}, 1200);

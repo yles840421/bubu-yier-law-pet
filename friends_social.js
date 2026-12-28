@@ -1148,3 +1148,22 @@ export async function gmResetTodayContracts(dateKey) {
   );
   return count;
 }
+
+export async function gmSaveExpeditionCardsOverride(cardsMap) {
+  await setDoc(
+    doc(db, "appConfig", "expeditionCards"),
+    {
+      cards: cardsMap,
+      updatedAt: serverTimestamp(),
+    },
+    { merge: true }
+  );
+}
+
+export async function loadExpeditionCardsOverride() {
+  try {
+    const snap = await getDoc(doc(db, "appConfig", "expeditionCards"));
+    if (snap.exists() && snap.data()?.cards) return snap.data().cards;
+  } catch {}
+  return null;
+}

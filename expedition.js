@@ -240,3 +240,9 @@ export function estimateExpeditionRewards(state, routeId) {
     sum,
   };
 }
+
+export function applyExpeditionCardsOverride(overrideMap) {
+  if (overrideMap && typeof overrideMap === "object" && Object.keys(overrideMap).length > 0) {
+    cardStatsMap = { ...cardStatsMap, ...overrideMap };
+  }
+}

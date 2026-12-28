@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon" href="assets/bubu-idle.png" />
   <link rel="manifest" href="manifest.webmanifest" />
 
-  <link rel="stylesheet" href="style.css?v=64" />
+  <link rel="stylesheet" href="style.css?v=65" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body ontouchstart="">
@@ -1013,9 +1013,10 @@
               <span id="exp-active-route-name" class="exp-scene-badge">🏃 疾風巡邏</span>
               <span id="exp-active-remain" class="exp-scene-remain">剩餘 30:00</span>
             </div>
-            <div class="exp-3d-stage">
-              <div id="exp-active-avatars" class="exp-3d-carousel"></div>
+            <div class="exp-solar-stage">
+              <div id="exp-active-avatars" class="exp-solar-system"></div>
             </div>
+            <div id="exp-active-aura-banner" class="exp-active-aura-banner" hidden></div>
             <div class="exp-progress-track">
               <div id="exp-progress-fill" class="exp-progress-fill" style="width:0%"></div>
             </div>
@@ -1057,18 +1058,59 @@
     </div>
   </div>
 
-  <!-- Expedition Help Modal (? 解說) -->
+  <!-- Expedition Help Modal (? 視覺化圖解說明 v65) -->
   <div id="exp-help-modal" class="modal-backdrop gpub-top-layer" hidden>
     <div class="modal-card exp-help-card" role="dialog" aria-modal="true">
       <div class="modal-header">
-        <h3>🧭 放置遠征玩法解說</h3>
+        <h3>🧭 放置遠征玩法圖解</h3>
         <button type="button" id="close-exp-help" class="close-btn" aria-label="關閉">✕</button>
       </div>
-      <div class="exp-help-body">
-        <p><strong>1. 學習 ⇄ 放置循環</strong>：派出隊伍後，關掉網頁或休息時也會隨時間推進；在任何模式（單人／PK／協力／共學）每答對 1 題，立即縮短 <strong>2 分鐘</strong>（裝備 UR-01 光環翻倍為 <strong>4 分鐘</strong>）！</p>
-        <p><strong>2. 👑 光環位（全 52 張卡皆可放入）</strong>：只有放在「👑 光環位」的卡片會發動它的專屬光環技能；其他 3～4 個出戰位則負責貢獻 <strong>⚡ 效率值</strong>（提升基礎收益）、<strong>🍀 幸運值</strong>（提升雙倍大爆擊機率）與 <strong>標籤羈絆</strong>！</p>
-        <p><strong>3. 標籤羈絆與公會懸賞</strong>：同隊 2 張同標籤收益 <strong>+15%</strong>、3 張以上 <strong>+30%</strong>；每日「📌 公會懸賞」符合當日 2x 標籤再加碼 <strong>+50%</strong>！</p>
-        <p><strong>4. 幸運雙倍開箱</strong>：結算時依隊伍幸運值（最高 65%）有機會觸發 <strong>🌟 幸運雙倍大豐收 ×2</strong>，讓實際收益翻倍！</p>
+      <div class="exp-help-visual-grid">
+        <div class="exp-help-vitem">
+          <div class="exp-help-vtitle">⏱️ 1. 學習 ⇄ 遠征加速</div>
+          <div class="exp-flow-row">
+            <span class="exp-flow-pill">🚀 派出 30 分</span>
+            <span>➔</span>
+            <span class="exp-flow-pill accent">✅ 答對 5 題 (-10分)</span>
+            <span>➔</span>
+            <span class="exp-flow-pill ok">🎁 20 分提早開箱</span>
+          </div>
+          <p class="exp-help-ex">例：關掉網頁也會自動推進；若光環位放 <strong>UR-01</strong>，每題縮時翻倍（-4 分），答 5 題只要 10 分鐘就收成！</p>
+        </div>
+
+        <div class="exp-help-vitem">
+          <div class="exp-help-vtitle">👑 2. 恆星光環位 vs 行星出戰位</div>
+          <div class="exp-flow-row">
+            <span class="exp-flow-pill gold">👑 恆星光環位：發動專屬技能</span>
+            <span>＋</span>
+            <span class="exp-flow-pill">🪐 出戰位：疊加 ⚡效率 🍀幸運</span>
+          </div>
+          <p class="exp-help-ex">52 張卡都能放光環位！只有放中央恆星位才會發動專屬技能，其餘 3～4 格負責撐高總效率、幸運與標籤。</p>
+        </div>
+
+        <div class="exp-help-vitem">
+          <div class="exp-help-vtitle">✨ 3. 標籤羈絆實戰範例</div>
+          <div class="exp-flow-row">
+            <span class="exp-flow-pill">📚×3 羈絆 +30%</span>
+            <span>＋</span>
+            <span class="exp-flow-pill accent">📌 懸賞 2x +50%</span>
+            <span>＝</span>
+            <span class="exp-flow-pill ok">🔥 收益 +80%</span>
+          </div>
+          <p class="exp-help-ex">例：派 3 張「📚專注」卡觸發 +30%；若今日公會懸賞也是「📚專注」，再疊加 +50%，冷門 N/R 卡也能變主角！</p>
+        </div>
+
+        <div class="exp-help-vitem">
+          <div class="exp-help-vtitle">🌟 4. 幸運雙倍開箱範例</div>
+          <div class="exp-flow-row">
+            <span class="exp-flow-pill">📊 預期 🪙 200</span>
+            <span>➔</span>
+            <span class="exp-flow-pill gold">🍀 觸發雙倍 (×2)</span>
+            <span>➔</span>
+            <span class="exp-flow-pill ok">🎉 實領 🪙 400！</span>
+          </div>
+          <p class="exp-help-ex">隊伍總幸運值越高（加上 UR-02 額外 +25%），開箱越容易觸發雙倍大爆擊！</p>
+        </div>
       </div>
     </div>
   </div>
@@ -1097,6 +1139,7 @@
       </div>
       <div class="gm-actions-row">
         <button type="button" id="gm-reset-contracts-btn" class="primary-btn">🔄 重置全站今日共學契約</button>
+        <button type="button" id="gm-sync-sheet-btn" class="secondary-btn">📥 從試算表更新 52 張卡數值</button>
         <button type="button" id="gm-reset-lucky-btn" class="secondary-btn">🧧 重置本機今日幸運籤</button>
         <button type="button" id="gm-refresh-btn" class="secondary-btn">🔍 重新整理總覽</button>
       </div>
@@ -1114,6 +1157,6 @@
 
   <div id="app-toast" class="app-toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="app.js?v=64"></script>
+  <script type="module" src="app.js?v=65"></script>
 </body>
 </html>

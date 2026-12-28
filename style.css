@@ -6056,3 +6056,145 @@ button,
   padding: 1px 6px;
   border-radius: 999px;
 }
+
+/* ===== v65: Sun & Planets 3D Solar System Expedition Stage + Visualized Help Cards ===== */
+.exp-solar-stage {
+  width: 100%;
+  height: 235px;
+  perspective: 680px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 10px 0 12px;
+  overflow: visible;
+}
+
+.exp-solar-system {
+  position: relative;
+  width: 124px;
+  height: 168px;
+  transform-style: preserve-3d;
+  transform: rotateX(-8deg);
+}
+
+/* Center Sun (Aura Card): Fixed in center, gently rotating on its own axis */
+.exp-sun-card {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  cursor: pointer;
+  animation: v65-sun-spin 16s linear infinite;
+}
+.exp-sun-card .exp-3d-face {
+  border-color: #fbbf24 !important;
+  box-shadow: 0 0 22px rgba(251, 191, 36, 0.55), 0 10px 26px rgba(0, 0, 0, 0.42);
+}
+@keyframes v65-sun-spin {
+  from { transform: rotateY(0deg); }
+  to { transform: rotateY(360deg); }
+}
+
+/* Orbiting Planets Ring: Battle Cards orbiting around the Sun */
+.exp-planet-orbit {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 60px;
+  height: 82px;
+  margin-left: -30px;
+  margin-top: -41px;
+  transform-style: preserve-3d;
+  animation: v65-planet-orbit 11s linear infinite;
+  pointer-events: none;
+}
+@keyframes v65-planet-orbit {
+  from { transform: rotateY(0deg); }
+  to { transform: rotateY(360deg); }
+}
+
+.exp-planet-card {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.exp-planet-card .exp-3d-face {
+  border-width: 2px;
+  border-radius: 10px;
+}
+
+.exp-solar-system:hover .exp-sun-card,
+.exp-solar-system:hover .exp-planet-orbit {
+  animation-play-state: paused;
+}
+
+.exp-active-aura-banner {
+  background: rgba(255, 251, 235, 0.92);
+  color: #9d174d;
+  border: 1.5px solid #f9a8d4;
+  border-radius: 10px;
+  padding: 6px 12px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  text-align: center;
+  margin-bottom: 10px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.16);
+}
+
+/* Visualized ? Help Modal Cards */
+.exp-help-visual-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.exp-help-vitem {
+  background: #fdf8f2;
+  border: 1.5px solid #eddcc9;
+  border-radius: 14px;
+  padding: 10px 12px;
+}
+.exp-help-vtitle {
+  font-size: 0.88rem;
+  font-weight: 900;
+  color: #3a271c;
+  margin-bottom: 6px;
+}
+.exp-flow-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: #6b5344;
+  margin-bottom: 6px;
+}
+.exp-flow-pill {
+  background: #ffffff;
+  border: 1px solid #d7c3b2;
+  border-radius: 999px;
+  padding: 3px 9px;
+  color: #4a3529;
+}
+.exp-flow-pill.accent {
+  background: #eff6ff;
+  border-color: #93c5fd;
+  color: #1d4ed8;
+}
+.exp-flow-pill.gold {
+  background: #fffbeb;
+  border-color: #fbbf24;
+  color: #b45309;
+}
+.exp-flow-pill.ok {
+  background: #ecfdf5;
+  border-color: #6ee7b7;
+  color: #065f46;
+}
+.exp-help-ex {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: #5c4033;
+}
