@@ -27,6 +27,7 @@ import {
 } from "./firebase_sync.js?v=68";
 import { initCourtBattle } from "./court_battle.js?v=71";
 import { createEssayDebateController } from "./essay_debate.js?v=77";
+import { createEssayRadarController } from "./essay_radar.js?v=78";
 import {
   CHEER_STICKERS,
   GUESTBOOK_STAMPS,
@@ -3871,6 +3872,7 @@ function mergeLocalAndCloudState(localSt, cloudSt) {
   if (base.expedition) out.expedition = base.expedition;
   if (base.courtBattle) out.courtBattle = base.courtBattle;
   if (base.essayDebate) out.essayDebate = base.essayDebate;
+  if (base.essayRadar) out.essayRadar = base.essayRadar;
   if (base.socialSeen) out.socialSeen = base.socialSeen;
   if (base.mistakeSources) out.mistakeSources = base.mistakeSources;
   return out;
@@ -6452,6 +6454,7 @@ async function init() {
         if (latestCloud.expedition) state.expedition = latestCloud.expedition;
         if (latestCloud.courtBattle) state.courtBattle = latestCloud.courtBattle;
         if (latestCloud.essayDebate) state.essayDebate = latestCloud.essayDebate;
+        if (latestCloud.essayRadar) state.essayRadar = latestCloud.essayRadar;
         if (latestCloud.socialSeen) state.socialSeen = latestCloud.socialSeen;
         if (latestCloud.mistakeSources) state.mistakeSources = latestCloud.mistakeSources;
         try {
@@ -6476,7 +6479,7 @@ async function init() {
     }
   });
 
-  // v69: Initialize 15-Subject Court Battle Game
+  // v69: Initialize 15-Subject Court Battle Game (一試專用)
   initCourtBattle({
     getState: () => state,
     saveState,
@@ -6488,7 +6491,7 @@ async function init() {
     todayKey,
   });
 
-  // v70/v75: Initialize Phase 2 Practice vs Theory Debate Game & Dual-Mode Tabs
+  // v78: Initialize Phase 2 Essay Hub Modal (✍️ 申論：大辯論/盲測 ＋ 爭點雷達)
   const essayDebateCtrl = createEssayDebateController({
     containerEl: document.getElementById("essay-debate-body"),
     getState: () => state,
@@ -6503,27 +6506,48 @@ async function init() {
     handleStatuteClick,
     linkifyStatutes: typeof linkifyStatutesInText === "function" ? linkifyStatutesInText : null,
   });
-  const tabP1 = document.getElementById("cb-tab-phase1");
-  const tabP2 = document.getElementById("cb-tab-phase2");
-  const bodyP1 = document.getElementById("court-battle-body");
-  const bodyP2 = document.getElementById("essay-debate-body");
-  tabP1?.addEventListener("click", () => {
+  const essayRadarCtrl = createEssayRadarController({
+    containerEl: document.getElementById("essay-radar-body"),
+    getState: () => state,
+    saveState,
+    renderMain: render,
+    showToast,
+    getGachaCards: () => (typeof GACHA_CARDS !== "undefined" ? GACHA_CARDS : []),
+    getCardEffectiveStats,
+    getQuizProps: () => (typeof QUIZ_PROPS !== "undefined" ? QUIZ_PROPS : []),
+    renderStatutePillsAndDrawer,
+    handleStatuteClick,
+    linkifyStatutes: typeof linkifyStatutesInText === "function" ? linkifyStatutesInText : null,
+  });
+  const essayModal = document.getElementById("essay-hub-modal");
+  const essayTabDeb = document.getElementById("essay-tab-debate");
+  const essayTabRad = document.getElementById("essay-tab-radar");
+  const essayBodyDeb = document.getElementById("essay-debate-body");
+  const essayBodyRad = document.getElementById("essay-radar-body");
+
+  const showEssayTab = (which) => {
     essayDebateCtrl.stop();
-    tabP1.classList.add("is-active");
-    tabP2?.classList.remove("is-active");
-    if (bodyP1) bodyP1.hidden = false;
-    if (bodyP2) bodyP2.hidden = true;
+    essayRadarCtrl.stop();
+    const isDeb = which === "debate";
+    essayTabDeb?.classList.toggle("is-active", isDeb);
+    essayTabRad?.classList.toggle("is-active", !isDeb);
+    if (essayBodyDeb) essayBodyDeb.hidden = !isDeb;
+    if (essayBodyRad) essayBodyRad.hidden = isDeb;
+    if (isDeb) essayDebateCtrl.open();
+    else essayRadarCtrl.open();
+  };
+
+  document.getElementById("open-essay-hub-btn")?.addEventListener("click", () => {
+    if (essayModal) essayModal.hidden = false;
+    showEssayTab("debate");
   });
-  tabP2?.addEventListener("click", () => {
-    tabP2.classList.add("is-active");
-    tabP1?.classList.remove("is-active");
-    if (bodyP1) bodyP1.hidden = true;
-    if (bodyP2) bodyP2.hidden = false;
-    essayDebateCtrl.open();
-  });
-  document.getElementById("close-court-battle-modal")?.addEventListener("click", () => {
+  document.getElementById("close-essay-hub-modal")?.addEventListener("click", () => {
     essayDebateCtrl.stop();
+    essayRadarCtrl.stop();
+    if (essayModal) essayModal.hidden = true;
   });
+  essayTabDeb?.addEventListener("click", () => showEssayTab("debate"));
+  essayTabRad?.addEventListener("click", () => showEssayTab("radar"));
 
   // Load questions independently from dialogues so slow/failed dialogues never block quizzes
   ensureQuestionsLoaded();
@@ -8043,6 +8067,15 @@ setTimeout(async () => {
 
 // ===== v73: Version Info & Full-Screen Changelog Modal =====
 const APP_CHANGELOG = [
+  {
+    ver: "v78",
+    date: "2026-12-29",
+    items: [
+      "主畫面新增獨立「✍️ 申論」按鈕，將所有二試申論訓練遊戲集中整合（「⚖️ 法庭」回歸一試 15 科專用）",
+      "全新推出「🔍 爭點雷達（審題抓爭點）」模式（首批收錄 109 年民法第一、二大題），支援 52 張卡牌智囊加成（專注加時、幸運金框提示、靈感排除干擾項）",
+      "嚴格落實「超時不跳題」設計原則：倒數歸零僅扣 10% 評分，玩家仍可從容作答完畢並檢視標準開標大綱與點擊展開法條全文",
+    ],
+  },
   {
     ver: "v77",
     date: "2026-12-29",

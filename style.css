@@ -7516,3 +7516,16 @@ button,
   border-color: #fde68a;
   color: #78350f;
 }
+
+/* ===== v78: Issue Radar Gold Hint & Eliminated Styling ===== */
+.radar-item.is-gold-hint {
+  border-color: #f59e0b;
+  background: linear-gradient(135deg, #fffbeb, #fff);
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.22);
+}
+.radar-item.is-eliminated {
+  opacity: 0.42;
+  text-decoration: line-through;
+  cursor: not-allowed;
+  background: #f1f5f9;
+}

@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon" href="assets/bubu-idle.png" />
   <link rel="manifest" href="manifest.webmanifest" />
 
-  <link rel="stylesheet" href="style.css?v=77" />
+  <link rel="stylesheet" href="style.css?v=78" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body ontouchstart="">
@@ -71,7 +71,8 @@
               <div id="streak-badge" class="streak-badge" hidden>🔥 連對 <span id="streak-count">0</span></div>
               <button type="button" id="open-study-mode" class="quick-study-btn" aria-label="開啟看書陪伴模式">📖 伴讀</button>
               <button type="button" id="open-expedition-btn" class="quick-exp-btn" aria-label="開啟放置遠征隊">🧭 遠征</button>
-              <button type="button" id="open-court-battle-btn" class="quick-exp-btn" aria-label="開啟法庭攻防對決">⚖️ 法庭</button>
+              <button type="button" id="open-court-battle-btn" class="quick-exp-btn" aria-label="開啟一試法庭攻防對決">⚖️ 法庭</button>
+              <button type="button" id="open-essay-hub-btn" class="quick-exp-btn" aria-label="開啟司律二試申論訓練">✍️ 申論</button>
               <button type="button" id="quick-draw-btn" class="quick-gacha-btn" aria-label="前往司律幸運扭蛋機">🎰 扭蛋機</button>
               <button type="button" id="quick-gacha-btn" class="quick-album-btn" aria-label="開啟紀念卡冊">🎴 紀念卡冊</button>
             </div>
@@ -1156,19 +1157,30 @@
     </div>
   </div>
 
-  <!-- Court Battle Modal (⚖️ 法庭攻防：一試15科分流 ⇄ 二試實務vs學說大辯論 v70) -->
+  <!-- Court Battle Modal (⚖️ 司律一試：15科即時分流對決) -->
   <div id="court-battle-modal" class="modal-backdrop gpub-top-layer" hidden>
     <div class="modal-card cb-modal-card" role="dialog" aria-modal="true">
       <div class="modal-header">
-        <h3>⚖️ 司律法庭對決</h3>
+        <h3>⚖️ 司律一試：15 科即時分流對決</h3>
         <button type="button" id="close-court-battle-modal" class="close-btn" aria-label="關閉">✕</button>
       </div>
-      <div class="deb-mode-tabs">
-        <button type="button" id="cb-tab-phase1" class="deb-mode-tab is-active">⚡ 一試：15科即時分流</button>
-        <button type="button" id="cb-tab-phase2" class="deb-mode-tab">🔥 二試：實務 vs 學說大辯論</button>
-      </div>
       <div id="court-battle-body" class="cb-modal-body"></div>
-      <div id="essay-debate-body" class="cb-modal-body" hidden></div>
+    </div>
+  </div>
+
+  <!-- Phase 2 Essay Hub Modal (✍️ 司律二試・申論訓練大廳 v78) -->
+  <div id="essay-hub-modal" class="modal-backdrop gpub-top-layer" hidden>
+    <div class="modal-card cb-modal-card" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3>✍️ 司律二試・申論訓練大廳</h3>
+        <button type="button" id="close-essay-hub-modal" class="close-btn" aria-label="關閉">✕</button>
+      </div>
+      <div class="deb-mode-tabs">
+        <button type="button" id="essay-tab-debate" class="deb-mode-tab is-active">🔥 實務 vs 學說・大題盲測</button>
+        <button type="button" id="essay-tab-radar" class="deb-mode-tab">🔍 爭點雷達（審題抓爭點）</button>
+      </div>
+      <div id="essay-debate-body" class="cb-modal-body"></div>
+      <div id="essay-radar-body" class="cb-modal-body" hidden></div>
     </div>
   </div>
 
@@ -1208,6 +1220,6 @@
 
   <div id="app-toast" class="app-toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="app.js?v=77"></script>
+  <script type="module" src="app.js?v=78"></script>
 </body>
 </html>
