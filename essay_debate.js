@@ -53,7 +53,7 @@ export function createEssayDebateController({
 
   async function ensureDebatesLoaded() {
     if (debatesCache) return debatesCache;
-    const res = await fetch("data/essay_debates.json?v=70");
+    const res = await fetch("data/essay_debates.json?v=71");
     if (!res.ok) throw new Error("無法載入二試大辯論題庫");
     const data = await res.json();
     debatesCache = Array.isArray(data) ? data : data.debates || [];
@@ -166,7 +166,10 @@ export function createEssayDebateController({
           return `
             <button type="button" class="deb-topic-card${stars >= 3 ? " is-perfect" : stars > 0 ? " is-cleared" : ""}" data-deb-id="${esc(d.id)}">
               <div class="deb-topic-top">
-                <span class="deb-subject-badge">${esc(d.subject)}</span>
+                <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
+                  <span class="deb-subject-badge">${esc(d.subject)}</span>
+                  ${d.caseGroup ? `<span class="deb-case-badge">📘 ${esc(d.caseGroup)}</span>` : ""}
+                </div>
                 <span class="cb-stage-stars">${"★".repeat(stars)}${"☆".repeat(3 - stars)}</span>
               </div>
               <div class="deb-topic-title">${esc(d.topic)}</div>
@@ -368,59 +371,85 @@ export function createEssayDebateController({
     if (s.shieldCharges > 0) buffs.push(`⚖️ 衡平護盾 ×${s.shieldCharges}`);
     if (s.comboBoostTurns > 0) buffs.push(`💍 默契辯護 (${s.comboBoostTurns}張)`);
 
+    const dbTeam = ensureDebateState().team || [];
+    const allCards = getGachaCards() || [];
+    const sideTeamHtml = dbTeam
+      .map((cid, idx) => {
+        const card = cid ? allCards.find((c) => c.id === cid) : null;
+        if (!card) return `<div class="cb-side-card-mini"><span>空位</span></div>`;
+        return `<div class="cb-side-card-mini${idx === 0 ? " is-leader" : ""}">
+          <img src="${card.img || `assets/gacha/${card.id}.webp`}" alt="" />
+          <span>${idx === 0 ? "👑首席" : card.rarity}</span>
+        </div>`;
+      })
+      .join("");
+
     containerEl.innerHTML = `
-      <div class="deb-stage-wrap">
-        <div class="deb-phase-banner">
-          <span>⚔️ 第一階段：論據歸類對決（第 ${s.idx + 1} / ${s.args.length} 張）</span>
-          <button type="button" id="deb-retreat-btn" class="cb-retreat-btn">撤退</button>
-        </div>
-
-        <div class="deb-topic-mini">${esc(s.debate.subject)}・${esc(s.debate.topic)}</div>
-
-        <div class="cb-hud-row">
-          <div class="cb-hp-box is-player">
-            <div class="cb-hp-label">🔥 我方辯論氣勢 <span>${s.hp}/${s.maxHp}</span></div>
-            <div class="cb-hp-track"><div class="cb-hp-fill is-player" style="width:${hpPct}%"></div></div>
+      <div class="cb-arena-grid">
+        <div class="cb-arena-main">
+          <div class="deb-phase-banner">
+            <span>⚔️ 第一階段：論據歸類對決（第 ${s.idx + 1} / ${s.args.length} 張）</span>
+            <button type="button" id="deb-retreat-btn" class="cb-retreat-btn">撤退</button>
           </div>
-          <div class="cb-hp-box">
-            <div class="cb-hp-label">🏆 氣勢積分 <span>${s.score} 分 ・ Combo ×${s.combo}</span></div>
-            <div class="cb-timer-bar" style="margin-top:4px;"><div class="cb-timer-fill" id="deb-timer-fill" style="width:${timePct}%"></div></div>
+
+          <div class="deb-topic-mini">${esc(s.debate.subject)}・${esc(s.debate.topic)}</div>
+
+          <div class="cb-hud-row">
+            <div class="cb-hp-box is-player">
+              <div class="cb-hp-label">🔥 我方辯論氣勢 <span>${s.hp}/${s.maxHp}</span></div>
+              <div class="cb-hp-track"><div class="cb-hp-fill is-player" style="width:${hpPct}%"></div></div>
+            </div>
+            <div class="cb-hp-box">
+              <div class="cb-hp-label">🏆 氣勢積分 <span>${s.score} 分 ・ Combo ×${s.combo}</span></div>
+              <div class="cb-timer-bar" style="margin-top:4px;"><div class="cb-timer-fill" id="deb-timer-fill" style="width:${timePct}%"></div></div>
+            </div>
+          </div>
+
+          <div class="cb-status-strip">
+            <span class="cb-combo-pill">🔥 Combo ×${s.combo}</span>
+            <span class="cb-timer-pill${isTimeStopped ? " is-stopped" : ""}" id="deb-timer-text">${isTimeStopped ? "⏸️ 時停中" : `⏱️ ${s.timeLeft.toFixed(1)}s`}</span>
+          </div>
+
+          ${buffs.length ? `<div class="cb-buff-row">${buffs.map((x) => `<span>${x}</span>`).join("")}</div>` : ""}
+
+          <div class="deb-arg-card" draggable="true" id="deb-draggable-arg">
+            <div class="deb-arg-badge">📜 請判斷此法理見解屬於哪一陣營？</div>
+            <div class="deb-arg-text">「${esc(arg.text)}」</div>
+            ${s.autoHint ? `<div class="cb-insight-hint">💡 法理關鍵提示：${esc(arg.hint)}</div>` : ""}
+          </div>
+
+          <div class="deb-sides-row">
+            <button type="button" class="deb-side-btn is-practice" data-deb-side="practice">
+              <div class="deb-side-avatar">🐻 🏛️ 實務派</div>
+              <div class="deb-side-label">${esc(s.debate.practiceLabel)}</div>
+            </button>
+            <button type="button" class="deb-side-btn is-theory" data-deb-side="theory">
+              <div class="deb-side-avatar">🐼 📚 學說派</div>
+              <div class="deb-side-label">${esc(s.debate.theoryLabel)}</div>
+            </button>
           </div>
         </div>
 
-        <div class="cb-status-strip">
-          <span class="cb-combo-pill">🔥 Combo ×${s.combo}</span>
-          <span class="cb-timer-pill${isTimeStopped ? " is-stopped" : ""}" id="deb-timer-text">${isTimeStopped ? "⏸️ 時停中" : `⏱️ ${s.timeLeft.toFixed(1)}s`}</span>
+        <div class="cb-arena-side">
+          <div class="cb-side-team-box">
+            <div class="cb-side-team-title"><span>🃏 場邊智囊卡組</span><span>🍀提示 ${Math.round(s.bonus.luckHintChance * 100)}%</span></div>
+            <div class="cb-side-cards-strip">${sideTeamHtml}</div>
+            <div class="cb-side-bonus-pills">
+              <span>⏱️+${s.bonus.extraTimeSec.toFixed(1)}s</span>
+              <span>🍵減傷 ${Math.round(s.bonus.dmgReduce * 100)}%</span>
+              ${s.bonus.isU01Leader ? `<span>🪙u01 +30%</span>` : ""}
+              ${s.bonus.isU02Leader ? `<span>🎁u02 雙倍掉落</span>` : ""}
+            </div>
+          </div>
+          ${
+            ult
+              ? `<button type="button" id="deb-ult-btn" class="cb-ult-btn${ultReady ? " is-ready" : ""}" ${ultReady ? "" : "disabled"}>
+                  ⚡ ${esc(ult.name)}（能量 ${Math.min(s.ultCharge, s.ultNeed)} / ${s.ultNeed}）${ultReady ? " — 點擊發動！" : ""}
+                </button>`
+              : ""
+          }
+          <div class="cb-wrong-tip">${esc(s.lastFeedback || "💡 點擊實務派／學說派或拖曳論據卡歸類！")}</div>
         </div>
-
-        ${buffs.length ? `<div class="cb-buff-row">${buffs.map((x) => `<span>${x}</span>`).join("")}</div>` : ""}
-
-        <div class="deb-arg-card" draggable="true" id="deb-draggable-arg">
-          <div class="deb-arg-badge">📜 請判斷此法理見解屬於哪一陣營？</div>
-          <div class="deb-arg-text">「${esc(arg.text)}」</div>
-          ${s.autoHint ? `<div class="cb-insight-hint">💡 法理關鍵提示：${esc(arg.hint)}</div>` : ""}
-        </div>
-
-        ${s.lastFeedback ? `<div class="cb-wrong-tip">${esc(s.lastFeedback)}</div>` : ""}
-
-        <div class="deb-sides-row">
-          <button type="button" class="deb-side-btn is-practice" data-deb-side="practice">
-            <div class="deb-side-avatar">🐻 🏛️ 實務派</div>
-            <div class="deb-side-label">${esc(s.debate.practiceLabel)}</div>
-          </button>
-          <button type="button" class="deb-side-btn is-theory" data-deb-side="theory">
-            <div class="deb-side-avatar">🐼 📚 學說派</div>
-            <div class="deb-side-label">${esc(s.debate.theoryLabel)}</div>
-          </button>
-        </div>
-
-        ${
-          ult
-            ? `<button type="button" id="deb-ult-btn" class="cb-ult-btn${ultReady ? " is-ready" : ""}" ${ultReady ? "" : "disabled"}>
-                ⚡ ${esc(ult.name)}（能量 ${Math.min(s.ultCharge, s.ultNeed)} / ${s.ultNeed}）${ultReady ? " — 點擊發動！" : ""}
-              </button>`
-            : ""
-        }
       </div>
     `;
 
@@ -742,22 +771,36 @@ export function createEssayDebateController({
     const { victory, stars, coinGain, propGains } = s.result;
     const lawTags = (sum.lawRefs || []).map((l) => `<span class="deb-law-chip">📜 ${esc(l)}</span>`).join("");
 
+    const stepsHtml =
+      Array.isArray(d.solutionSteps) && d.solutionSteps.length
+        ? `<div class="deb-solution-steps">
+            <h5>🗺️ 詳解完整推論脈絡（本題必背知識點）</h5>
+            <ol>${d.solutionSteps.map((st) => `<li>${esc(st)}</li>`).join("")}</ol>
+          </div>`
+        : "";
+
     containerEl.innerHTML = `
-      <div class="cb-result-box">
-        <div class="cb-result-title">${victory ? `🏆 大辯論勝訴！ ${"★".repeat(stars)}${"☆".repeat(3 - stars)}` : "💥 辯論氣勢耗盡，再接再厲！"}</div>
-        <div class="cb-result-stats">
-          論據歸類 ${s.correctCount}/${s.args.length} 正確 ・ 最高 Combo ×${s.bestCombo} ・ 本文涵攝：${
-            s.stanceConsistent ? "✅ 邏輯一貫（+50分）" : "❌ 自相矛盾"
+      <div class="cb-result-grid">
+        <div class="cb-result-box">
+          <div class="cb-result-title">${victory ? `🏆 大辯論勝訴！ ${"★".repeat(stars)}${"☆".repeat(3 - stars)}` : "💥 辯論氣勢耗盡，再接再厲！"}</div>
+          <div class="cb-result-stats">
+            論據歸類 ${s.correctCount}/${s.args.length} 正確 ・ 最高 Combo ×${s.bestCombo} ・ 本文涵攝：${
+              s.stanceConsistent ? "✅ 邏輯一貫（+50分）" : "❌ 自相矛盾"
+            }
+          </div>
+          ${
+            victory
+              ? `<div class="cb-result-rewards">
+                  ${coinGain > 0 ? `<span>🪙 熊幣 +${coinGain}${s.bonus.isU01Leader ? "（u01 +30%）" : ""}</span>` : ""}
+                  ${propGains.length ? `<span>🎁 日常答題道具：${propGains.map((n) => `<strong>${esc(n)}</strong>`).join("、")}</span>` : ""}
+                </div>`
+              : ""
           }
+          <div class="cb-result-actions">
+            <button type="button" id="deb-retry-btn" class="secondary-btn">🔄 再辯一場</button>
+            <button type="button" id="deb-back-btn" class="primary-btn">🗺️ 返回二試爭議大廳</button>
+          </div>
         </div>
-        ${
-          victory
-            ? `<div class="cb-result-rewards">
-                ${coinGain > 0 ? `<span>🪙 熊幣 +${coinGain}${s.bonus.isU01Leader ? "（u01 +30%）" : ""}</span>` : ""}
-                ${propGains.length ? `<span>🎁 日常答題道具：${propGains.map((n) => `<strong>${esc(n)}</strong>`).join("、")}</span>` : ""}
-              </div>`
-            : ""
-        }
 
         <div class="deb-summary-card">
           <h4>📖 考前速記對照表：${esc(d.topic)}</h4>
@@ -765,14 +808,10 @@ export function createEssayDebateController({
           <div class="deb-sum-row"><strong>📚 學說見解：</strong>${esc(d.theoryLabel)}（${esc(sum.theoryRef || "")}）</div>
           <div class="deb-sum-row is-takeaway"><strong>💡 考場一句話：</strong>${esc(sum.takeaway || "")}</div>
           ${lawTags ? `<div class="deb-law-row">${lawTags}</div>` : ""}
+          ${stepsHtml}
           <button type="button" id="deb-open-fjud-btn" class="secondary-btn deb-fjud-btn">
             🔍 複製案號並開啟司法院裁判書系統查閱原文
           </button>
-        </div>
-
-        <div class="cb-result-actions">
-          <button type="button" id="deb-retry-btn" class="secondary-btn">🔄 再辯一場</button>
-          <button type="button" id="deb-back-btn" class="primary-btn">🗺️ 返回二試爭議大廳</button>
         </div>
       </div>
     `;

@@ -351,55 +351,80 @@ export function initCourtBattle({
     if (b.shieldCharges > 0) buffs.push(`⚖️ 護盾 ×${b.shieldCharges}`);
     if (b.comboBoostTurns > 0) buffs.push(`💍 默契連擊 (${b.comboBoostTurns}題)`);
 
+    const cbTeam = ensureCbState().team || [];
+    const allCards = getGachaCards() || [];
+    const sideTeamHtml = cbTeam
+      .map((cid, idx) => {
+        const card = cid ? allCards.find((c) => c.id === cid) : null;
+        if (!card) return `<div class="cb-side-card-mini"><span>空位</span></div>`;
+        return `<div class="cb-side-card-mini${idx === 0 ? " is-leader" : ""}">
+          <img src="${card.img || `assets/gacha/${card.id}.webp`}" alt="" />
+          <span>${idx === 0 ? "👑隊長" : card.rarity}</span>
+        </div>`;
+      })
+      .join("");
+
     bodyEl.innerHTML = `
-      <div class="cb-battle-wrap">
-        <div class="cb-hud-row">
-          <div class="cb-hp-box is-boss">
-            <div class="cb-hp-label">${b.stage.bossAvatar} ${escapeHtml(b.stage.bossName)} <span>${b.bossHp}/${b.bossMaxHp}</span></div>
-            <div class="cb-hp-track"><div class="cb-hp-fill is-boss" style="width:${bossPct}%"></div></div>
+      <div class="cb-arena-grid">
+        <div class="cb-arena-main">
+          <div class="cb-hud-row">
+            <div class="cb-hp-box is-boss">
+              <div class="cb-hp-label">${b.stage.bossAvatar} ${escapeHtml(b.stage.bossName)} <span>${b.bossHp}/${b.bossMaxHp}</span></div>
+              <div class="cb-hp-track"><div class="cb-hp-fill is-boss" style="width:${bossPct}%"></div></div>
+            </div>
+            <div class="cb-hp-box is-player">
+              <div class="cb-hp-label">🧸 我方防線 <span>${b.playerHp}/${b.playerMaxHp}</span></div>
+              <div class="cb-hp-track"><div class="cb-hp-fill is-player" style="width:${playerPct}%"></div></div>
+            </div>
           </div>
-          <div class="cb-hp-box is-player">
-            <div class="cb-hp-label">🧸 我方防線 <span>${b.playerHp}/${b.playerMaxHp}</span></div>
-            <div class="cb-hp-track"><div class="cb-hp-fill is-player" style="width:${playerPct}%"></div></div>
+
+          <div class="cb-status-strip">
+            <span class="cb-combo-pill">🔥 Combo ×${b.combo}</span>
+            <span class="cb-timer-pill${isTimeStopped ? " is-stopped" : ""}" id="cb-timer-text">${isTimeStopped ? "⏸️ 時停中" : `⏱️ ${b.timeLeft.toFixed(1)}s`}</span>
+            <button type="button" id="cb-retreat-btn" class="cb-retreat-btn">撤退</button>
+          </div>
+          <div class="cb-timer-bar"><div class="cb-timer-fill" id="cb-timer-fill" style="width:${timePct}%"></div></div>
+
+          ${buffs.length ? `<div class="cb-buff-row">${buffs.map((x) => `<span>${x}</span>`).join("")}</div>` : ""}
+
+          <div class="cb-fact-card" draggable="true" id="cb-draggable-fact">
+            <div class="cb-fact-tag">${b.stage.icon} ${escapeHtml(b.stage.subject)}・案件事實卡</div>
+            <div class="cb-fact-text">${escapeHtml(card.fact)}</div>
+            ${b.insightTurns > 0 ? `<div class="cb-insight-hint">💡 法理透視提示：${escapeHtml(card.law)} — ${escapeHtml(card.tip)}</div>` : ""}
+          </div>
+
+          <div class="cb-buckets-row">
+            ${b.stage.buckets
+              .map((label, idx) => {
+                const elim = idx === b.eliminatedBucket;
+                return `<button type="button" class="cb-bucket-btn${elim ? " is-eliminated" : ""}" data-cb-bucket="${idx}" ${elim ? "disabled" : ""}>
+                  <span class="cb-bucket-idx">${idx + 1}</span>
+                  <span class="cb-bucket-label">${escapeHtml(label)}</span>
+                </button>`;
+              })
+              .join("")}
           </div>
         </div>
 
-        <div class="cb-status-strip">
-          <span class="cb-combo-pill">🔥 Combo ×${b.combo}</span>
-          <span class="cb-timer-pill${isTimeStopped ? " is-stopped" : ""}" id="cb-timer-text">${isTimeStopped ? "⏸️ 時停中" : `⏱️ ${b.timeLeft.toFixed(1)}s`}</span>
-          <button type="button" id="cb-retreat-btn" class="cb-retreat-btn">撤退</button>
+        <div class="cb-arena-side">
+          <div class="cb-side-team-box">
+            <div class="cb-side-team-title"><span>🃏 場邊智囊卡組</span><span>⚔️攻 ${b.bonus.baseAtk}</span></div>
+            <div class="cb-side-cards-strip">${sideTeamHtml}</div>
+            <div class="cb-side-bonus-pills">
+              <span>⏱️+${b.bonus.extraTimeSec.toFixed(1)}s</span>
+              <span>🍵減傷 ${Math.round(b.bonus.dmgReduce * 100)}%</span>
+              <span>🍀刪錯 ${Math.round(b.bonus.luckHintChance * 100)}%</span>
+            </div>
+          </div>
+          ${
+            ult
+              ? `<button type="button" id="cb-ult-btn" class="cb-ult-btn${ultReady ? " is-ready" : ""}" ${ultReady ? "" : "disabled"}>
+                  ⚡ ${escapeHtml(ult.name)}（能量 ${Math.min(b.ultCharge, b.ultNeed)} / ${b.ultNeed}）${ultReady ? " — 點擊發動！" : ""}
+                </button>`
+              : ""
+          }
+          <div class="cb-wrong-tip">${escapeHtml(b.lastTip || "💡 點擊下方分流區或拖曳事實卡即可出招！")}</div>
         </div>
-        <div class="cb-timer-bar"><div class="cb-timer-fill" id="cb-timer-fill" style="width:${timePct}%"></div></div>
-
-        ${buffs.length ? `<div class="cb-buff-row">${buffs.map((x) => `<span>${x}</span>`).join("")}</div>` : ""}
-
-        <div class="cb-fact-card" draggable="true" id="cb-draggable-fact">
-          <div class="cb-fact-tag">${b.stage.icon} ${escapeHtml(b.stage.subject)}・案件事實卡</div>
-          <div class="cb-fact-text">${escapeHtml(card.fact)}</div>
-          ${b.insightTurns > 0 ? `<div class="cb-insight-hint">💡 法理透視提示：${escapeHtml(card.law)} — ${escapeHtml(card.tip)}</div>` : ""}
-        </div>
-
-        ${b.lastTip ? `<div class="cb-wrong-tip">${escapeHtml(b.lastTip)}</div>` : ""}
-
-        <div class="cb-buckets-row">
-          ${b.stage.buckets
-            .map((label, idx) => {
-              const elim = idx === b.eliminatedBucket;
-              return `<button type="button" class="cb-bucket-btn${elim ? " is-eliminated" : ""}" data-cb-bucket="${idx}" ${elim ? "disabled" : ""}>
-                <span class="cb-bucket-idx">${idx + 1}</span>
-                <span class="cb-bucket-label">${escapeHtml(label)}</span>
-              </button>`;
-            })
-            .join("")}
-        </div>
-
-        ${
-          ult
-            ? `<button type="button" id="cb-ult-btn" class="cb-ult-btn${ultReady ? " is-ready" : ""}" ${ultReady ? "" : "disabled"}>
-                ⚡ ${escapeHtml(ult.name)}（能量 ${Math.min(b.ultCharge, b.ultNeed)} / ${b.ultNeed}）${ultReady ? " — 點擊發動！" : ""}
-              </button>`
-            : ""
-        }
       </div>
     `;
 

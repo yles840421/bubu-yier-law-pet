@@ -7054,3 +7054,178 @@ button,
     grid-template-columns: 1fr;
   }
 }
+
+/* ===== v71: Widescreen Dual-Column Courtroom Layout (Tablet & Desktop >= 768px) ===== */
+.cb-arena-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cb-arena-main,
+.cb-arena-side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.cb-side-team-box {
+  padding: 10px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #fffbeb, #fff);
+  border: 1.5px solid #fde68a;
+}
+.cb-side-team-title {
+  font-size: 0.78rem;
+  font-weight: 900;
+  color: #92400e;
+  margin-bottom: 6px;
+  display: flex;
+  justify-content: space-between;
+}
+.cb-side-cards-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.cb-side-card-mini {
+  position: relative;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1.5px solid #e2e8f0;
+  background: #f8fafc;
+  aspect-ratio: 3 / 4;
+}
+.cb-side-card-mini.is-leader {
+  border: 2px solid #f59e0b;
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.35);
+}
+.cb-side-card-mini img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.cb-side-card-mini span {
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(15, 23, 42, 0.8);
+  color: #fff;
+  font-size: 0.58rem;
+  font-weight: 800;
+  padding: 1px 4px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+.cb-side-bonus-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+.cb-side-bonus-pills span {
+  font-size: 0.7rem;
+  font-weight: 800;
+  background: #fef3c7;
+  color: #92400e;
+  padding: 2px 6px;
+  border-radius: 999px;
+}
+.deb-solution-steps {
+  margin-top: 4px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+}
+.deb-solution-steps h5 {
+  margin: 0 0 6px;
+  font-size: 0.84rem;
+  color: #0f172a;
+}
+.deb-solution-steps ol {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.8rem;
+  color: #334155;
+  line-height: 1.5;
+}
+.deb-case-badge {
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: #fef3c7;
+  color: #b45309;
+}
+
+@media (min-width: 768px) {
+  .cb-modal-card {
+    width: min(96vw, 1380px) !important;
+    height: 94vh;
+    max-height: 94vh !important;
+  }
+  .cb-modal-body {
+    flex: 1;
+    padding: 14px 20px 20px;
+  }
+  .cb-stage-grid {
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 12px;
+  }
+  .deb-topic-grid {
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 12px;
+  }
+  .cb-arena-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 330px;
+    gap: 18px;
+    align-items: start;
+  }
+  .cb-fact-card,
+  .deb-arg-card {
+    padding: 26px 24px;
+    min-height: 150px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .cb-fact-text,
+  .deb-arg-text {
+    font-size: 1.24rem;
+    line-height: 1.65;
+  }
+  .cb-bucket-btn {
+    padding: 20px 12px;
+    min-height: 92px;
+    justify-content: center;
+  }
+  .cb-bucket-label {
+    font-size: 1rem;
+  }
+  .deb-side-btn {
+    padding: 22px 16px;
+    min-height: 112px;
+    justify-content: center;
+  }
+  .deb-side-avatar {
+    font-size: 1.15rem;
+  }
+  .deb-side-label {
+    font-size: 0.92rem;
+  }
+  .cb-result-grid {
+    display: grid;
+    grid-template-columns: 340px minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+  .cb-review-list {
+    max-height: 54vh;
+  }
+}

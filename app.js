@@ -25,8 +25,8 @@ import {
   isCloudSessionDisplaced,
   reclaimCloudSession,
 } from "./firebase_sync.js?v=68";
-import { initCourtBattle } from "./court_battle.js?v=69";
-import { createEssayDebateController } from "./essay_debate.js?v=70";
+import { initCourtBattle } from "./court_battle.js?v=71";
+import { createEssayDebateController } from "./essay_debate.js?v=71";
 import {
   CHEER_STICKERS,
   GUESTBOOK_STAMPS,
