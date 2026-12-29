@@ -26,7 +26,7 @@ import {
   reclaimCloudSession,
 } from "./firebase_sync.js?v=68";
 import { initCourtBattle } from "./court_battle.js?v=71";
-import { createEssayDebateController } from "./essay_debate.js?v=71";
+import { createEssayDebateController } from "./essay_debate.js?v=73";
 import {
   CHEER_STICKERS,
   GUESTBOOK_STAMPS,
@@ -8037,3 +8037,91 @@ setTimeout(async () => {
   const ov = await loadExpeditionCardsOverride();
   if (ov) applyExpeditionCardsOverride(ov);
 }, 1200);
+
+// ===== v73: Version Info & Full-Screen Changelog Modal =====
+const APP_CHANGELOG = [
+  {
+    ver: "v73",
+    date: "2026-12-29",
+    items: [
+      "設定頁新增「目前版本顯示」與全螢幕版本更新紀錄視窗",
+      "二試大辯論移除示範範例題，完整保留 109 年民法與民訴（一）全套國考題",
+      "二試大辯論倒數延長至 25 秒（含專注加成最高 33 秒），且超時不再自動跳題，改為評分扣分標準",
+      "新增「📜 完整大題實戰模式」：左側固定閱讀完整冗長原題，右側依序完成 (一)→(二)→(三) 連環解題與 75 分模擬結算",
+    ],
+  },
+  {
+    ver: "v72",
+    date: "2026-12-29",
+    items: [
+      "修正平板與網頁寬螢幕下法庭彈窗被 480px 上限擠壓的排版問題",
+    ],
+  },
+  {
+    ver: "v71",
+    date: "2026-12-29",
+    items: [
+      "一試與二試法庭遊戲全面升級寬螢幕雙欄舞台（左側對戰、右側即時展示 4 張上場卡牌與大招）",
+      "完整收錄 109 年《民法與民事訴訟法（一）》6 小題詳解脈絡與精確算式",
+    ],
+  },
+  {
+    ver: "v70",
+    date: "2026-12-29",
+    items: [
+      "全新推出「🔥 二試：實務 vs 學說大辯論」雙階段遊戲引擎（論據歸類＋本文見解邏輯一貫涵攝＋司法院一鍵查案號）",
+      "5 張 SSR 與 2 張 UR 新增專屬大辯論主動大招，並同步更新至 Google 試算表",
+    ],
+  },
+  {
+    ver: "v69",
+    date: "2026-12-28",
+    items: [
+      "全新推出「⚖️ 一試：15 科法庭攻防即時分流對決」（150 張易混淆案件事實卡）",
+      "通關獎勵改為發放熊幣＋現有日常答題輔助道具",
+    ],
+  },
+  {
+    ver: "v68",
+    date: "2026-12-28",
+    items: [
+      "實作「單機待機鎖定＋一鍵無縫接管」機制，免重登 Google 即可安全切換雙機不互蓋",
+      "徹底修復開機飽食度衰減誤改時間戳導致舊機覆蓋新機的漏洞",
+    ],
+  },
+  {
+    ver: "v67",
+    date: "2026-12-28",
+    items: [
+      "新增秘境研習與跨夜遠征動態 WebP 背景",
+      "遠征結算下方框框改為顯示真實答題加速來源明細（日常互動／協力／PK／共學契約／錯題複習）",
+    ],
+  },
+];
+
+(function bindChangelogModal() {
+  const openBtn = document.getElementById("open-changelog-btn");
+  const modal = document.getElementById("changelog-modal");
+  const closeBtn = document.getElementById("close-changelog-modal");
+  const body = document.getElementById("changelog-list-body");
+  const verLabel = document.getElementById("app-version-label");
+  if (verLabel && APP_CHANGELOG[0]) verLabel.textContent = APP_CHANGELOG[0].ver;
+
+  openBtn?.addEventListener("click", () => {
+    if (!modal || !body) return;
+    body.innerHTML = APP_CHANGELOG.map(
+      (c, idx) => `
+      <div class="cl-card${idx === 0 ? " is-latest" : ""}">
+        <div class="cl-head">
+          <span class="cl-ver">${c.ver}${idx === 0 ? "（目前版本）" : ""}</span>
+          <span class="cl-date">${c.date}</span>
+        </div>
+        <ul class="cl-items">${c.items.map((it) => `<li>${it}</li>`).join("")}</ul>
+      </div>`
+    ).join("");
+    modal.hidden = false;
+  });
+  closeBtn?.addEventListener("click", () => {
+    if (modal) modal.hidden = true;
+  });
+})();

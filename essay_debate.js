@@ -14,6 +14,7 @@ const TRAIT_ICON = { 專注: "🎯", 體力: "💪", 療癒: "🍵", 靈感: "�
 const FJUD_URL = "https://judgment.judicial.gov.tw/FJUD/default.aspx";
 
 let debatesCache = null;
+let fullCasesCache = null;
 let debateTimer = null;
 let timeStopUntil = 0;
 
@@ -30,9 +31,11 @@ export function createEssayDebateController({
 }) {
   if (!containerEl) return { open: () => {}, stop: () => {} };
 
-  let currentView = "lobby"; // "lobby" | "team" | "phase1" | "phase2" | "result"
+  let currentView = "lobby"; // "lobby" | "team" | "phase1" | "phase2" | "result" | "fullcase"
+  let lobbyMode = "split"; // "split" | "full"
   let selectedSubject = "全部";
   let session = null;
+  let fullCaseSession = null;
 
   function ensureDebateState() {
     const st = getState();
@@ -52,12 +55,13 @@ export function createEssayDebateController({
   }
 
   async function ensureDebatesLoaded() {
-    if (debatesCache) return debatesCache;
-    const res = await fetch("data/essay_debates.json?v=71");
+    if (debatesCache && fullCasesCache) return { debates: debatesCache, fullCases: fullCasesCache };
+    const res = await fetch("data/essay_debates.json?v=73");
     if (!res.ok) throw new Error("無法載入二試大辯論題庫");
     const data = await res.json();
     debatesCache = Array.isArray(data) ? data : data.debates || [];
-    return debatesCache;
+    fullCasesCache = Array.isArray(data?.fullCases) ? data.fullCases : [];
+    return { debates: debatesCache, fullCases: fullCasesCache };
   }
 
   function autoFillTeamIfEmpty() {
@@ -98,7 +102,7 @@ export function createEssayDebateController({
       leaderCard,
       traitCounts,
       totalStar,
-      extraTimeSec: Math.min(5, traitCounts["專注"] * 1.5),
+      extraTimeSec: Math.min(8, traitCounts["專注"] * 2),
       maxHp: 100 + traitCounts["體力"] * 15 + Math.floor(totalStar * 1.5),
       baseScore: 15 + traitCounts["體力"] * 2 + Math.floor(totalStar * 0.5),
       healOnCombo3: traitCounts["療癒"] * 6,
@@ -133,12 +137,13 @@ export function createEssayDebateController({
     else if (currentView === "phase1") renderPhase1();
     else if (currentView === "phase2") renderPhase2();
     else if (currentView === "result") renderResult();
+    else if (currentView === "fullcase") renderFullCaseView();
   }
 
   async function renderLobby() {
-    containerEl.innerHTML = `<div class="cb-loading">⚖️ 載入司律二試「實務 vs 學說」爭議題庫中…</div>`;
+    containerEl.innerHTML = `<div class="cb-loading">⚖️ 載入司律二試國考題庫中…</div>`;
     try {
-      const debates = await ensureDebatesLoaded();
+      const { debates, fullCases } = await ensureDebatesLoaded();
       autoFillTeamIfEmpty();
       const db = ensureDebateState();
       const bonus = getTeamBonuses();
@@ -152,52 +157,94 @@ export function createEssayDebateController({
           }</span>`
         : `<span>尚未編組智囊卡組（可先點右側編組 4 張卡享加成）</span>`;
 
-      const pillsHtml = subjects
-        .map(
-          (sub) =>
-            `<button type="button" class="deb-sub-pill${sub === selectedSubject ? " is-active" : ""}" data-deb-sub="${esc(sub)}">${esc(sub)}</button>`
-        )
-        .join("");
+      const modeSwitchHtml = `
+        <div class="deb-submode-bar">
+          <button type="button" class="deb-submode-btn${lobbyMode === "split" ? " is-active" : ""}" data-lobby-mode="split">
+            📌 小題拆解（實務 vs 學說大辯論）
+          </button>
+          <button type="button" class="deb-submode-btn${lobbyMode === "full" ? " is-active" : ""}" data-lobby-mode="full">
+            📜 完整大題實戰（長題閱讀 × 三小題連環解題）
+          </button>
+        </div>
+      `;
 
-      const cardsHtml = filtered
-        .map((d) => {
-          const rec = db.cleared[d.id];
-          const stars = rec?.stars || 0;
-          return `
-            <button type="button" class="deb-topic-card${stars >= 3 ? " is-perfect" : stars > 0 ? " is-cleared" : ""}" data-deb-id="${esc(d.id)}">
-              <div class="deb-topic-top">
-                <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
-                  <span class="deb-subject-badge">${esc(d.subject)}</span>
-                  ${d.caseGroup ? `<span class="deb-case-badge">📘 ${esc(d.caseGroup)}</span>` : ""}
+      let contentHtml = "";
+      if (lobbyMode === "full") {
+        contentHtml = `
+          <div class="deb-topic-grid">
+            ${fullCases
+              .map((fc) => {
+                const rec = db.cleared[fc.id];
+                const stars = rec?.stars || 0;
+                return `
+                  <button type="button" class="deb-topic-card is-fullcase${stars >= 3 ? " is-perfect" : stars > 0 ? " is-cleared" : ""}" data-fullcase-id="${esc(fc.id)}">
+                    <div class="deb-topic-top">
+                      <span class="deb-case-badge">📜 ${esc(fc.year)} ${esc(fc.subject)}・完整大題</span>
+                      <span class="cb-stage-stars">${"★".repeat(stars)}${"☆".repeat(3 - stars)}</span>
+                    </div>
+                    <div class="deb-topic-title">${esc(fc.title)}</div>
+                    <div style="font-size:0.78rem;color:#475569;line-height:1.45;">${esc(fc.subtitle)}</div>
+                    <div class="deb-vs-row"><span class="deb-vs-t">📖 左側完整原題閱讀 ＋ 右側 (一)→(二)→(三) 連環解題</span></div>
+                  </button>
+                `;
+              })
+              .join("")}
+          </div>
+        `;
+      } else {
+        const pillsHtml = subjects
+          .map(
+            (sub) =>
+              `<button type="button" class="deb-sub-pill${sub === selectedSubject ? " is-active" : ""}" data-deb-sub="${esc(sub)}">${esc(sub)}</button>`
+          )
+          .join("");
+        const cardsHtml = filtered
+          .map((d) => {
+            const rec = db.cleared[d.id];
+            const stars = rec?.stars || 0;
+            return `
+              <button type="button" class="deb-topic-card${stars >= 3 ? " is-perfect" : stars > 0 ? " is-cleared" : ""}" data-deb-id="${esc(d.id)}">
+                <div class="deb-topic-top">
+                  <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;">
+                    <span class="deb-subject-badge">${esc(d.subject)}</span>
+                    ${d.caseGroup ? `<span class="deb-case-badge">📘 ${esc(d.caseGroup)}</span>` : ""}
+                  </div>
+                  <span class="cb-stage-stars">${"★".repeat(stars)}${"☆".repeat(3 - stars)}</span>
                 </div>
-                <span class="cb-stage-stars">${"★".repeat(stars)}${"☆".repeat(3 - stars)}</span>
-              </div>
-              <div class="deb-topic-title">${esc(d.topic)}</div>
-              <div class="deb-vs-row">
-                <span class="deb-vs-p">🏛️ ${esc(d.practiceLabel)}</span>
-                <span class="deb-vs-sep">VS</span>
-                <span class="deb-vs-t">📚 ${esc(d.theoryLabel)}</span>
-              </div>
-            </button>
-          `;
-        })
-        .join("");
+                <div class="deb-topic-title">${esc(d.topic)}</div>
+                <div class="deb-vs-row">
+                  <span class="deb-vs-p">🏛️ ${esc(d.practiceLabel)}</span>
+                  <span class="deb-vs-sep">VS</span>
+                  <span class="deb-vs-t">📚 ${esc(d.theoryLabel)}</span>
+                </div>
+              </button>
+            `;
+          })
+          .join("");
+        contentHtml = `<div class="deb-sub-pills">${pillsHtml}</div><div class="deb-topic-grid">${cardsHtml}</div>`;
+      }
 
       containerEl.innerHTML = `
         <div class="deb-hero-bar">
           <div class="cb-team-summary">
             ${leaderHtml}
-            <span class="cb-star-progress">⭐ 二試總星數：${totalStars} / ${debates.length * 3} ・ 共 ${debates.length} 大經典爭議</span>
+            <span class="cb-star-progress">⭐ 二試總星數：${totalStars} ・ 共 ${debates.length} 小題 / ${fullCases.length} 完整大題</span>
           </div>
           <button type="button" id="deb-open-team-btn" class="secondary-btn">🃏 編組智囊卡組（4張）</button>
         </div>
-        <div class="deb-sub-pills">${pillsHtml}</div>
-        <div class="deb-topic-grid">${cardsHtml}</div>
+        ${modeSwitchHtml}
+        ${contentHtml}
       `;
 
       containerEl.querySelector("#deb-open-team-btn")?.addEventListener("click", () => {
         currentView = "team";
         render();
+      });
+      containerEl.querySelectorAll("[data-lobby-mode]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          lobbyMode = btn.dataset.lobbyMode;
+          renderLobby();
+        });
       });
       containerEl.querySelectorAll("[data-deb-sub]").forEach((btn) => {
         btn.addEventListener("click", () => {
@@ -209,6 +256,12 @@ export function createEssayDebateController({
         btn.addEventListener("click", () => {
           const d = debates.find((x) => x.id === btn.dataset.debId);
           if (d) startDebate(d);
+        });
+      });
+      containerEl.querySelectorAll("[data-fullcase-id]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const fc = fullCases.find((x) => x.id === btn.dataset.fullcaseId);
+          if (fc) startFullCase(fc, debates);
         });
       });
     } catch (err) {
@@ -323,8 +376,10 @@ export function createEssayDebateController({
       correctCount: 0,
       wrongCount: 0,
       wrongArgs: [],
-      timeLeft: 12 + bonus.extraTimeSec,
-      maxTime: 12 + bonus.extraTimeSec,
+      timeLeft: 25 + bonus.extraTimeSec,
+      maxTime: 25 + bonus.extraTimeSec,
+      timeoutCount: 0,
+      timedOutCurrent: false,
       ultCharge: 0,
       ultNeed: bonus.leaderCard?.ult?.chargeNeed || 99,
       shieldCharges: 0,
@@ -485,12 +540,22 @@ export function createEssayDebateController({
     debateTimer = setInterval(() => {
       if (!session || currentView !== "phase1") return;
       if (Date.now() < timeStopUntil) return;
-      session.timeLeft -= 0.1;
+      session.timeLeft = Math.max(0, session.timeLeft - 0.1);
       const tEl = document.getElementById("deb-timer-text");
       const fEl = document.getElementById("deb-timer-fill");
-      if (tEl) tEl.textContent = `⏱️ ${Math.max(0, session.timeLeft).toFixed(1)}s`;
       if (fEl) fEl.style.width = `${Math.max(0, Math.min(100, (session.timeLeft / session.maxTime) * 100))}%`;
-      if (session.timeLeft <= 0) handleSidePick("timeout");
+      if (session.timeLeft <= 0) {
+        if (!session.timedOutCurrent) {
+          session.timedOutCurrent = true;
+          session.timeoutCount += 1;
+        }
+        if (tEl) {
+          tEl.textContent = "⏰ 已超時（本題扣評分，仍可作答）";
+          tEl.classList.add("is-stopped");
+        }
+      } else if (tEl) {
+        tEl.textContent = `⏱️ ${session.timeLeft.toFixed(1)}s`;
+      }
     }, 100);
   }
 
@@ -607,6 +672,7 @@ export function createEssayDebateController({
     }
 
     s.timeLeft = s.maxTime;
+    s.timedOutCurrent = false;
     prepareArgHint();
     renderPhase1();
   }
@@ -831,6 +897,196 @@ export function createEssayDebateController({
     containerEl.querySelector("#deb-back-btn")?.addEventListener("click", () => {
       currentView = "lobby";
       render();
+    });
+  }
+
+  // ===== 📜 Full Exam Case Mode (完整大題實戰：左側完整原題閱讀 × 右側三小題連環解題) =====
+  function startFullCase(fullCase, allDebates) {
+    const subs = (fullCase.subStageIds || [])
+      .map((id) => allDebates.find((d) => d.id === id))
+      .filter(Boolean);
+    if (!subs.length) {
+      showToast("⚠️ 找不到對應小題資料", 2000);
+      return;
+    }
+    fullCaseSession = {
+      fullCase,
+      subs,
+      subIdx: 0,
+      step: "stance", // "stance" | "conclusion" | "review" | "done"
+      chosenStance: null,
+      options: [],
+      results: [], // { sub, stanceConsistent }
+      bonus: getTeamBonuses(),
+    };
+    currentView = "fullcase";
+    render();
+  }
+
+  function renderFullCaseView() {
+    if (!fullCaseSession) return;
+    const fc = fullCaseSession;
+    const curSub = fc.subs[fc.subIdx];
+    const fullFactHtml = esc(fc.fullCase.fullFact).replace(/\n/g, "<br/>");
+
+    let rightHtml = "";
+    if (fc.step === "done") {
+      const okCount = fc.results.filter((r) => r.stanceConsistent).length;
+      const simScore = Math.round((okCount / fc.subs.length) * 75);
+      const stars = okCount === fc.subs.length ? 3 : okCount >= 2 ? 2 : 1;
+      rightHtml = `
+        <div class="cb-result-box">
+          <div class="cb-result-title">🏆 完整大題實戰結算！ ${"★".repeat(stars)}${"☆".repeat(3 - stars)}</div>
+          <div class="cb-result-stats">模擬配分：<strong>${simScore} / 75 分</strong>（三小題邏輯一貫 ${okCount}/${fc.subs.length}）</div>
+          <div class="cb-result-rewards">
+            <span>🪙 熊幣 +${fc.coinGain || 0}</span>
+            ${fc.propGain ? `<span>🎁 日常答題道具：<strong>${esc(fc.propGain)}</strong></span>` : ""}
+          </div>
+          ${fc.subs
+            .map(
+              (sub, i) => `
+            <div class="deb-summary-card" style="margin-top:6px;">
+              <h4>${esc(sub.caseGroup || `第${i + 1}小題`)}：${esc(sub.topic)}</h4>
+              <div class="deb-sum-row is-takeaway">💡 ${esc(sub.summary?.takeaway || "")}</div>
+              <div class="deb-solution-steps"><ol>${(sub.solutionSteps || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ol></div>
+            </div>`
+            )
+            .join("")}
+          <div class="cb-result-actions">
+            <button type="button" id="fc-back-btn" class="primary-btn">🗺️ 返回二試大廳</button>
+          </div>
+        </div>
+      `;
+    } else if (fc.step === "stance") {
+      rightHtml = `
+        <div class="deb-phase-banner is-phase2">
+          <span>📜 第 ${fc.subIdx + 1} / ${fc.subs.length} 小題：${esc(curSub.caseGroup || "")}</span>
+          <button type="button" id="fc-exit-btn" class="cb-retreat-btn">離開</button>
+        </div>
+        <div class="deb-topic-title" style="font-size:1.02rem;">🎯 本小題核心爭點：${esc(curSub.topic)}</div>
+        <p class="deb-p2-prompt">請先對照左側<strong>完整原題</strong>思考後，選擇本小題您要採納的見解立場：</p>
+        <div class="deb-sides-row">
+          <button type="button" class="deb-side-btn is-practice" data-fc-stance="practice">
+            <div class="deb-side-avatar">🏛️ 實務見解</div>
+            <div class="deb-side-label">${esc(curSub.practiceLabel)}</div>
+          </button>
+          <button type="button" class="deb-side-btn is-theory" data-fc-stance="theory">
+            <div class="deb-side-avatar">📚 學說／另一見解</div>
+            <div class="deb-side-label">${esc(curSub.theoryLabel)}</div>
+          </button>
+        </div>
+      `;
+    } else if (fc.step === "conclusion") {
+      const sName = fc.chosenStance === "practice" ? curSub.practiceLabel : curSub.theoryLabel;
+      rightHtml = `
+        <div class="deb-phase-banner is-phase2">
+          <span>⚖️ 第 ${fc.subIdx + 1} / ${fc.subs.length} 小題：選出邏輯一貫的涵攝結論</span>
+          <button type="button" id="fc-exit-btn" class="cb-retreat-btn">離開</button>
+        </div>
+        <div class="deb-topic-mini">您已採納：【${esc(sName)}】</div>
+        <div class="deb-conclusion-list">
+          ${fc.options
+            .map(
+              (opt, i) => `
+            <button type="button" class="deb-conclusion-btn" data-fc-conc="${i}">
+              <span class="cb-bucket-idx">${i === 0 ? "A" : "B"}</span>
+              <span>${esc(opt.text)}</span>
+            </button>`
+            )
+            .join("")}
+        </div>
+      `;
+    } else if (fc.step === "review") {
+      const lastRes = fc.results[fc.results.length - 1];
+      const sum = curSub.summary || {};
+      const lawTags = (sum.lawRefs || []).map((l) => `<span class="deb-law-chip">📜 ${esc(l)}</span>`).join("");
+      rightHtml = `
+        <div class="deb-phase-banner">
+          <span>${lastRes?.stanceConsistent ? "✅ 涵攝邏輯一貫！" : "❌ 涵攝與所採立場矛盾"}</span>
+          <span>第 ${fc.subIdx + 1} / ${fc.subs.length} 小題詳解</span>
+        </div>
+        <div class="deb-summary-card">
+          <h4>🗺️ ${esc(curSub.caseGroup || "")} 完整推論脈絡</h4>
+          <div class="deb-sum-row is-takeaway"><strong>💡 考場一句話：</strong>${esc(sum.takeaway || "")}</div>
+          ${lawTags ? `<div class="deb-law-row">${lawTags}</div>` : ""}
+          <div class="deb-solution-steps">
+            <ol>${(curSub.solutionSteps || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ol>
+          </div>
+          <button type="button" id="fc-next-btn" class="primary-btn" style="margin-top:8px;">
+            ${fc.subIdx + 1 < fc.subs.length ? "➡️ 繼續下一小題" : "🏆 查看本大題總結算"}
+          </button>
+        </div>
+      `;
+    }
+
+    containerEl.innerHTML = `
+      <div class="fc-split-grid">
+        <div class="fc-fact-pane">
+          <div class="fc-fact-header">📜 ${esc(fc.fullCase.title)}（完整原題）</div>
+          <div class="fc-fact-body">${fullFactHtml}</div>
+        </div>
+        <div class="fc-work-pane">${rightHtml}</div>
+      </div>
+    `;
+
+    containerEl.querySelector("#fc-exit-btn")?.addEventListener("click", () => {
+      currentView = "lobby";
+      render();
+    });
+    containerEl.querySelector("#fc-back-btn")?.addEventListener("click", () => {
+      currentView = "lobby";
+      render();
+    });
+    containerEl.querySelectorAll("[data-fc-stance]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        fc.chosenStance = btn.dataset.fcStance;
+        const pair = curSub.stances?.[fc.chosenStance] || { correct: "", wrong: "" };
+        fc.options = [
+          { text: pair.correct, ok: true },
+          { text: pair.wrong, ok: false },
+        ].sort(() => Math.random() - 0.5);
+        fc.step = "conclusion";
+        renderFullCaseView();
+      });
+    });
+    containerEl.querySelectorAll("[data-fc-conc]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const picked = fc.options[Number(btn.dataset.fcConc)];
+        fc.results.push({ sub: curSub, stanceConsistent: Boolean(picked?.ok) });
+        fc.step = "review";
+        renderFullCaseView();
+      });
+    });
+    containerEl.querySelector("#fc-next-btn")?.addEventListener("click", () => {
+      if (fc.subIdx + 1 < fc.subs.length) {
+        fc.subIdx += 1;
+        fc.step = "stance";
+        fc.chosenStance = null;
+        renderFullCaseView();
+      } else {
+        // Grant rewards for completing Full Exam Case
+        const okCount = fc.results.filter((r) => r.stanceConsistent).length;
+        const stars = okCount === fc.subs.length ? 3 : okCount >= 2 ? 2 : 1;
+        const st = getState();
+        const db = ensureDebateState();
+        const prev = db.cleared[fc.fullCase.id] || { stars: 0 };
+        db.cleared[fc.fullCase.id] = { stars: Math.max(prev.stars, stars) };
+        let coins = prev.stars === 0 ? 350 : 120;
+        if (fc.bonus.isU01Leader) coins = Math.round(coins * 1.3);
+        st.coins = (st.coins || 0) + coins;
+        const props = getQuizProps() || [];
+        const p = props[Math.floor(Math.random() * props.length)];
+        if (p) {
+          if (!st.props) st.props = {};
+          st.props[p.id] = (st.props[p.id] || 0) + 1;
+          fc.propGain = p.name || p.id;
+        }
+        fc.coinGain = coins;
+        saveState();
+        renderMain();
+        fc.step = "done";
+        renderFullCaseView();
+      }
     });
   }
 

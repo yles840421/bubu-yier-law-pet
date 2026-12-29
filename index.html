@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon" href="assets/bubu-idle.png" />
   <link rel="manifest" href="manifest.webmanifest" />
 
-  <link rel="stylesheet" href="style.css?v=72" />
+  <link rel="stylesheet" href="style.css?v=73" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body ontouchstart="">
@@ -511,6 +511,13 @@
         <h3>⚙️ 考科與存檔設定</h3>
         <button type="button" id="close-settings" class="close-btn" aria-label="關閉">✕</button>
       </div>
+
+      <section class="settings-section" style="padding-bottom: 10px;">
+        <button type="button" id="open-changelog-btn" class="version-info-btn">
+          <span>📌 目前版本：<strong id="app-version-label">v73</strong></span>
+          <span class="version-info-link">查看各版本更新紀錄 ▸</span>
+        </button>
+      </section>
 
       <section class="settings-section">
         <h4>☁️ Google 帳號雲端存檔</h4>
@@ -1165,6 +1172,17 @@
     </div>
   </div>
 
+  <!-- Full-Screen Version Changelog Modal (v73) -->
+  <div id="changelog-modal" class="modal-backdrop gpub-top-layer" hidden>
+    <div class="modal-card cb-modal-card changelog-modal-card" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3>📋 布布與一二・版本更新紀錄</h3>
+        <button type="button" id="close-changelog-modal" class="close-btn" aria-label="關閉">✕</button>
+      </div>
+      <div id="changelog-list-body" class="cb-modal-body changelog-list-body"></div>
+    </div>
+  </div>
+
   <!-- Full-Screen Cloud Sync Loading Overlay (v63) -->
   <div id="sync-loading-overlay" class="sync-loading-overlay" hidden>
     <div class="sync-loading-box">
@@ -1190,6 +1208,6 @@
 
   <div id="app-toast" class="app-toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="app.js?v=71"></script>
+  <script type="module" src="app.js?v=73"></script>
 </body>
 </html>

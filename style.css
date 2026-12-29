@@ -7230,3 +7230,130 @@ button,
     max-height: 54vh;
   }
 }
+
+/* ===== v73: Version Badge, Changelog Modal & Full Exam Case Split Layout ===== */
+.version-info-btn {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1.5px solid #fde68a;
+  background: linear-gradient(135deg, #fffbeb, #fff);
+  color: #3a271c;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+.version-info-btn:hover {
+  border-color: #f59e0b;
+}
+.version-info-link {
+  color: #b45309;
+  font-weight: 800;
+  font-size: 0.8rem;
+}
+.changelog-list-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.cl-card {
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1.5px solid #e2e8f0;
+  background: #fff;
+}
+.cl-card.is-latest {
+  border-color: #f59e0b;
+  background: linear-gradient(135deg, #fffbeb, #fff);
+}
+.cl-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.cl-ver {
+  font-size: 1rem;
+  font-weight: 900;
+  color: #b45309;
+}
+.cl-date {
+  font-size: 0.78rem;
+  color: #64748b;
+  font-weight: 700;
+}
+.cl-items {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.86rem;
+  color: #334155;
+  line-height: 1.5;
+}
+.deb-submode-bar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.deb-submode-btn {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1.5px solid #cbd5e1;
+  background: #f8fafc;
+  color: #475569;
+  font-weight: 800;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+.deb-submode-btn.is-active {
+  background: #1e293b;
+  color: #fff;
+  border-color: #1e293b;
+}
+.fc-split-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.fc-fact-pane {
+  padding: 16px;
+  border-radius: 14px;
+  background: #fffbeb;
+  border: 2px solid #fcd34d;
+}
+.fc-fact-header {
+  font-size: 0.94rem;
+  font-weight: 900;
+  color: #92400e;
+  margin-bottom: 10px;
+}
+.fc-fact-body {
+  font-size: 0.94rem;
+  line-height: 1.75;
+  color: #1e293b;
+  font-weight: 600;
+}
+.fc-work-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+@media (min-width: 820px) {
+  .fc-split-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+    align-items: start;
+  }
+  .fc-fact-pane {
+    position: sticky;
+    top: 0;
+    max-height: 74vh;
+    overflow-y: auto;
+  }
+}
