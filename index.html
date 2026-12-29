@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon" href="assets/bubu-idle.png" />
   <link rel="manifest" href="manifest.webmanifest" />
 
-  <link rel="stylesheet" href="style.css?v=80" />
+  <link rel="stylesheet" href="style.css?v=81" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body ontouchstart="">
@@ -1168,23 +1168,33 @@
     </div>
   </div>
 
-  <!-- Phase 2 Essay Hub Modal (✍️ 司律二試・申論訓練大廳 v80) -->
+  <!-- Phase 2 Essay Hub Modal (✍️ 司律二試・9 大申論訓練大廳 v81) -->
   <div id="essay-hub-modal" class="modal-backdrop gpub-top-layer" hidden>
     <div class="modal-card cb-modal-card" role="dialog" aria-modal="true">
       <div class="modal-header">
-        <h3>✍️ 司律二試・申論訓練大廳</h3>
+        <h3>✍️ 司律二試・申論訓練大廳（9 大模式）</h3>
         <button type="button" id="close-essay-hub-modal" class="close-btn" aria-label="關閉">✕</button>
       </div>
-      <div class="deb-mode-tabs">
-        <button type="button" id="essay-tab-debate" class="deb-mode-tab is-active">🔥 大題盲測／實務學說</button>
+      <div class="deb-mode-tabs deb-mode-tabs-9">
+        <button type="button" id="essay-tab-debate" class="deb-mode-tab is-active">🔥 大題盲測</button>
+        <button type="button" id="essay-tab-turnabout" class="deb-mode-tab">🎭 逆轉法庭</button>
         <button type="button" id="essay-tab-radar" class="deb-mode-tab">🔍 爭點雷達</button>
-        <button type="button" id="essay-tab-puzzle" class="deb-mode-tab">🧩 三段論法拼圖</button>
-        <button type="button" id="essay-tab-outline" class="deb-mode-tab">✍️ 限時開標 Checklist</button>
+        <button type="button" id="essay-tab-puzzle" class="deb-mode-tab">🧩 三段拼圖</button>
+        <button type="button" id="essay-tab-redpen" class="deb-mode-tab">🩺 紅筆閱卷</button>
+        <button type="button" id="essay-tab-variants" class="deb-mode-tab">🔀 變體模擬</button>
+        <button type="button" id="essay-tab-graph" class="deb-mode-tab">🕸️ 關係圖譜</button>
+        <button type="button" id="essay-tab-outline" class="deb-mode-tab">✍️ 限時開標</button>
+        <button type="button" id="essay-tab-flashcards" class="deb-mode-tab">🧠 考前閃卡</button>
       </div>
       <div id="essay-debate-body" class="cb-modal-body"></div>
+      <div id="essay-turnabout-body" class="cb-modal-body" hidden></div>
       <div id="essay-radar-body" class="cb-modal-body" hidden></div>
       <div id="essay-puzzle-body" class="cb-modal-body" hidden></div>
+      <div id="essay-redpen-body" class="cb-modal-body" hidden></div>
+      <div id="essay-variants-body" class="cb-modal-body" hidden></div>
+      <div id="essay-graph-body" class="cb-modal-body" hidden></div>
       <div id="essay-outline-body" class="cb-modal-body" hidden></div>
+      <div id="essay-flashcards-body" class="cb-modal-body" hidden></div>
     </div>
   </div>
 
@@ -1224,6 +1234,6 @@
 
   <div id="app-toast" class="app-toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="app.js?v=80"></script>
+  <script type="module" src="app.js?v=81"></script>
 </body>
 </html>

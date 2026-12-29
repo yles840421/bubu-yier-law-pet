@@ -30,6 +30,11 @@ import { createEssayDebateController } from "./essay_debate.js?v=77";
 import { createEssayRadarController } from "./essay_radar.js?v=78";
 import { createEssayPuzzleController } from "./essay_puzzle.js?v=79";
 import { createEssayOutlineController } from "./essay_outline.js?v=80";
+import { createEssayTurnaboutController } from "./essay_turnabout.js?v=81";
+import { createEssayRedpenController } from "./essay_redpen.js?v=81";
+import { createEssayVariantsController } from "./essay_variants.js?v=81";
+import { createEssayGraphController } from "./essay_graph.js?v=81";
+import { createEssayFlashcardsController } from "./essay_flashcards.js?v=81";
 import {
   CHEER_STICKERS,
   GUESTBOOK_STAMPS,
@@ -3877,6 +3882,11 @@ function mergeLocalAndCloudState(localSt, cloudSt) {
   if (base.essayRadar) out.essayRadar = base.essayRadar;
   if (base.essayPuzzle) out.essayPuzzle = base.essayPuzzle;
   if (base.essayOutline) out.essayOutline = base.essayOutline;
+  if (base.essayTurnabout) out.essayTurnabout = base.essayTurnabout;
+  if (base.essayRedpen) out.essayRedpen = base.essayRedpen;
+  if (base.essayVariants) out.essayVariants = base.essayVariants;
+  if (base.essayGraph) out.essayGraph = base.essayGraph;
+  if (base.essayFlashcards) out.essayFlashcards = base.essayFlashcards;
   if (base.socialSeen) out.socialSeen = base.socialSeen;
   if (base.mistakeSources) out.mistakeSources = base.mistakeSources;
   return out;
@@ -4182,8 +4192,18 @@ function renderStatutePillsAndDrawer(statutesArr = []) {
 
 async function handleStatuteClick(btn, scopeContainer) {
   if (!btn || !scopeContainer) return;
-  const drawer = scopeContainer.querySelector(".statute-drawer");
-  if (!drawer) return;
+  let drawer = scopeContainer.querySelector(".statute-drawer");
+  if (!drawer) {
+    drawer = document.createElement("div");
+    drawer.className = "statute-drawer";
+    drawer.hidden = true;
+    const anchorBlock = btn.closest(".ta-judge-box, .ta-speech-bubble, .deb-diag-item, .deb-sum-row");
+    if (anchorBlock && anchorBlock.parentNode) {
+      anchorBlock.insertAdjacentElement("afterend", drawer);
+    } else {
+      scopeContainer.appendChild(drawer);
+    }
+  }
   const law = btn.dataset.law;
   const art = btn.dataset.art;
   const key = `${law}::${normalizeArticleKey(art)}`;
@@ -6461,6 +6481,11 @@ async function init() {
         if (latestCloud.essayRadar) state.essayRadar = latestCloud.essayRadar;
         if (latestCloud.essayPuzzle) state.essayPuzzle = latestCloud.essayPuzzle;
         if (latestCloud.essayOutline) state.essayOutline = latestCloud.essayOutline;
+        if (latestCloud.essayTurnabout) state.essayTurnabout = latestCloud.essayTurnabout;
+        if (latestCloud.essayRedpen) state.essayRedpen = latestCloud.essayRedpen;
+        if (latestCloud.essayVariants) state.essayVariants = latestCloud.essayVariants;
+        if (latestCloud.essayGraph) state.essayGraph = latestCloud.essayGraph;
+        if (latestCloud.essayFlashcards) state.essayFlashcards = latestCloud.essayFlashcards;
         if (latestCloud.socialSeen) state.socialSeen = latestCloud.socialSeen;
         if (latestCloud.mistakeSources) state.mistakeSources = latestCloud.mistakeSources;
         try {
@@ -6497,7 +6522,7 @@ async function init() {
     todayKey,
   });
 
-  // v80: Initialize Phase 2 Essay Hub Modal (✍️ 申論：大辯論/盲測 ＋ 爭點雷達 ＋ 三段論法拼圖 ＋ 限時開標 Checklist)
+  // v81: Initialize Phase 2 Essay Hub Modal (✍️ 申論：9 大全科通用二試模式)
   const essayCommonDeps = {
     getState: () => state,
     saveState,
@@ -6511,28 +6536,27 @@ async function init() {
     handleStatuteClick,
     linkifyStatutes: typeof linkifyStatutesInText === "function" ? linkifyStatutesInText : null,
   };
-  const essayDebateCtrl = createEssayDebateController({
-    ...essayCommonDeps,
-    containerEl: document.getElementById("essay-debate-body"),
-  });
-  const essayRadarCtrl = createEssayRadarController({
-    ...essayCommonDeps,
-    containerEl: document.getElementById("essay-radar-body"),
-  });
-  const essayPuzzleCtrl = createEssayPuzzleController({
-    ...essayCommonDeps,
-    containerEl: document.getElementById("essay-puzzle-body"),
-  });
-  const essayOutlineCtrl = createEssayOutlineController({
-    ...essayCommonDeps,
-    containerEl: document.getElementById("essay-outline-body"),
-  });
+  const essayDebateCtrl = createEssayDebateController({ ...essayCommonDeps, containerEl: document.getElementById("essay-debate-body") });
+  const essayTurnaboutCtrl = createEssayTurnaboutController({ ...essayCommonDeps, containerEl: document.getElementById("essay-turnabout-body") });
+  const essayRadarCtrl = createEssayRadarController({ ...essayCommonDeps, containerEl: document.getElementById("essay-radar-body") });
+  const essayPuzzleCtrl = createEssayPuzzleController({ ...essayCommonDeps, containerEl: document.getElementById("essay-puzzle-body") });
+  const essayRedpenCtrl = createEssayRedpenController({ ...essayCommonDeps, containerEl: document.getElementById("essay-redpen-body") });
+  const essayVariantsCtrl = createEssayVariantsController({ ...essayCommonDeps, containerEl: document.getElementById("essay-variants-body") });
+  const essayGraphCtrl = createEssayGraphController({ ...essayCommonDeps, containerEl: document.getElementById("essay-graph-body") });
+  const essayOutlineCtrl = createEssayOutlineController({ ...essayCommonDeps, containerEl: document.getElementById("essay-outline-body") });
+  const essayFlashcardsCtrl = createEssayFlashcardsController({ ...essayCommonDeps, containerEl: document.getElementById("essay-flashcards-body") });
+
   const essayModal = document.getElementById("essay-hub-modal");
   const essayTabs = {
     debate: { tab: document.getElementById("essay-tab-debate"), body: document.getElementById("essay-debate-body"), ctrl: essayDebateCtrl },
+    turnabout: { tab: document.getElementById("essay-tab-turnabout"), body: document.getElementById("essay-turnabout-body"), ctrl: essayTurnaboutCtrl },
     radar: { tab: document.getElementById("essay-tab-radar"), body: document.getElementById("essay-radar-body"), ctrl: essayRadarCtrl },
     puzzle: { tab: document.getElementById("essay-tab-puzzle"), body: document.getElementById("essay-puzzle-body"), ctrl: essayPuzzleCtrl },
+    redpen: { tab: document.getElementById("essay-tab-redpen"), body: document.getElementById("essay-redpen-body"), ctrl: essayRedpenCtrl },
+    variants: { tab: document.getElementById("essay-tab-variants"), body: document.getElementById("essay-variants-body"), ctrl: essayVariantsCtrl },
+    graph: { tab: document.getElementById("essay-tab-graph"), body: document.getElementById("essay-graph-body"), ctrl: essayGraphCtrl },
     outline: { tab: document.getElementById("essay-tab-outline"), body: document.getElementById("essay-outline-body"), ctrl: essayOutlineCtrl },
+    flashcards: { tab: document.getElementById("essay-tab-flashcards"), body: document.getElementById("essay-flashcards-body"), ctrl: essayFlashcardsCtrl },
   };
 
   const showEssayTab = (which) => {
@@ -8075,6 +8099,18 @@ setTimeout(async () => {
 
 // ===== v73: Version Info & Full-Screen Changelog Modal =====
 const APP_CHANGELOG = [
+  {
+    ver: "v81",
+    date: "2026-12-29",
+    items: [
+      "「✍️ 申論」大廳一口氣擴充至完整 9 大全科通用二試模式，全新上線五大模式：",
+      "🎭【逆轉法庭（主張→抗辯→再抗辯）】：化身律師與對造展開多回合攻防，每回合從手牌選出最精準的法律攻防武器，內建法感血條、Combo 連擊、52 卡牌大招（提示／刪錯／回血）與戰報法條全文展開",
+      "🩺【紅筆閱卷官（擬答抓蟲批改）】：化身心目中的典試委員，逐句審閱考生擬答並用紅筆揪出「法條誤用、要件漏涵攝、計算錯誤、學說實務混淆」，即時對照出題評分要點與正確修訂版",
+      "🔀【變體題模擬器（改一個事實會怎樣？）】：鎖定 109 年國考經典原題，每次微調 1 個關鍵事實（例如靠行改借牌、拋棄改僅免除、過失比例變動等共 8 題），專治死背擬答、訓練看穿要件翻轉的實戰反應",
+      "🕸️【案情關係圖譜（人物／時間軸填空）】：以互動式 SVG 視覺化呈現複雜多角法律關係與時序箭頭，逐一補齊空白節點與法律效果標籤，練就考場 30 秒畫出關係圖的真功夫",
+      "🧠【考前防遺忘閃卡（Anki 間隔重複）】：自動收割《司律二試題庫》全部 49 道實務 vs 學說與爭點（未來擴充科目自動同步加入），支援「忘記／模糊／秒答」間隔排程、科目篩選與正面反面點擊法條全文展開",
+    ],
+  },
   {
     ver: "v80",
     date: "2026-12-29",
