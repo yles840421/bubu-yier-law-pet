@@ -26,7 +26,7 @@ import {
   reclaimCloudSession,
 } from "./firebase_sync.js?v=68";
 import { initCourtBattle } from "./court_battle.js?v=71";
-import { createEssayDebateController } from "./essay_debate.js?v=75";
+import { createEssayDebateController } from "./essay_debate.js?v=76";
 import {
   CHEER_STICKERS,
   GUESTBOOK_STAMPS,
@@ -8043,6 +8043,15 @@ setTimeout(async () => {
 
 // ===== v73: Version Info & Full-Screen Changelog Modal =====
 const APP_CHANGELOG = [
+  {
+    ver: "v76",
+    date: "2026-12-29",
+    items: [
+      "二試「完整大題實戰」升級為【盲測不破梗＋不卡關】模式：作答過程完全不顯示對錯，選完直接進下一步，最後一次展開逐層批改診斷表",
+      "實作【多路線邏輯一貫評分】：實務派（路線 A）與學說派（路線 B）皆為合法路線，只要後續請求權與爭點理由與所選立場前後一貫即可拿滿分",
+      "109 年《民法與民事訴訟法（一）》全套 6 小題全面升級為雙路線邏輯推演，並同步更新 Google 試算表總表",
+    ],
+  },
   {
     ver: "v75",
     date: "2026-12-29",

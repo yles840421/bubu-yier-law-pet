@@ -80,7 +80,7 @@ export function createEssayDebateController({
 
   async function ensureDebatesLoaded() {
     if (debatesCache && fullCasesCache) return { debates: debatesCache, fullCases: fullCasesCache };
-    const res = await fetch("data/essay_debates.json?v=75");
+    const res = await fetch("data/essay_debates.json?v=76");
     if (!res.ok) throw new Error("無法載入二試大辯論題庫");
     const data = await res.json();
     debatesCache = Array.isArray(data) ? data : data.debates || [];
@@ -942,7 +942,7 @@ export function createEssayDebateController({
     });
   }
 
-  // ===== 📜 Full Exam Case Mode (v75: 4-Step Guided Legal Reasoning Chain — 不破梗層層推演！) =====
+  // ===== 📜 Full Exam Case Mode (v76: Blind-Test No-Spoiler + Multi-Route Logical Consistency Grading) =====
   function startFullCase(fullCase, allDebates) {
     const subs = (fullCase.subStageIds || [])
       .map((id) => allDebates.find((d) => d.id === id))
@@ -958,13 +958,79 @@ export function createEssayDebateController({
       step: "verdict", // "verdict" | "claims" | "issue_yn" | "issue_reason" | "review" | "done"
       issueIdx: 0,
       selectedClaims: new Set(),
-      stepFeedback: "",
+      curAnswers: { verdictIdx: -1, route: "A", claims: [], issues: [] },
+      subReports: [], // graded report per sub-question
       totalChecks: 0,
       correctChecks: 0,
       bonus: getTeamBonuses(),
     };
     currentView = "fullcase";
     render();
+  }
+
+  function gradeCurrentSubQuestion(curSub, ans) {
+    const chain = curSub?.reasoningChain;
+    const rows = [];
+    let checks = 0;
+    let ok = 0;
+    if (!chain) return { rows, checks, ok, routeName: "" };
+
+    // Step 1: Verdict & Route
+    const vOpt = chain.verdict.options[ans.verdictIdx];
+    const route = vOpt?.route || "WRONG";
+    const evalRoute = route === "A" || route === "B" ? route : "A";
+    checks += 1;
+    const vOk = route === "A" || route === "B";
+    if (vOk) ok += 1;
+    rows.push({
+      label: "Step 1｜結論立場",
+      picked: vOpt?.text || "未作答",
+      ok: vOk,
+      note: vOk ? `✅ 採納【${vOpt.routeName}】— ${vOpt.why}` : `❌ ${vOpt?.why || "結論方向有誤"}`,
+    });
+
+    // Step 2: Claims
+    const cOpts = chain.claims.options || [];
+    const expectedClaims = cOpts.map((o, i) => ((o.validFor || []).includes(evalRoute) ? i : -1)).filter((i) => i >= 0);
+    const pickedClaims = [...(ans.claims || [])].sort((a, b) => a - b);
+    const cOk = expectedClaims.length === pickedClaims.length && expectedClaims.every((v, i) => v === pickedClaims[i]);
+    checks += 1;
+    if (cOk) ok += 1;
+    const pickedNames = pickedClaims.map((i) => cOpts[i]?.text?.split("（")[0] || "").join("、") || "未勾選";
+    const expectedNames = expectedClaims.map((i) => cOpts[i]?.text?.split("（")[0] || "").join("、");
+    rows.push({
+      label: "Step 2｜請求權基礎",
+      picked: pickedNames,
+      ok: cOk,
+      note: cOk ? "✅ 本路線必備法條全數命中！" : `❌ 本路線應勾選：${expectedNames}`,
+    });
+
+    // Step 3: Issues (Yes/No + Reason consistency with evalRoute)
+    (chain.issues || []).forEach((iss, idx) => {
+      const uIss = ans.issues[idx] || {};
+      const expYn = iss.validYn?.[evalRoute] || "yes";
+      const ynOk = uIss.yn === expYn;
+      checks += 1;
+      if (ynOk) ok += 1;
+
+      const rOpt = iss.reasons?.[uIss.reasonIdx];
+      const rOk = Boolean(rOpt && (rOpt.validFor || []).includes(evalRoute));
+      checks += 1;
+      if (rOk) ok += 1;
+
+      const bestReason = iss.reasons?.find((x) => (x.validFor || []).includes(evalRoute));
+      rows.push({
+        label: `Step 3｜${iss.title}`,
+        picked: `判斷：${uIss.yn === "yes" ? "是" : "否"} ／ 理由：${(rOpt?.text || "").slice(0, 38)}…`,
+        ok: ynOk && rOk,
+        note:
+          ynOk && rOk
+            ? `✅ 與您所選路線邏輯完全一貫！${rOpt?.why || ""}`
+            : `❌ 與本路線出現矛盾！本路線應判斷「${expYn === "yes" ? "是" : "否"}」，並採理由：「${bestReason?.text || ""}」`,
+      });
+    });
+
+    return { rows, checks, ok, routeName: vOpt?.routeName || "" };
   }
 
   function renderFullCaseView() {
@@ -982,8 +1048,8 @@ export function createEssayDebateController({
       const stars = ratio >= 0.85 ? 3 : ratio >= 0.6 ? 2 : 1;
       rightHtml = `
         <div class="cb-result-box">
-          <div class="cb-result-title">🏆 完整大題推演結算！ ${"★".repeat(stars)}${"☆".repeat(3 - stars)}</div>
-          <div class="cb-result-stats">模擬配分：<strong>${simScore} / 75 分</strong>（各層推演正確 ${fc.correctChecks}/${fc.totalChecks}）</div>
+          <div class="cb-result-title">🏆 完整大題盲測總結算！ ${"★".repeat(stars)}${"☆".repeat(3 - stars)}</div>
+          <div class="cb-result-stats">模擬配分：<strong>${simScore} / 75 分</strong>（全大題邏輯一貫命中 ${fc.correctChecks}/${fc.totalChecks}）</div>
           <div class="cb-result-rewards">
             <span>🪙 熊幣 +${fc.coinGain || 0}</span>
             ${fc.propGain ? `<span>🎁 日常答題道具：<strong>${esc(fc.propGain)}</strong></span>` : ""}
@@ -1007,12 +1073,11 @@ export function createEssayDebateController({
     } else if (fc.step === "verdict" && chain?.verdict) {
       rightHtml = `
         <div class="deb-phase-banner is-phase2">
-          <span>📜 第 ${fc.subIdx + 1} / ${fc.subs.length} 小題・Step 1：結論立場定調</span>
+          <span>📜 第 ${fc.subIdx + 1} / ${fc.subs.length} 小題・Step 1：結論立場（盲測不破梗）</span>
           <button type="button" id="fc-exit-btn" class="cb-retreat-btn">離開</button>
         </div>
         <div class="deb-fact-panel"><div class="deb-fact-text">${esc(qPrompt)}</div></div>
-        <p class="deb-p2-prompt"><strong>${esc(chain.verdict.question)}</strong></p>
-        ${fc.stepFeedback ? `<div class="cb-wrong-tip">${esc(fc.stepFeedback)}</div>` : ""}
+        <p class="deb-p2-prompt"><strong>${esc(chain.verdict.question)}</strong><br/><span style="font-size:0.78rem;color:#64748b;">（提示：實務說與學說路線皆可選擇，只要後續推論邏輯一貫即可滿分！）</span></p>
         <div class="deb-conclusion-list">
           ${chain.verdict.options
             .map(
@@ -1033,7 +1098,6 @@ export function createEssayDebateController({
         </div>
         <div class="deb-fact-panel"><div class="deb-fact-text">${esc(qPrompt)}</div></div>
         <p class="deb-p2-prompt"><strong>${esc(chain.claims.question)}</strong></p>
-        ${fc.stepFeedback ? `<div class="cb-wrong-tip">${esc(fc.stepFeedback)}</div>` : ""}
         <div class="deb-conclusion-list">
           ${chain.claims.options
             .map((opt, i) => {
@@ -1046,18 +1110,17 @@ export function createEssayDebateController({
             })
             .join("")}
         </div>
-        <button type="button" id="fc-submit-claims-btn" class="primary-btn" style="margin-top:6px;">✅ 確認送出請求權基礎</button>
+        <button type="button" id="fc-submit-claims-btn" class="primary-btn" style="margin-top:6px;">➡️ 下一步：進入爭點涵攝</button>
       `;
     } else if (fc.step === "issue_yn" && chain?.issues?.[fc.issueIdx]) {
       const iss = chain.issues[fc.issueIdx];
       rightHtml = `
         <div class="deb-phase-banner is-phase2">
-          <span>🔍 Step 3（爭點 ${fc.issueIdx + 1}/${chain.issues.length}）：先判斷是／否</span>
+          <span>🔍 Step 3（爭點 ${fc.issueIdx + 1}/${chain.issues.length}）：判斷是／否</span>
           <button type="button" id="fc-exit-btn" class="cb-retreat-btn">離開</button>
         </div>
         <div class="deb-topic-title" style="font-size:1.02rem;">${esc(iss.title)}</div>
         <p class="deb-p2-prompt">${esc(iss.ynQuestion)}</p>
-        ${fc.stepFeedback ? `<div class="cb-wrong-tip">${esc(fc.stepFeedback)}</div>` : ""}
         <div class="deb-sides-row">
           <button type="button" class="deb-side-btn is-practice" data-fc-yn="yes"><div class="deb-side-avatar">⭕ 是（肯定）</div></button>
           <button type="button" class="deb-side-btn is-theory" data-fc-yn="no"><div class="deb-side-avatar">❌ 否（否定）</div></button>
@@ -1067,18 +1130,17 @@ export function createEssayDebateController({
       const iss = chain.issues[fc.issueIdx];
       rightHtml = `
         <div class="deb-phase-banner is-phase2">
-          <span>🔍 Step 3（爭點 ${fc.issueIdx + 1}/${chain.issues.length}）：選擇正確涵攝理由</span>
+          <span>🔍 Step 3（爭點 ${fc.issueIdx + 1}/${chain.issues.length}）：選擇與立場一致之理由</span>
           <button type="button" id="fc-exit-btn" class="cb-retreat-btn">離開</button>
         </div>
         <div class="deb-topic-title" style="font-size:1rem;">${esc(iss.title)}</div>
         <p class="deb-p2-prompt"><strong>${esc(iss.reasonQuestion)}</strong></p>
-        ${fc.stepFeedback ? `<div class="cb-wrong-tip">${esc(fc.stepFeedback)}</div>` : ""}
         <div class="deb-conclusion-list">
           ${iss.reasons
             .map(
               (r, i) => `
             <button type="button" class="deb-conclusion-btn" data-fc-reason="${i}">
-              <span class="cb-bucket-idx">${i === 0 ? "A" : "B"}</span>
+              <span class="cb-bucket-idx">${String.fromCharCode(65 + i)}</span>
               <span>${esc(r.text)}</span>
             </button>`
             )
@@ -1086,11 +1148,23 @@ export function createEssayDebateController({
         </div>
       `;
     } else {
+      const report = fc.subReports[fc.subIdx] || { rows: [], checks: 0, ok: 0, routeName: "" };
       const sum = curSub.summary || {};
       rightHtml = `
         <div class="deb-phase-banner">
-          <span>🎉 本小題所有爭點釐清完畢！</span>
-          <span>第 ${fc.subIdx + 1} / ${fc.subs.length} 小題詳解</span>
+          <span>📋 第 ${fc.subIdx + 1} / ${fc.subs.length} 小題・盲測批改結果（${report.ok}/${report.checks} 一貫）</span>
+        </div>
+        <div class="deb-diag-list">
+          ${report.rows
+            .map(
+              (r) => `
+            <div class="deb-diag-item${r.ok ? " is-ok" : " is-err"}">
+              <div class="deb-diag-head">${esc(r.label)}</div>
+              <div class="deb-diag-picked">你的選擇：${esc(r.picked)}</div>
+              <div class="deb-diag-note">${esc(r.note)}</div>
+            </div>`
+            )
+            .join("")}
         </div>
         <div class="deb-summary-card">
           <h4>🗺️ ${esc(curSub.caseGroup || "")} 詳解重點整理（點擊法條展開全文）</h4>
@@ -1125,18 +1199,15 @@ export function createEssayDebateController({
       render();
     });
 
+    // Blind-test: record choice and advance immediately without spoiling!
     containerEl.querySelectorAll("[data-fc-verdict]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const opt = chain.verdict.options[Number(btn.dataset.fcVerdict)];
-        fc.totalChecks += 1;
-        if (opt?.isCorrect) {
-          fc.correctChecks += 1;
-          fc.stepFeedback = `✅ ${opt.why}`;
-          fc.selectedClaims = new Set();
-          fc.step = "claims";
-        } else {
-          fc.stepFeedback = `❌ ${opt?.why || "再想一下本小題的結論方向喔！"}`;
-        }
+        const idx = Number(btn.dataset.fcVerdict);
+        const opt = chain.verdict.options[idx];
+        fc.curAnswers.verdictIdx = idx;
+        fc.curAnswers.route = opt?.route || "WRONG";
+        fc.selectedClaims = new Set();
+        fc.step = "claims";
         renderFullCaseView();
       });
     });
@@ -1151,59 +1222,41 @@ export function createEssayDebateController({
     });
 
     containerEl.querySelector("#fc-submit-claims-btn")?.addEventListener("click", () => {
-      const opts = chain.claims.options;
-      const expected = opts.map((o, i) => (o.isCorrect ? i : -1)).filter((i) => i >= 0);
-      const picked = Array.from(fc.selectedClaims).sort((a, b) => a - b);
-      const allOk = expected.length === picked.length && expected.every((v, idx) => v === picked[idx]);
-      fc.totalChecks += 1;
-      if (allOk) {
-        fc.correctChecks += 1;
-        fc.stepFeedback = "✅ 請求權基礎完全命中！進入逐一爭點涵攝！";
-        fc.issueIdx = 0;
-        fc.step = "issue_yn";
-      } else {
-        const wrongPicked = picked.find((i) => !opts[i]?.isCorrect);
-        const missed = expected.find((i) => !fc.selectedClaims.has(i));
-        fc.stepFeedback =
-          wrongPicked !== undefined
-            ? `❌ 誤選了混淆項：${opts[wrongPicked].why}`
-            : `❌ 漏選了關鍵請求權：${opts[missed]?.why || "請再檢查！"}`;
+      fc.curAnswers.claims = Array.from(fc.selectedClaims);
+      fc.curAnswers.issues = [];
+      fc.issueIdx = 0;
+      fc.step = chain.issues?.length ? "issue_yn" : "review";
+      if (fc.step === "review") {
+        const rep = gradeCurrentSubQuestion(curSub, fc.curAnswers);
+        fc.subReports[fc.subIdx] = rep;
+        fc.totalChecks += rep.checks;
+        fc.correctChecks += rep.ok;
       }
       renderFullCaseView();
     });
 
     containerEl.querySelectorAll("[data-fc-yn]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const iss = chain.issues[fc.issueIdx];
-        const picked = btn.dataset.fcYn;
-        fc.totalChecks += 1;
-        if (picked === iss.correctYn) {
-          fc.correctChecks += 1;
-          fc.stepFeedback = "✅ 判斷正確！請接著選出正確的法理涵攝理由：";
-          fc.step = "issue_reason";
-        } else {
-          fc.stepFeedback = "❌ 這個爭點的結論方向不對喔，請對照左側原題再想一次！";
-        }
+        fc.curAnswers.issues[fc.issueIdx] = { yn: btn.dataset.fcYn, reasonIdx: -1 };
+        fc.step = "issue_reason";
         renderFullCaseView();
       });
     });
 
     containerEl.querySelectorAll("[data-fc-reason]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const iss = chain.issues[fc.issueIdx];
-        const r = iss.reasons[Number(btn.dataset.fcReason)];
-        fc.totalChecks += 1;
-        if (r?.isCorrect) {
-          fc.correctChecks += 1;
-          fc.stepFeedback = `✅ ${r.why}`;
-          if (fc.issueIdx + 1 < chain.issues.length) {
-            fc.issueIdx += 1;
-            fc.step = "issue_yn";
-          } else {
-            fc.step = "review";
-          }
+        const idx = Number(btn.dataset.fcReason);
+        if (!fc.curAnswers.issues[fc.issueIdx]) fc.curAnswers.issues[fc.issueIdx] = {};
+        fc.curAnswers.issues[fc.issueIdx].reasonIdx = idx;
+        if (fc.issueIdx + 1 < chain.issues.length) {
+          fc.issueIdx += 1;
+          fc.step = "issue_yn";
         } else {
-          fc.stepFeedback = `❌ ${r?.why || "涵攝理由不正確，請再試一次！"}`;
+          const rep = gradeCurrentSubQuestion(curSub, fc.curAnswers);
+          fc.subReports[fc.subIdx] = rep;
+          fc.totalChecks += rep.checks;
+          fc.correctChecks += rep.ok;
+          fc.step = "review";
         }
         renderFullCaseView();
       });
@@ -1215,7 +1268,7 @@ export function createEssayDebateController({
         fc.step = "verdict";
         fc.issueIdx = 0;
         fc.selectedClaims = new Set();
-        fc.stepFeedback = "";
+        fc.curAnswers = { verdictIdx: -1, route: "A", claims: [], issues: [] };
         renderFullCaseView();
       } else {
         const ratio = fc.totalChecks > 0 ? fc.correctChecks / fc.totalChecks : 1;
