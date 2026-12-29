@@ -7415,3 +7415,104 @@ button,
   color: #1e293b;
   margin-top: 3px;
 }
+
+/* ===== v77: Dynamic 管見以為 Draft, Partial Credit & Multi-View Structured Solution ===== */
+.deb-diag-item.is-partial {
+  border-color: #fbbf24;
+  background: #fffbeb;
+}
+.deb-draft-box {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #f5f3ff, #ffffff);
+  border: 1.5px solid #c4b5fd;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.deb-draft-box h4 {
+  margin: 0;
+  font-size: 0.9rem;
+  color: #5b21b6;
+}
+.deb-draft-seg {
+  padding: 8px 10px;
+  border-radius: 10px;
+  border-left: 4px solid #cbd5e1;
+  background: #fff;
+  font-size: 0.82rem;
+  line-height: 1.55;
+}
+.deb-draft-seg.is-ok {
+  border-left-color: #10b981;
+}
+.deb-draft-seg.is-partial {
+  border-left-color: #f59e0b;
+}
+.deb-draft-seg.is-err {
+  border-left-color: #ef4444;
+}
+.deb-draft-text {
+  color: #0f172a;
+  font-weight: 700;
+}
+.deb-draft-comment {
+  margin-top: 3px;
+  font-size: 0.76rem;
+  color: #475569;
+  font-weight: 800;
+}
+.deb-claim-details {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.deb-claim-row {
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.8);
+  border: 1px solid #e2e8f0;
+  font-size: 0.78rem;
+}
+.deb-claim-row.is-miss,
+.deb-claim-row.is-err {
+  border-color: #fca5a5;
+  background: #fff5f5;
+}
+.deb-claim-why {
+  color: #475569;
+  margin-top: 2px;
+}
+.deb-ss-block {
+  margin-top: 6px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  font-size: 0.82rem;
+  line-height: 1.55;
+}
+.deb-ss-block h5 {
+  margin: 0 0 6px;
+  font-size: 0.85rem;
+  color: #0f172a;
+}
+.deb-ss-block ol {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.deb-ss-view {
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: #f8fafc;
+  margin-bottom: 6px;
+}
+.deb-ss-block.is-opinion {
+  background: #fffbeb;
+  border-color: #fde68a;
+  color: #78350f;
+}

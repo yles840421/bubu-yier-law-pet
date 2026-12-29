@@ -80,7 +80,7 @@ export function createEssayDebateController({
 
   async function ensureDebatesLoaded() {
     if (debatesCache && fullCasesCache) return { debates: debatesCache, fullCases: fullCasesCache };
-    const res = await fetch("data/essay_debates.json?v=76");
+    const res = await fetch("data/essay_debates.json?v=77");
     if (!res.ok) throw new Error("無法載入二試大辯論題庫");
     const data = await res.json();
     debatesCache = Array.isArray(data) ? data : data.debates || [];
@@ -971,9 +971,10 @@ export function createEssayDebateController({
   function gradeCurrentSubQuestion(curSub, ans) {
     const chain = curSub?.reasoningChain;
     const rows = [];
+    const draftParts = [];
     let checks = 0;
     let ok = 0;
-    if (!chain) return { rows, checks, ok, routeName: "" };
+    if (!chain) return { rows, draftParts, checks, ok, route: "A", routeName: "" };
 
     // Step 1: Verdict & Route
     const vOpt = chain.verdict.options[ans.verdictIdx];
@@ -986,51 +987,136 @@ export function createEssayDebateController({
       label: "Step 1｜結論立場",
       picked: vOpt?.text || "未作答",
       ok: vOk,
+      partial: false,
       note: vOk ? `✅ 採納【${vOpt.routeName}】— ${vOpt.why}` : `❌ ${vOpt?.why || "結論方向有誤"}`,
     });
-
-    // Step 2: Claims
-    const cOpts = chain.claims.options || [];
-    const expectedClaims = cOpts.map((o, i) => ((o.validFor || []).includes(evalRoute) ? i : -1)).filter((i) => i >= 0);
-    const pickedClaims = [...(ans.claims || [])].sort((a, b) => a - b);
-    const cOk = expectedClaims.length === pickedClaims.length && expectedClaims.every((v, i) => v === pickedClaims[i]);
-    checks += 1;
-    if (cOk) ok += 1;
-    const pickedNames = pickedClaims.map((i) => cOpts[i]?.text?.split("（")[0] || "").join("、") || "未勾選";
-    const expectedNames = expectedClaims.map((i) => cOpts[i]?.text?.split("（")[0] || "").join("、");
-    rows.push({
-      label: "Step 2｜請求權基礎",
-      picked: pickedNames,
-      ok: cOk,
-      note: cOk ? "✅ 本路線必備法條全數命中！" : `❌ 本路線應勾選：${expectedNames}`,
+    draftParts.push({
+      tag: "立場結論",
+      text: `管見以為，本小題應認：「${vOpt?.text || "（未作答）"}」。`,
+      status: vOk ? "ok" : "err",
+      comment: vOk ? `能自圓其說（採${vOpt.routeName}）` : `結論有誤：${vOpt?.why || ""}`,
     });
 
-    // Step 3: Issues (Yes/No + Reason consistency with evalRoute)
+    // Step 2: Claims — fractional scoring + per-option why breakdown!
+    const cOpts = chain.claims.options || [];
+    const pickedSet = new Set(ans.claims || []);
+    const expectedIdxs = cOpts.map((o, i) => ((o.validFor || []).includes(evalRoute) ? i : -1)).filter((i) => i >= 0);
+    let claimHit = 0;
+    let claimWrongPick = 0;
+    const claimDetails = cOpts.map((o, i) => {
+      const shouldPick = expectedIdxs.includes(i);
+      const didPick = pickedSet.has(i);
+      if (shouldPick && didPick) {
+        claimHit += 1;
+        return { status: "ok", icon: "✅", label: `${o.text}（已命中）`, why: o.why || "" };
+      }
+      if (shouldPick && !didPick) {
+        return { status: "miss", icon: "❌", label: `${o.text}（漏選）`, why: o.why || "" };
+      }
+      if (!shouldPick && didPick) {
+        claimWrongPick += 1;
+        return { status: "err", icon: "⚠️", label: `${o.text}（誤選）`, why: o.why || "" };
+      }
+      return { status: "skip", icon: "➖", label: `${o.text}（正確排除）`, why: o.why || "" };
+    });
+    const denom = Math.max(1, expectedIdxs.length);
+    const claimScoreRatio = Math.max(0, (claimHit - claimWrongPick * 0.5) / denom);
+    checks += 1;
+    ok += Number(claimScoreRatio.toFixed(2));
+    const cFullOk = claimHit === expectedIdxs.length && claimWrongPick === 0;
+    const pickedNames = Array.from(pickedSet).map((i) => cOpts[i]?.text?.split("（")[0] || "").join("、") || "未勾選";
+    rows.push({
+      label: `Step 2｜請求權基礎（命中 ${claimHit}/${expectedIdxs.length}${claimWrongPick ? `・誤選 ${claimWrongPick}` : ""}）`,
+      picked: pickedNames,
+      ok: cFullOk,
+      partial: !cFullOk && claimScoreRatio > 0,
+      claimDetails,
+      note: cFullOk ? "✅ 本路線必備請求權與核心條文全數命中！" : "請詳閱下方逐條說明，確認漏選或誤選之法條理由：",
+    });
+    draftParts.push({
+      tag: "請求權基礎",
+      text: `本小題核心請求權與條文為：${pickedNames}。`,
+      status: cFullOk ? "ok" : claimScoreRatio > 0 ? "partial" : "err",
+      comment: cFullOk
+        ? "法條援引完整正確"
+        : `命中 ${claimHit}/${expectedIdxs.length} 條${claimWrongPick ? `，誤選 ${claimWrongPick} 個混淆項` : ""}`,
+    });
+
+    // Step 3: Issues — independent validity (partial credit even if Step 1 was WRONG!) + route consistency
     (chain.issues || []).forEach((iss, idx) => {
       const uIss = ans.issues[idx] || {};
-      const expYn = iss.validYn?.[evalRoute] || "yes";
-      const ynOk = uIss.yn === expYn;
-      checks += 1;
-      if (ynOk) ok += 1;
-
       const rOpt = iss.reasons?.[uIss.reasonIdx];
-      const rOk = Boolean(rOpt && (rOpt.validFor || []).includes(evalRoute));
-      checks += 1;
-      if (rOk) ok += 1;
+      const validRoutesForThisIssue = ["A", "B"].filter((rt) => {
+        const expYn = iss.validYn?.[rt];
+        return expYn && uIss.yn === expYn && rOpt && (rOpt.validFor || []).includes(rt);
+      });
 
+      const matchesChosenRoute = validRoutesForThisIssue.includes(evalRoute) && vOk;
+      const isSelfConsistentValidView = validRoutesForThisIssue.length > 0;
+
+      checks += 1;
+      if (matchesChosenRoute) {
+        ok += 1;
+      } else if (isSelfConsistentValidView) {
+        ok += 0.5; // Independent partial credit!
+      }
+
+      const expYnForEval = iss.validYn?.[evalRoute] || "yes";
       const bestReason = iss.reasons?.find((x) => (x.validFor || []).includes(evalRoute));
+      let note = "";
+      let draftStatus = "err";
+      let draftComment = "";
+      if (matchesChosenRoute) {
+        note = `✅ 與您所選路線邏輯完全一貫！${rOpt?.why || ""}`;
+        draftStatus = "ok";
+        draftComment = `能自圓其說（與立場一貫）`;
+      } else if (isSelfConsistentValidView) {
+        const matchedLabel = validRoutesForThisIssue.includes("B") ? "學說／另一見解" : "實務見解";
+        note = `⚠️ 本爭點您採【${matchedLabel}】之論證本身能自圓其說（給予半對／部分分數！），惟與您 Step 1 結論未完全一致。${rOpt?.why || ""}`;
+        draftStatus = "partial";
+        draftComment = `此段論述能自圓其說（符合${matchedLabel}，給部分分數），但與 Step 1 立場有落差`;
+      } else {
+        note = `❌ 此段推論有誤！依本路線應判斷「${expYnForEval === "yes" ? "是" : "否"}」，並採理由：「${bestReason?.text || ""}」`;
+        draftStatus = "err";
+        draftComment = `邏輯有誤：${rOpt?.why || "與法理要件不符"}`;
+      }
+
       rows.push({
         label: `Step 3｜${iss.title}`,
-        picked: `判斷：${uIss.yn === "yes" ? "是" : "否"} ／ 理由：${(rOpt?.text || "").slice(0, 38)}…`,
-        ok: ynOk && rOk,
-        note:
-          ynOk && rOk
-            ? `✅ 與您所選路線邏輯完全一貫！${rOpt?.why || ""}`
-            : `❌ 與本路線出現矛盾！本路線應判斷「${expYn === "yes" ? "是" : "否"}」，並採理由：「${bestReason?.text || ""}」`,
+        picked: `判斷：${uIss.yn === "yes" ? "是" : "否"} ／ 理由：${rOpt?.text || "未作答"}`,
+        ok: matchesChosenRoute,
+        partial: !matchesChosenRoute && isSelfConsistentValidView,
+        note,
+      });
+      draftParts.push({
+        tag: iss.title,
+        text: `就「${iss.title}」，應採「${uIss.yn === "yes" ? "肯定" : "否定"}」見解，理由在於：${rOpt?.text || "（未作答）"}`,
+        status: draftStatus,
+        comment: draftComment,
       });
     });
 
-    return { rows, checks, ok, routeName: vOpt?.routeName || "" };
+    return { rows, draftParts, checks, ok: Number(ok.toFixed(1)), route, routeName: vOpt?.routeName || "" };
+  }
+
+  function renderStructuredSolutionHtml(curSub, route) {
+    const ss = curSub?.reasoningChain?.structuredSolution;
+    if (!ss) {
+      return `<div class="deb-solution-steps"><ol>${(curSub?.solutionSteps || []).map((x) => `<li>${renderClickableLawHtml(x)}</li>`).join("")}</ol></div>`;
+    }
+    const premiseHtml = (ss.premise || []).length
+      ? `<div class="deb-ss-block"><h5>📌 一、前提事實與無爭議要件</h5><ol>${ss.premise.map((x) => `<li>${renderClickableLawHtml(x)}</li>`).join("")}</ol></div>`
+      : "";
+    const viewsHtml = (ss.views || []).length
+      ? `<div class="deb-ss-block"><h5>⚖️ 二、各派見解忠實併陳（實務 vs 學說）</h5>${ss.views
+          .map((v) => `<div class="deb-ss-view"><strong>${esc(v.label)}：</strong>${renderClickableLawHtml(v.content)}</div>`)
+          .join("")}</div>`
+      : "";
+    const myOp = ss.myOpinionByRoute?.[route] || ss.myOpinionByRoute?.A || "";
+    const opHtml = myOp
+      ? `<div class="deb-ss-block is-opinion"><h5>✍️ 三、參考「管見以為」示範結語</h5><div>${renderClickableLawHtml(myOp)}</div></div>`
+      : "";
+    return `${premiseHtml}${viewsHtml}${opHtml}`;
   }
 
   function renderFullCaseView() {
@@ -1148,31 +1234,56 @@ export function createEssayDebateController({
         </div>
       `;
     } else {
-      const report = fc.subReports[fc.subIdx] || { rows: [], checks: 0, ok: 0, routeName: "" };
+      const report = fc.subReports[fc.subIdx] || { rows: [], draftParts: [], checks: 0, ok: 0, route: "A", routeName: "" };
       const sum = curSub.summary || {};
+      const draftHtml = (report.draftParts || [])
+        .map(
+          (p) => `
+          <div class="deb-draft-seg is-${p.status}">
+            <div class="deb-draft-text">${renderClickableLawHtml(p.text)}</div>
+            <div class="deb-draft-comment">${p.status === "ok" ? "✅" : p.status === "partial" ? "⚠️" : "❌"} ${esc(p.comment)}</div>
+          </div>`
+        )
+        .join("");
+
       rightHtml = `
         <div class="deb-phase-banner">
-          <span>📋 第 ${fc.subIdx + 1} / ${fc.subs.length} 小題・盲測批改結果（${report.ok}/${report.checks} 一貫）</span>
+          <span>📋 第 ${fc.subIdx + 1} / ${fc.subs.length} 小題・盲測批改結果（得分 ${report.ok} / ${report.checks}）</span>
         </div>
+
+        <div class="deb-draft-box">
+          <h4>✍️ 依你作答拼湊的「管見以為」論述（逐句診斷）</h4>
+          ${draftHtml}
+        </div>
+
         <div class="deb-diag-list">
           ${report.rows
             .map(
               (r) => `
-            <div class="deb-diag-item${r.ok ? " is-ok" : " is-err"}">
+            <div class="deb-diag-item${r.ok ? " is-ok" : r.partial ? " is-partial" : " is-err"}">
               <div class="deb-diag-head">${esc(r.label)}</div>
               <div class="deb-diag-picked">你的選擇：${esc(r.picked)}</div>
-              <div class="deb-diag-note">${esc(r.note)}</div>
+              <div class="deb-diag-note">${renderClickableLawHtml(r.note)}</div>
+              ${
+                Array.isArray(r.claimDetails)
+                  ? `<div class="deb-claim-details">${r.claimDetails
+                      .map(
+                        (cd) =>
+                          `<div class="deb-claim-row is-${cd.status}"><span>${cd.icon} <strong>${renderClickableLawHtml(cd.label)}</strong></span><div class="deb-claim-why">${renderClickableLawHtml(cd.why)}</div></div>`
+                      )
+                      .join("")}</div>`
+                  : ""
+              }
             </div>`
             )
             .join("")}
         </div>
+
         <div class="deb-summary-card">
-          <h4>🗺️ ${esc(curSub.caseGroup || "")} 詳解重點整理（點擊法條展開全文）</h4>
+          <h4>🗺️ ${esc(curSub.caseGroup || "")} 完整詳解（多派見解併陳・點擊法條展開全文）</h4>
           <div class="deb-sum-row is-takeaway"><strong>💡 考場一句話：</strong>${renderClickableLawHtml(sum.takeaway || "")}</div>
           ${renderLawPillsHtml(sum.lawRefs || [])}
-          <div class="deb-solution-steps">
-            <ol>${(curSub.solutionSteps || []).map((x) => `<li>${renderClickableLawHtml(x)}</li>`).join("")}</ol>
-          </div>
+          ${renderStructuredSolutionHtml(curSub, report.route)}
           <button type="button" id="fc-next-btn" class="primary-btn" style="margin-top:8px;">
             ${fc.subIdx + 1 < fc.subs.length ? "➡️ 繼續下一小題" : "🏆 查看本大題總結算"}
           </button>

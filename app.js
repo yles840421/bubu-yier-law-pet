@@ -26,7 +26,7 @@ import {
   reclaimCloudSession,
 } from "./firebase_sync.js?v=68";
 import { initCourtBattle } from "./court_battle.js?v=71";
-import { createEssayDebateController } from "./essay_debate.js?v=76";
+import { createEssayDebateController } from "./essay_debate.js?v=77";
 import {
   CHEER_STICKERS,
   GUESTBOOK_STAMPS,
@@ -8043,6 +8043,16 @@ setTimeout(async () => {
 
 // ===== v73: Version Info & Full-Screen Changelog Modal =====
 const APP_CHANGELOG = [
+  {
+    ver: "v77",
+    date: "2026-12-29",
+    items: [
+      "二試盲測批改頁新增「✍️ 依你作答拼湊的『管見以為』論述」，逐句診斷哪段能自圓其說、哪段邏輯有誤",
+      "支援獨立爭點分點給分（半對機制）：即使結論走錯路線，單一爭點若完整符合學說或實務見解仍給部分分數",
+      "請求權基礎改為分條比例計分並逐條展開必寫／不適用理由（所有法條皆可點擊展開全文）",
+      "精細手作完成 108～115 年全 8 年《民法與民事訴訟法（一）》共 49 道小題＋16 題完整大題（全數含實務 vs 學說忠實併陳與管見以為），並同步更新 Google 試算表總表",
+    ],
+  },
   {
     ver: "v76",
     date: "2026-12-29",
