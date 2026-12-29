@@ -14,7 +14,7 @@
   <link rel="apple-touch-icon" href="assets/bubu-idle.png" />
   <link rel="manifest" href="manifest.webmanifest" />
 
-  <link rel="stylesheet" href="style.css?v=69" />
+  <link rel="stylesheet" href="style.css?v=70" />
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body ontouchstart="">
@@ -1149,14 +1149,19 @@
     </div>
   </div>
 
-  <!-- Court Battle Modal (⚖️ 法庭攻防：15 科即時分流對決 v69) -->
+  <!-- Court Battle Modal (⚖️ 法庭攻防：一試15科分流 ⇄ 二試實務vs學說大辯論 v70) -->
   <div id="court-battle-modal" class="modal-backdrop gpub-top-layer" hidden>
     <div class="modal-card cb-modal-card" role="dialog" aria-modal="true">
       <div class="modal-header">
-        <h3>⚖️ 法庭攻防：即時分流對決（15 科）</h3>
+        <h3>⚖️ 司律法庭對決</h3>
         <button type="button" id="close-court-battle-modal" class="close-btn" aria-label="關閉">✕</button>
       </div>
+      <div class="deb-mode-tabs">
+        <button type="button" id="cb-tab-phase1" class="deb-mode-tab is-active">⚡ 一試：15科即時分流</button>
+        <button type="button" id="cb-tab-phase2" class="deb-mode-tab">🔥 二試：實務 vs 學說大辯論</button>
+      </div>
       <div id="court-battle-body" class="cb-modal-body"></div>
+      <div id="essay-debate-body" class="cb-modal-body" hidden></div>
     </div>
   </div>
 
@@ -1185,6 +1190,6 @@
 
   <div id="app-toast" class="app-toast" role="status" aria-live="polite" hidden></div>
 
-  <script type="module" src="app.js?v=69"></script>
+  <script type="module" src="app.js?v=70"></script>
 </body>
 </html>

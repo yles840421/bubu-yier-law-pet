@@ -26,6 +26,7 @@ import {
   reclaimCloudSession,
 } from "./firebase_sync.js?v=68";
 import { initCourtBattle } from "./court_battle.js?v=69";
+import { createEssayDebateController } from "./essay_debate.js?v=70";
 import {
   CHEER_STICKERS,
   GUESTBOOK_STAMPS,
@@ -3869,6 +3870,7 @@ function mergeLocalAndCloudState(localSt, cloudSt) {
   // Ensure normalizeState does not strip expedition, socialSeen, or mistakeSources
   if (base.expedition) out.expedition = base.expedition;
   if (base.courtBattle) out.courtBattle = base.courtBattle;
+  if (base.essayDebate) out.essayDebate = base.essayDebate;
   if (base.socialSeen) out.socialSeen = base.socialSeen;
   if (base.mistakeSources) out.mistakeSources = base.mistakeSources;
   return out;
@@ -6449,6 +6451,7 @@ async function init() {
         state = normalizeState(latestCloud);
         if (latestCloud.expedition) state.expedition = latestCloud.expedition;
         if (latestCloud.courtBattle) state.courtBattle = latestCloud.courtBattle;
+        if (latestCloud.essayDebate) state.essayDebate = latestCloud.essayDebate;
         if (latestCloud.socialSeen) state.socialSeen = latestCloud.socialSeen;
         if (latestCloud.mistakeSources) state.mistakeSources = latestCloud.mistakeSources;
         try {
@@ -6483,6 +6486,40 @@ async function init() {
     getCardEffectiveStats,
     getQuizProps: () => (typeof QUIZ_PROPS !== "undefined" ? QUIZ_PROPS : []),
     todayKey,
+  });
+
+  // v70: Initialize Phase 2 Practice vs Theory Debate Game & Dual-Mode Tabs
+  const essayDebateCtrl = createEssayDebateController({
+    containerEl: document.getElementById("essay-debate-body"),
+    getState: () => state,
+    saveState,
+    renderMain: render,
+    showToast,
+    getGachaCards: () => (typeof GACHA_CARDS !== "undefined" ? GACHA_CARDS : []),
+    getCardEffectiveStats,
+    getQuizProps: () => (typeof QUIZ_PROPS !== "undefined" ? QUIZ_PROPS : []),
+    todayKey,
+  });
+  const tabP1 = document.getElementById("cb-tab-phase1");
+  const tabP2 = document.getElementById("cb-tab-phase2");
+  const bodyP1 = document.getElementById("court-battle-body");
+  const bodyP2 = document.getElementById("essay-debate-body");
+  tabP1?.addEventListener("click", () => {
+    essayDebateCtrl.stop();
+    tabP1.classList.add("is-active");
+    tabP2?.classList.remove("is-active");
+    if (bodyP1) bodyP1.hidden = false;
+    if (bodyP2) bodyP2.hidden = true;
+  });
+  tabP2?.addEventListener("click", () => {
+    tabP2.classList.add("is-active");
+    tabP1?.classList.remove("is-active");
+    if (bodyP1) bodyP1.hidden = true;
+    if (bodyP2) bodyP2.hidden = false;
+    essayDebateCtrl.open();
+  });
+  document.getElementById("close-court-battle-modal")?.addEventListener("click", () => {
+    essayDebateCtrl.stop();
   });
 
   // Load questions independently from dialogues so slow/failed dialogues never block quizzes
@@ -7972,6 +8009,8 @@ document.getElementById("gm-sync-sheet-btn")?.addEventListener("click", async ()
               recRoute: cols[14] || "",
               battleUltName: cols[15] || "-",
               battleUltDesc: cols[16] || "-",
+              debateUltName: cols[17] || "-",
+              debateUltDesc: cols[18] || "-",
             };
           }
         });

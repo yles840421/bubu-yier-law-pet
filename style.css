@@ -6739,3 +6739,318 @@ button,
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+/* ===== v70: Phase 2 Practice vs Theory Debate (🔥 實務 vs 學說大辯論) ===== */
+.deb-mode-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 8px 14px 4px;
+  background: #fffbeb;
+  border-bottom: 1.5px solid #fde68a;
+}
+.deb-mode-tab {
+  padding: 9px 10px;
+  border-radius: 12px;
+  border: 1.5px solid #e2e8f0;
+  background: #fff;
+  color: #475569;
+  font-weight: 800;
+  font-size: 0.86rem;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.deb-mode-tab.is-active {
+  background: linear-gradient(90deg, #f59e0b, #ea580c);
+  color: #fff;
+  border-color: transparent;
+  box-shadow: 0 3px 10px rgba(234, 88, 12, 0.25);
+}
+.deb-hero-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #fff7ed, #fef3c7);
+  border: 1.5px solid #fdba74;
+  margin-bottom: 10px;
+}
+.deb-sub-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.deb-sub-pill {
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1.5px solid #e2e8f0;
+  background: #fff;
+  color: #475569;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.deb-sub-pill.is-active {
+  background: #1e293b;
+  color: #fff;
+  border-color: #1e293b;
+}
+.deb-topic-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
+}
+.deb-topic-card {
+  text-align: left;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1.5px solid #e2e8f0;
+  background: #fff;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  transition: transform 0.14s, border-color 0.14s;
+}
+.deb-topic-card:hover {
+  transform: translateY(-2px);
+  border-color: #ea580c;
+}
+.deb-topic-card.is-cleared {
+  border-color: #34d399;
+  background: #f0fdf4;
+}
+.deb-topic-card.is-perfect {
+  border-color: #f59e0b;
+  background: linear-gradient(135deg, #fffbeb, #fef3c7);
+}
+.deb-topic-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.deb-subject-badge {
+  font-size: 0.72rem;
+  font-weight: 900;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #e0e7ff;
+  color: #3730a3;
+}
+.deb-topic-title {
+  font-size: 0.94rem;
+  font-weight: 900;
+  color: #1e293b;
+  line-height: 1.35;
+}
+.deb-vs-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.deb-vs-p {
+  color: #b91c1c;
+  background: #fef2f2;
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+.deb-vs-t {
+  color: #1d4ed8;
+  background: #eff6ff;
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+.deb-vs-sep {
+  font-weight: 900;
+  color: #94a3b8;
+}
+.deb-stage-wrap,
+.deb-phase2-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.deb-phase-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: #1e293b;
+  color: #fff;
+  font-size: 0.84rem;
+  font-weight: 900;
+}
+.deb-phase-banner.is-phase2 {
+  background: linear-gradient(90deg, #7c3aed, #db2777);
+}
+.deb-topic-mini {
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: #475569;
+  text-align: center;
+}
+.deb-arg-card {
+  padding: 18px 16px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #fffbeb, #ffffff);
+  border: 2px solid #f59e0b;
+  box-shadow: 0 8px 20px rgba(245, 158, 11, 0.14);
+  cursor: grab;
+}
+.deb-arg-badge {
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: #b45309;
+  margin-bottom: 6px;
+}
+.deb-arg-text {
+  font-size: 1.04rem;
+  font-weight: 900;
+  color: #0f172a;
+  line-height: 1.55;
+}
+.deb-sides-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.deb-side-btn {
+  padding: 14px 12px;
+  border-radius: 16px;
+  border: 2px solid #cbd5e1;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  text-align: center;
+  transition: transform 0.13s, box-shadow 0.13s;
+}
+.deb-side-btn.is-practice {
+  background: linear-gradient(135deg, #fef2f2, #fff);
+  border-color: #fca5a5;
+  color: #991b1b;
+}
+.deb-side-btn.is-theory {
+  background: linear-gradient(135deg, #eff6ff, #fff);
+  border-color: #93c5fd;
+  color: #1e40af;
+}
+.deb-side-btn:hover,
+.deb-side-btn.is-dragover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.12);
+}
+.deb-side-avatar {
+  font-size: 1rem;
+  font-weight: 900;
+}
+.deb-side-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.deb-fact-panel {
+  padding: 14px;
+  border-radius: 14px;
+  background: #f8fafc;
+  border: 1.5px solid #cbd5e1;
+}
+.deb-fact-label {
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: #64748b;
+  margin-bottom: 4px;
+}
+.deb-fact-text {
+  font-size: 0.94rem;
+  font-weight: 800;
+  color: #1e293b;
+  line-height: 1.6;
+}
+.deb-p2-prompt {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #475569;
+  line-height: 1.5;
+}
+.deb-conclusion-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.deb-conclusion-btn {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  text-align: left;
+  padding: 13px 14px;
+  border-radius: 14px;
+  border: 2px solid #cbd5e1;
+  background: #fff;
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: #1e293b;
+  line-height: 1.5;
+  cursor: pointer;
+}
+.deb-conclusion-btn:hover {
+  border-color: #7c3aed;
+  background: #faf5ff;
+}
+.deb-summary-card {
+  padding: 14px;
+  border-radius: 14px;
+  background: #f8fafc;
+  border: 1.5px solid #cbd5e1;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 0.84rem;
+  color: #1e293b;
+}
+.deb-summary-card h4 {
+  margin: 0 0 2px;
+  font-size: 0.94rem;
+  color: #0f172a;
+}
+.deb-sum-row {
+  line-height: 1.5;
+}
+.deb-sum-row.is-takeaway {
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: #fef3c7;
+  color: #92400e;
+}
+.deb-law-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.deb-law-chip {
+  font-size: 0.74rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #e0f2fe;
+  color: #0369a1;
+}
+.deb-fjud-btn {
+  margin-top: 4px;
+  width: 100%;
+  font-weight: 800;
+}
+@media (max-width: 560px) {
+  .deb-sides-row {
+    grid-template-columns: 1fr;
+  }
+}

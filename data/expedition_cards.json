@@ -13,7 +13,9 @@
     "aura": "短途遠征效率 +5%",
     "recRoute": "疾風巡邏",
     "battleUltName": "-",
-    "battleUltDesc": "-"
+    "battleUltDesc": "-",
+    "debateUltName": "-",
+    "debateUltDesc": "-"
   },
   "g02": {
     "id": "g02",
@@ -30,7 +32,9 @@
     "aura": "隊伍答題加速效果 +3%",
     "recRoute": "疾風巡邏",
     "battleUltName": "-",
-    "battleUltDesc": "-"
+    "battleUltDesc": "-",
+    "debateUltName": "-",
+    "debateUltDesc": "-"
   },
   "g03": {
     "id": "g03",
@@ -46,7 +50,9 @@
     "aura": "疾風巡邏金幣產出 +5%",
     "recRoute": "疾風巡邏",
     "battleUltName": "-",
-    "battleUltDesc": "-"
+    "battleUltDesc": "-",
+    "debateUltName": "-",
+    "debateUltDesc": "-"
   },
   "g04": {
     "id": "g04",
@@ -62,7 +68,9 @@
     "aura": "升星碎片掉落率小幅 +2%",
     "recRoute": "秘境研習",
     "battleUltName": "-",
-    "battleUltDesc": "-"
+    "battleUltDesc": "-",
+    "debateUltName": "-",
+    "debateUltDesc": "-"
   },
   "g05": {
     "id": "g05",
@@ -78,7 +86,9 @@
     "aura": "放置遠征時間 -2%",
     "recRoute": "秘境研習",
     "battleUltName": "-",
-    "battleUltDesc": "-"
+    "battleUltDesc": "-",
+    "debateUltName": "-",
+    "debateUltDesc": "-"
   },
   "g06": {
     "id": "g06",
@@ -94,7 +104,9 @@
     "aura": "隊伍士氣值流失減緩",
     "recRoute": "秘境研習",
     "battleUltName": "-",
-    "battleUltDesc": "-"
+    "battleUltDesc": "-",
+    "debateUltName": "-",
+    "debateUltDesc": "-"
   },
   "g07": {
     "id": "g07",
@@ -110,7 +122,9 @@
     "aura": "結算時偶爾多帶回 +5 金幣",
     "recRoute": "疾風巡邏",
     "battleUltName": "-",
-    "battleUltDesc": "-"
+    "battleUltDesc": "-",
+    "debateUltName": "-",
+    "debateUltDesc": "-"
   },
   "g08": {
     "id": "g08",
@@ -126,7 +140,9 @@
     "aura": "跨夜遠征基礎金幣 +5%",
     "recRoute": "跨夜遠征",
     "battleUltName": "-",
-    "battleUltDesc": "-"
+    "battleUltDesc": "-",
+    "debateUltName": "-",
+    "debateUltDesc": "-"
   },
   "g09": {
     "id": "g09",
@@ -143,7 +159,9 @@
     "aura": "隊伍含「專注」卡時金幣 +6%",
     "recRoute": "秘境研習",
     "battleUltName": "-",
-    "battleUltDesc": "-"
+    "battleUltDesc": "-",
+    "debateUltName": "-",
+    "debateUltDesc": "-"
   },
   "g10": {
     "id": "g10",
@@ -159,7 +177,9 @@
     "aura": "疾風巡邏時間 -3%",
     "recRoute": "疾風巡邏",
     "battleUltName": "-",
-    "battleUltDesc": "-"
+    "battleUltDesc": "-",
+    "debateUltName": "-",
+    "debateUltDesc": "-"
   },
   "g11": {
     "id": "g11",
@@ -176,7 +196,9 @@
     "aura": "跨夜遠征金幣 +4%",
     "recRoute": "跨夜遠征",
     "battleUltName": "-",
-    "battleUltDesc": "-"
+    "battleUltDesc": "-",
+    "debateUltName": "-",
+    "debateUltDesc": "-"
   },
   "g12": {
     "id": "g12",
@@ -192,7 +214,9 @@
     "aura": "遠征小日記觸發率提升",
     "recRoute": "公會懸賞",
     "battleUltName": "-",
-    "battleUltDesc": "-"
+    "battleUltDesc": "-",
+    "debateUltName": "-",
+    "debateUltDesc": "-"
   },
   "g13": {
     "id": "g13",
@@ -208,7 +232,9 @@
     "aura": "公會懸賞不受標籤懲罰",
     "recRoute": "公會懸賞",
     "battleUltName": "-",
-    "battleUltDesc": "-"
+    "battleUltDesc": "-",
+    "debateUltName": "-",
+    "debateUltDesc": "-"
   },
   "g14": {
     "id": "g14",
@@ -224,7 +250,9 @@
     "aura": "8 小時長途收益額外 +6%",
     "recRoute": "跨夜遠征",
     "battleUltName": "-",
-    "battleUltDesc": "-"
+    "battleUltDesc": "-",
+    "debateUltName": "-",
+    "debateUltDesc": "-"
   },
   "g15": {
     "id": "g15",
@@ -240,7 +268,9 @@
     "aura": "每答對 5 題額外 +3 金幣",
     "recRoute": "疾風巡邏",
     "battleUltName": "-",
-    "battleUltDesc": "-"
+    "battleUltDesc": "-",
+    "debateUltName": "-",
+    "debateUltDesc": "-"
   },
   "g16": {
     "id": "g16",
@@ -256,7 +286,9 @@
     "aura": "隊伍整體幸運值 +2",
     "recRoute": "跨夜遠征",
     "battleUltName": "-",
-    "battleUltDesc": "-"
+    "battleUltDesc": "-",
+    "debateUltName": "-",
+    "debateUltDesc": "-"
   },
   "g17": {
     "id": "g17",
@@ -273,7 +305,9 @@
     "aura": "結算時 5% 機率多 1 個碎片",
     "recRoute": "秘境研習",
     "battleUltName": "-",
-    "battleUltDesc": "-"
+    "battleUltDesc": "-",
+    "debateUltName": "-",
+    "debateUltDesc": "-"
   },
   "g18": {
     "id": "g18",
@@ -290,7 +324,9 @@
     "aura": "離線掛機效率 +4%",
     "recRoute": "疾風巡邏",
     "battleUltName": "-",
-    "battleUltDesc": "-"
+    "battleUltDesc": "-",
+    "debateUltName": "-",
+    "debateUltDesc": "-"
   },
   "g19": {
     "id": "g19",
@@ -307,7 +343,9 @@
     "aura": "與另一張雙熊同隊效率 +8%",
     "recRoute": "秘境研習",
     "battleUltName": "-",
-    "battleUltDesc": "-"
+    "battleUltDesc": "-",
+    "debateUltName": "-",
+    "debateUltDesc": "-"
   },
   "g20": {
     "id": "g20",
@@ -324,7 +362,9 @@
     "aura": "隊伍內同時有布布與一二金幣 +8%",
     "recRoute": "秘境研習",
     "battleUltName": "-",
-    "battleUltDesc": "-"
+    "battleUltDesc": "-",
+    "debateUltName": "-",
+    "debateUltDesc": "-"
   },
   "g21": {
     "id": "g21",
@@ -341,7 +381,9 @@
     "aura": "跨夜遠征效率 +10%",
     "recRoute": "跨夜遠征",
     "battleUltName": "-",
-    "battleUltDesc": "-"
+    "battleUltDesc": "-",
+    "debateUltName": "-",
+    "debateUltDesc": "-"
   },
   "g22": {
     "id": "g22",
@@ -358,7 +400,9 @@
     "aura": "升星碎片掉落率 +6%",
     "recRoute": "公會懸賞",
     "battleUltName": "-",
-    "battleUltDesc": "-"
+    "battleUltDesc": "-",
+    "debateUltName": "-",
+    "debateUltDesc": "-"
   },
   "g23": {
     "id": "g23",
@@ -375,7 +419,9 @@
     "aura": "金幣產出 +10%",
     "recRoute": "秘境研習",
     "battleUltName": "-",
-    "battleUltDesc": "-"
+    "battleUltDesc": "-",
+    "debateUltName": "-",
+    "debateUltDesc": "-"
   },
   "g24": {
     "id": "g24",
@@ -392,7 +438,9 @@
     "aura": "公會懸賞獎勵 +10%",
     "recRoute": "公會懸賞",
     "battleUltName": "-",
-    "battleUltDesc": "-"
+    "battleUltDesc": "-",
+    "debateUltName": "-",
+    "debateUltDesc": "-"
   },
   "g25": {
     "id": "g25",
@@ -409,7 +457,9 @@
     "aura": "隊伍效率與幸運平衡加成 +6%",
     "recRoute": "秘境研習",
     "battleUltName": "-",
-    "battleUltDesc": "-"
+    "battleUltDesc": "-",
+    "debateUltName": "-",
+    "debateUltDesc": "-"
   },
   "g26": {
     "id": "g26",
@@ -426,7 +476,9 @@
     "aura": "答題加速每題額外 -15 秒",
     "recRoute": "疾風巡邏",
     "battleUltName": "-",
-    "battleUltDesc": "-"
+    "battleUltDesc": "-",
+    "debateUltName": "-",
+    "debateUltDesc": "-"
   },
   "g27": {
     "id": "g27",
@@ -443,7 +495,9 @@
     "aura": "遠征基礎時間 -5%",
     "recRoute": "跨夜遠征",
     "battleUltName": "-",
-    "battleUltDesc": "-"
+    "battleUltDesc": "-",
+    "debateUltName": "-",
+    "debateUltDesc": "-"
   },
   "g28": {
     "id": "g28",
@@ -459,7 +513,9 @@
     "aura": "雙倍掉落率 +6%",
     "recRoute": "公會懸賞",
     "battleUltName": "-",
-    "battleUltDesc": "-"
+    "battleUltDesc": "-",
+    "debateUltName": "-",
+    "debateUltDesc": "-"
   },
   "g29": {
     "id": "g29",
@@ -475,7 +531,9 @@
     "aura": "隊伍內 N 卡效率額外 +12%",
     "recRoute": "秘境研習",
     "battleUltName": "-",
-    "battleUltDesc": "-"
+    "battleUltDesc": "-",
+    "debateUltName": "-",
+    "debateUltDesc": "-"
   },
   "g30": {
     "id": "g30",
@@ -492,7 +550,9 @@
     "aura": "金幣收益 +12%",
     "recRoute": "疾風巡邏",
     "battleUltName": "-",
-    "battleUltDesc": "-"
+    "battleUltDesc": "-",
+    "debateUltName": "-",
+    "debateUltDesc": "-"
   },
   "g31": {
     "id": "g31",
@@ -508,7 +568,9 @@
     "aura": "晚間 21:00–02:00 效率 +15%",
     "recRoute": "跨夜遠征",
     "battleUltName": "-",
-    "battleUltDesc": "-"
+    "battleUltDesc": "-",
+    "debateUltName": "-",
+    "debateUltDesc": "-"
   },
   "g32": {
     "id": "g32",
@@ -524,7 +586,9 @@
     "aura": "隊伍士氣值固定 +10%",
     "recRoute": "秘境研習",
     "battleUltName": "-",
-    "battleUltDesc": "-"
+    "battleUltDesc": "-",
+    "debateUltName": "-",
+    "debateUltDesc": "-"
   },
   "g33": {
     "id": "g33",
@@ -541,7 +605,9 @@
     "aura": "每答對 10 題額外得 +15 金幣",
     "recRoute": "疾風巡邏",
     "battleUltName": "-",
-    "battleUltDesc": "-"
+    "battleUltDesc": "-",
+    "debateUltName": "-",
+    "debateUltDesc": "-"
   },
   "g34": {
     "id": "g34",
@@ -558,7 +624,9 @@
     "aura": "遠征結束時士氣回復 +15%",
     "recRoute": "跨夜遠征",
     "battleUltName": "-",
-    "battleUltDesc": "-"
+    "battleUltDesc": "-",
+    "debateUltName": "-",
+    "debateUltDesc": "-"
   },
   "g35": {
     "id": "g35",
@@ -575,7 +643,9 @@
     "aura": "隊伍全員效率 +6%",
     "recRoute": "跨夜遠征",
     "battleUltName": "-",
-    "battleUltDesc": "-"
+    "battleUltDesc": "-",
+    "debateUltName": "-",
+    "debateUltDesc": "-"
   },
   "g36": {
     "id": "g36",
@@ -592,7 +662,9 @@
     "aura": "遠征時間 -8%，金幣 +10%",
     "recRoute": "疾風巡邏",
     "battleUltName": "-",
-    "battleUltDesc": "-"
+    "battleUltDesc": "-",
+    "debateUltName": "-",
+    "debateUltDesc": "-"
   },
   "g37": {
     "id": "g37",
@@ -609,7 +681,9 @@
     "aura": "隊伍含「靈感」卡時效率 +15%",
     "recRoute": "秘境研習",
     "battleUltName": "-",
-    "battleUltDesc": "-"
+    "battleUltDesc": "-",
+    "debateUltName": "-",
+    "debateUltDesc": "-"
   },
   "g38": {
     "id": "g38",
@@ -626,7 +700,9 @@
     "aura": "答題加速每題額外 -30 秒",
     "recRoute": "疾風巡邏",
     "battleUltName": "-",
-    "battleUltDesc": "-"
+    "battleUltDesc": "-",
+    "debateUltName": "-",
+    "debateUltDesc": "-"
   },
   "g39": {
     "id": "g39",
@@ -643,7 +719,9 @@
     "aura": "結算獎勵保底 +15%",
     "recRoute": "跨夜遠征",
     "battleUltName": "-",
-    "battleUltDesc": "-"
+    "battleUltDesc": "-",
+    "debateUltName": "-",
+    "debateUltDesc": "-"
   },
   "g40": {
     "id": "g40",
@@ -659,7 +737,9 @@
     "aura": "所有遠征金幣產出 +15%",
     "recRoute": "疾風巡邏",
     "battleUltName": "-",
-    "battleUltDesc": "-"
+    "battleUltDesc": "-",
+    "debateUltName": "-",
+    "debateUltDesc": "-"
   },
   "g41": {
     "id": "g41",
@@ -676,7 +756,9 @@
     "aura": "隊伍跨夜遠征效率 +14%",
     "recRoute": "跨夜遠征",
     "battleUltName": "-",
-    "battleUltDesc": "-"
+    "battleUltDesc": "-",
+    "debateUltName": "-",
+    "debateUltDesc": "-"
   },
   "g42": {
     "id": "g42",
@@ -693,7 +775,9 @@
     "aura": "遠征金幣上限 +18%",
     "recRoute": "公會懸賞",
     "battleUltName": "-",
-    "battleUltDesc": "-"
+    "battleUltDesc": "-",
+    "debateUltName": "-",
+    "debateUltDesc": "-"
   },
   "g43": {
     "id": "g43",
@@ -710,7 +794,9 @@
     "aura": "公會懸賞無視條件並 +15% 獎勵",
     "recRoute": "公會懸賞",
     "battleUltName": "-",
-    "battleUltDesc": "-"
+    "battleUltDesc": "-",
+    "debateUltName": "-",
+    "debateUltDesc": "-"
   },
   "g44": {
     "id": "g44",
@@ -727,7 +813,9 @@
     "aura": "同隊 R 卡以下效率 +18%",
     "recRoute": "公會懸賞",
     "battleUltName": "-",
-    "battleUltDesc": "-"
+    "battleUltDesc": "-",
+    "debateUltName": "-",
+    "debateUltDesc": "-"
   },
   "g45": {
     "id": "g45",
@@ -744,7 +832,9 @@
     "aura": "雙倍獎勵與稀有紀念品率 +10%",
     "recRoute": "跨夜遠征",
     "battleUltName": "-",
-    "battleUltDesc": "-"
+    "battleUltDesc": "-",
+    "debateUltName": "-",
+    "debateUltDesc": "-"
   },
   "g46": {
     "id": "g46",
@@ -761,7 +851,9 @@
     "aura": "全隊效率 +15%，答題金幣 +10%",
     "recRoute": "全路線通用",
     "battleUltName": "法槌震懾",
-    "battleUltDesc": "立刻對關主造成 1 次中量直接傷害，並讓下一題傷害 ×1.3"
+    "battleUltDesc": "立刻對關主造成 1 次中量直接傷害，並讓下一題傷害 ×1.3",
+    "debateUltName": "大法庭統一見解",
+    "debateUltDesc": "立刻揭露本張論據卡正確陣營並直接得分，下題氣勢傷害 ×1.3"
   },
   "g47": {
     "id": "g47",
@@ -778,7 +870,9 @@
     "aura": "碎片與萬用星塵掉落率 +15%",
     "recRoute": "公會懸賞",
     "battleUltName": "天平治癒",
-    "battleUltDesc": "立刻回復玩家 25% HP，並獲得 1 次答錯免扣血護盾"
+    "battleUltDesc": "立刻回復玩家 25% HP，並獲得 1 次答錯免扣血護盾",
+    "debateUltName": "衡平法理護盾",
+    "debateUltDesc": "立刻回復 30% 氣勢 HP，並獲得 1 次歸類失誤免扣血護盾"
   },
   "g48": {
     "id": "g48",
@@ -795,7 +889,9 @@
     "aura": "答題加速 +25%，短途金幣 +20%",
     "recRoute": "疾風巡邏",
     "battleUltName": "榜首直覺",
-    "battleUltDesc": "立刻幫本題自動排除 1 個錯誤分流區，並延長本題時間 +4 秒"
+    "battleUltDesc": "立刻幫本題自動排除 1 個錯誤分流區，並延長本題時間 +4 秒",
+    "debateUltName": "榜首雙說洞悉",
+    "debateUltDesc": "接下來 2 張論據卡直接顯示法理提示，並延長本題時間 +4 秒"
   },
   "g49": {
     "id": "g49",
@@ -812,7 +908,9 @@
     "aura": "遠征基礎時間 -12%，全標籤視同符合",
     "recRoute": "跨夜遠征",
     "battleUltName": "合憲結界",
-    "battleUltDesc": "接下來 2 題內答錯不扣血、不斷 Combo"
+    "battleUltDesc": "接下來 2 題內答錯不扣血、不斷 Combo",
+    "debateUltName": "違憲審查結界",
+    "debateUltDesc": "接下來 2 張論據卡答錯不扣血、不斷 Combo"
   },
   "g50": {
     "id": "g50",
@@ -829,7 +927,9 @@
     "aura": "結算時 15% 機率雙倍，全隊幸運 +15%",
     "recRoute": "跨夜遠征",
     "battleUltName": "默契連擊",
-    "battleUltDesc": "立刻讓目前 Combo +3，且接下來 2 題連擊傷害額外 +25%"
+    "battleUltDesc": "立刻讓目前 Combo +3，且接下來 2 題連擊傷害額外 +25%",
+    "debateUltName": "雙熊默契辯護",
+    "debateUltDesc": "立刻讓目前 Combo +3，且接下來 2 張論據卡氣勢傷害 +30%"
   },
   "u01": {
     "id": "u01",
@@ -846,7 +946,9 @@
     "aura": "吉祥物光環：答題金幣 +20%，且每答對 1 題的「遠征縮時效果」翻倍（×2）",
     "recRoute": "全路線／刷題衝刺",
     "battleUltName": "聖劍法理透視（究極）",
-    "battleUltDesc": "接下來 3 題直接高亮顯示法條要件提示＋傷害 ×1.6"
+    "battleUltDesc": "接下來 3 題直接高亮顯示法條要件提示＋傷害 ×1.6",
+    "debateUltName": "聖劍法理透視（究極）",
+    "debateUltDesc": "接下來 3 張論據卡全部顯示法理提示＋傷害 ×1.6，且通關熊幣 +30%"
   },
   "u02": {
     "id": "u02",
@@ -863,6 +965,8 @@
     "aura": "吉祥物光環：遠征結算 25% 機率觸發雙倍獎勵，並穩定額外帶回萬用星塵",
     "recRoute": "全路線／跨夜遠征",
     "battleUltName": "星穹時停領域（究極）",
-    "battleUltDesc": "10 秒內倒數完全暫停＋Combo 傷害 ×2.0＋答對額外回血"
+    "battleUltDesc": "10 秒內倒數完全暫停＋Combo 傷害 ×2.0＋答對額外回血",
+    "debateUltName": "星穹時停辯論（究極）",
+    "debateUltDesc": "10 秒內倒數暫停＋Combo 傷害 ×2.0＋答對回血，結算 25% 機率雙倍掉落道具"
   }
 }
