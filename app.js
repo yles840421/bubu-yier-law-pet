@@ -28,6 +28,7 @@ import {
 import { initCourtBattle } from "./court_battle.js?v=71";
 import { createEssayDebateController } from "./essay_debate.js?v=77";
 import { createEssayRadarController } from "./essay_radar.js?v=78";
+import { createEssayPuzzleController } from "./essay_puzzle.js?v=79";
 import {
   CHEER_STICKERS,
   GUESTBOOK_STAMPS,
@@ -3873,6 +3874,7 @@ function mergeLocalAndCloudState(localSt, cloudSt) {
   if (base.courtBattle) out.courtBattle = base.courtBattle;
   if (base.essayDebate) out.essayDebate = base.essayDebate;
   if (base.essayRadar) out.essayRadar = base.essayRadar;
+  if (base.essayPuzzle) out.essayPuzzle = base.essayPuzzle;
   if (base.socialSeen) out.socialSeen = base.socialSeen;
   if (base.mistakeSources) out.mistakeSources = base.mistakeSources;
   return out;
@@ -6455,6 +6457,7 @@ async function init() {
         if (latestCloud.courtBattle) state.courtBattle = latestCloud.courtBattle;
         if (latestCloud.essayDebate) state.essayDebate = latestCloud.essayDebate;
         if (latestCloud.essayRadar) state.essayRadar = latestCloud.essayRadar;
+        if (latestCloud.essayPuzzle) state.essayPuzzle = latestCloud.essayPuzzle;
         if (latestCloud.socialSeen) state.socialSeen = latestCloud.socialSeen;
         if (latestCloud.mistakeSources) state.mistakeSources = latestCloud.mistakeSources;
         try {
@@ -6491,9 +6494,8 @@ async function init() {
     todayKey,
   });
 
-  // v78: Initialize Phase 2 Essay Hub Modal (✍️ 申論：大辯論/盲測 ＋ 爭點雷達)
-  const essayDebateCtrl = createEssayDebateController({
-    containerEl: document.getElementById("essay-debate-body"),
+  // v79: Initialize Phase 2 Essay Hub Modal (✍️ 申論：大辯論/盲測 ＋ 爭點雷達 ＋ 三段論法拼圖)
+  const essayCommonDeps = {
     getState: () => state,
     saveState,
     renderMain: render,
@@ -6505,36 +6507,34 @@ async function init() {
     renderStatutePillsAndDrawer,
     handleStatuteClick,
     linkifyStatutes: typeof linkifyStatutesInText === "function" ? linkifyStatutesInText : null,
+  };
+  const essayDebateCtrl = createEssayDebateController({
+    ...essayCommonDeps,
+    containerEl: document.getElementById("essay-debate-body"),
   });
   const essayRadarCtrl = createEssayRadarController({
+    ...essayCommonDeps,
     containerEl: document.getElementById("essay-radar-body"),
-    getState: () => state,
-    saveState,
-    renderMain: render,
-    showToast,
-    getGachaCards: () => (typeof GACHA_CARDS !== "undefined" ? GACHA_CARDS : []),
-    getCardEffectiveStats,
-    getQuizProps: () => (typeof QUIZ_PROPS !== "undefined" ? QUIZ_PROPS : []),
-    renderStatutePillsAndDrawer,
-    handleStatuteClick,
-    linkifyStatutes: typeof linkifyStatutesInText === "function" ? linkifyStatutesInText : null,
+  });
+  const essayPuzzleCtrl = createEssayPuzzleController({
+    ...essayCommonDeps,
+    containerEl: document.getElementById("essay-puzzle-body"),
   });
   const essayModal = document.getElementById("essay-hub-modal");
-  const essayTabDeb = document.getElementById("essay-tab-debate");
-  const essayTabRad = document.getElementById("essay-tab-radar");
-  const essayBodyDeb = document.getElementById("essay-debate-body");
-  const essayBodyRad = document.getElementById("essay-radar-body");
+  const essayTabs = {
+    debate: { tab: document.getElementById("essay-tab-debate"), body: document.getElementById("essay-debate-body"), ctrl: essayDebateCtrl },
+    radar: { tab: document.getElementById("essay-tab-radar"), body: document.getElementById("essay-radar-body"), ctrl: essayRadarCtrl },
+    puzzle: { tab: document.getElementById("essay-tab-puzzle"), body: document.getElementById("essay-puzzle-body"), ctrl: essayPuzzleCtrl },
+  };
 
   const showEssayTab = (which) => {
-    essayDebateCtrl.stop();
-    essayRadarCtrl.stop();
-    const isDeb = which === "debate";
-    essayTabDeb?.classList.toggle("is-active", isDeb);
-    essayTabRad?.classList.toggle("is-active", !isDeb);
-    if (essayBodyDeb) essayBodyDeb.hidden = !isDeb;
-    if (essayBodyRad) essayBodyRad.hidden = isDeb;
-    if (isDeb) essayDebateCtrl.open();
-    else essayRadarCtrl.open();
+    Object.entries(essayTabs).forEach(([key, entry]) => {
+      entry.ctrl.stop();
+      const active = key === which;
+      entry.tab?.classList.toggle("is-active", active);
+      if (entry.body) entry.body.hidden = !active;
+    });
+    essayTabs[which]?.ctrl.open();
   };
 
   document.getElementById("open-essay-hub-btn")?.addEventListener("click", () => {
@@ -6542,12 +6542,12 @@ async function init() {
     showEssayTab("debate");
   });
   document.getElementById("close-essay-hub-modal")?.addEventListener("click", () => {
-    essayDebateCtrl.stop();
-    essayRadarCtrl.stop();
+    Object.values(essayTabs).forEach((entry) => entry.ctrl.stop());
     if (essayModal) essayModal.hidden = true;
   });
-  essayTabDeb?.addEventListener("click", () => showEssayTab("debate"));
-  essayTabRad?.addEventListener("click", () => showEssayTab("radar"));
+  Object.keys(essayTabs).forEach((key) => {
+    essayTabs[key].tab?.addEventListener("click", () => showEssayTab(key));
+  });
 
   // Load questions independently from dialogues so slow/failed dialogues never block quizzes
   ensureQuestionsLoaded();
@@ -8067,6 +8067,15 @@ setTimeout(async () => {
 
 // ===== v73: Version Info & Full-Screen Changelog Modal =====
 const APP_CHANGELOG = [
+  {
+    ver: "v79",
+    date: "2026-12-29",
+    items: [
+      "「✍️ 申論」大廳全新推出第三款二試模式：【🧩 三段論法拼圖（申論骨架組裝）】，首批精細手作 109 年民法（一）全套 6 小題",
+      "玩家免打字即可將論述積木依「開標 → 大前提 → 涵攝 → 結論」排序組裝，並把邏輯陷阱卡丟入「🗑️ 剔除區」",
+      "完整支援 52 張卡牌智囊連動（靈感自動鎖定第 1 層開標、幸運預警陷阱卡、專注延長計時、療癒免費校對一次），且嚴格維持「超時不跳題（僅扣 10% 評分）」原則與法條點擊展開全文",
+    ],
+  },
   {
     ver: "v78",
     date: "2026-12-29",
