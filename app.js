@@ -26,7 +26,7 @@ import {
   reclaimCloudSession,
 } from "./firebase_sync.js?v=68";
 import { initCourtBattle } from "./court_battle.js?v=71";
-import { createEssayDebateController } from "./essay_debate.js?v=73";
+import { createEssayDebateController } from "./essay_debate.js?v=74";
 import {
   CHEER_STICKERS,
   GUESTBOOK_STAMPS,
@@ -8040,6 +8040,15 @@ setTimeout(async () => {
 
 // ===== v73: Version Info & Full-Screen Changelog Modal =====
 const APP_CHANGELOG = [
+  {
+    ver: "v74",
+    date: "2026-12-29",
+    items: [
+      "設定視窗（⚙️）升級平板與網頁寬螢幕全畫面展開",
+      "完整收錄 108～115 年共 8 年《民法與民事訴訟法（一）》歷屆二試考題與詳解（46 道小題拆解＋16 題完整大題實戰）",
+      "二試大廳新增「科目 → 年份」雙層篩選，並建立多工作表 Google 試算表總表供後續各科擴充",
+    ],
+  },
   {
     ver: "v73",
     date: "2026-12-29",

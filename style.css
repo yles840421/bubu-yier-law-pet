@@ -7357,3 +7357,14 @@ button,
     overflow-y: auto;
   }
 }
+
+/* ===== v74: Widescreen Full-Screen Settings Modal (Tablet & Desktop >= 768px) ===== */
+@media (min-width: 768px) {
+  .modal-card.settings-card {
+    width: 96vw !important;
+    max-width: 1280px !important;
+    height: 92vh !important;
+    max-height: 92vh !important;
+    overflow-y: auto;
+  }
+}

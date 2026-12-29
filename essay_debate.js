@@ -34,6 +34,7 @@ export function createEssayDebateController({
   let currentView = "lobby"; // "lobby" | "team" | "phase1" | "phase2" | "result" | "fullcase"
   let lobbyMode = "split"; // "split" | "full"
   let selectedSubject = "全部";
+  let selectedYear = "全部";
   let session = null;
   let fullCaseSession = null;
 
@@ -56,7 +57,7 @@ export function createEssayDebateController({
 
   async function ensureDebatesLoaded() {
     if (debatesCache && fullCasesCache) return { debates: debatesCache, fullCases: fullCasesCache };
-    const res = await fetch("data/essay_debates.json?v=73");
+    const res = await fetch("data/essay_debates.json?v=74");
     if (!res.ok) throw new Error("無法載入二試大辯論題庫");
     const data = await res.json();
     debatesCache = Array.isArray(data) ? data : data.debates || [];
@@ -147,8 +148,13 @@ export function createEssayDebateController({
       autoFillTeamIfEmpty();
       const db = ensureDebateState();
       const bonus = getTeamBonuses();
-      const subjects = ["全部", ...Array.from(new Set(debates.map((d) => d.subject)))];
-      const filtered = selectedSubject === "全部" ? debates : debates.filter((d) => d.subject === selectedSubject);
+      const subjects = ["全部", ...Array.from(new Set([...debates.map((d) => d.subject), ...fullCases.map((fc) => fc.subject)]))];
+      const bySubDebates = selectedSubject === "全部" ? debates : debates.filter((d) => d.subject === selectedSubject);
+      const bySubFull = selectedSubject === "全部" ? fullCases : fullCases.filter((fc) => fc.subject === selectedSubject);
+      const years = ["全部", ...Array.from(new Set([...bySubDebates.map((d) => d.year).filter(Boolean), ...bySubFull.map((fc) => fc.year).filter(Boolean)]))];
+      if (!years.includes(selectedYear)) selectedYear = "全部";
+      const filtered = selectedYear === "全部" ? bySubDebates : bySubDebates.filter((d) => d.year === selectedYear);
+      const filteredFull = selectedYear === "全部" ? bySubFull : bySubFull.filter((fc) => fc.year === selectedYear);
       const totalStars = Object.values(db.cleared).reduce((a, v) => a + (v?.stars || 0), 0);
 
       const leaderHtml = bonus.leaderCard
@@ -168,11 +174,23 @@ export function createEssayDebateController({
         </div>
       `;
 
+      const subPillsHtml = `<div class="deb-sub-pills">${subjects
+        .map((sub) => `<button type="button" class="deb-sub-pill${sub === selectedSubject ? " is-active" : ""}" data-deb-sub="${esc(sub)}">${esc(sub)}</button>`)
+        .join("")}</div>`;
+      const yearPillsHtml =
+        years.length > 1
+          ? `<div class="deb-sub-pills">${years
+              .map((yr) => `<button type="button" class="deb-sub-pill${yr === selectedYear ? " is-active" : ""}" data-deb-year="${esc(yr)}">📅 ${esc(yr)}</button>`)
+              .join("")}</div>`
+          : "";
+
       let contentHtml = "";
       if (lobbyMode === "full") {
         contentHtml = `
+          ${subPillsHtml}
+          ${yearPillsHtml}
           <div class="deb-topic-grid">
-            ${fullCases
+            ${filteredFull
               .map((fc) => {
                 const rec = db.cleared[fc.id];
                 const stars = rec?.stars || 0;
@@ -192,12 +210,6 @@ export function createEssayDebateController({
           </div>
         `;
       } else {
-        const pillsHtml = subjects
-          .map(
-            (sub) =>
-              `<button type="button" class="deb-sub-pill${sub === selectedSubject ? " is-active" : ""}" data-deb-sub="${esc(sub)}">${esc(sub)}</button>`
-          )
-          .join("");
         const cardsHtml = filtered
           .map((d) => {
             const rec = db.cleared[d.id];
@@ -221,7 +233,7 @@ export function createEssayDebateController({
             `;
           })
           .join("");
-        contentHtml = `<div class="deb-sub-pills">${pillsHtml}</div><div class="deb-topic-grid">${cardsHtml}</div>`;
+        contentHtml = `${subPillsHtml}${yearPillsHtml}<div class="deb-topic-grid">${cardsHtml}</div>`;
       }
 
       containerEl.innerHTML = `
@@ -249,6 +261,13 @@ export function createEssayDebateController({
       containerEl.querySelectorAll("[data-deb-sub]").forEach((btn) => {
         btn.addEventListener("click", () => {
           selectedSubject = btn.dataset.debSub;
+          selectedYear = "全部";
+          renderLobby();
+        });
+      });
+      containerEl.querySelectorAll("[data-deb-year]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          selectedYear = btn.dataset.debYear;
           renderLobby();
         });
       });
