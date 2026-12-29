@@ -7164,9 +7164,10 @@ button,
 }
 
 @media (min-width: 768px) {
-  .cb-modal-card {
-    width: min(96vw, 1380px) !important;
-    height: 94vh;
+  .modal-card.cb-modal-card {
+    width: 96vw !important;
+    max-width: 1380px !important;
+    height: 94vh !important;
     max-height: 94vh !important;
   }
   .cb-modal-body {
@@ -7183,7 +7184,7 @@ button,
   }
   .cb-arena-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 330px;
+    grid-template-columns: minmax(0, 1fr) 300px;
     gap: 18px;
     align-items: start;
   }
