@@ -29,6 +29,7 @@ import { initCourtBattle } from "./court_battle.js?v=71";
 import { createEssayDebateController } from "./essay_debate.js?v=77";
 import { createEssayRadarController } from "./essay_radar.js?v=78";
 import { createEssayPuzzleController } from "./essay_puzzle.js?v=79";
+import { createEssayOutlineController } from "./essay_outline.js?v=80";
 import {
   CHEER_STICKERS,
   GUESTBOOK_STAMPS,
@@ -3875,6 +3876,7 @@ function mergeLocalAndCloudState(localSt, cloudSt) {
   if (base.essayDebate) out.essayDebate = base.essayDebate;
   if (base.essayRadar) out.essayRadar = base.essayRadar;
   if (base.essayPuzzle) out.essayPuzzle = base.essayPuzzle;
+  if (base.essayOutline) out.essayOutline = base.essayOutline;
   if (base.socialSeen) out.socialSeen = base.socialSeen;
   if (base.mistakeSources) out.mistakeSources = base.mistakeSources;
   return out;
@@ -6458,6 +6460,7 @@ async function init() {
         if (latestCloud.essayDebate) state.essayDebate = latestCloud.essayDebate;
         if (latestCloud.essayRadar) state.essayRadar = latestCloud.essayRadar;
         if (latestCloud.essayPuzzle) state.essayPuzzle = latestCloud.essayPuzzle;
+        if (latestCloud.essayOutline) state.essayOutline = latestCloud.essayOutline;
         if (latestCloud.socialSeen) state.socialSeen = latestCloud.socialSeen;
         if (latestCloud.mistakeSources) state.mistakeSources = latestCloud.mistakeSources;
         try {
@@ -6494,7 +6497,7 @@ async function init() {
     todayKey,
   });
 
-  // v79: Initialize Phase 2 Essay Hub Modal (✍️ 申論：大辯論/盲測 ＋ 爭點雷達 ＋ 三段論法拼圖)
+  // v80: Initialize Phase 2 Essay Hub Modal (✍️ 申論：大辯論/盲測 ＋ 爭點雷達 ＋ 三段論法拼圖 ＋ 限時開標 Checklist)
   const essayCommonDeps = {
     getState: () => state,
     saveState,
@@ -6520,11 +6523,16 @@ async function init() {
     ...essayCommonDeps,
     containerEl: document.getElementById("essay-puzzle-body"),
   });
+  const essayOutlineCtrl = createEssayOutlineController({
+    ...essayCommonDeps,
+    containerEl: document.getElementById("essay-outline-body"),
+  });
   const essayModal = document.getElementById("essay-hub-modal");
   const essayTabs = {
     debate: { tab: document.getElementById("essay-tab-debate"), body: document.getElementById("essay-debate-body"), ctrl: essayDebateCtrl },
     radar: { tab: document.getElementById("essay-tab-radar"), body: document.getElementById("essay-radar-body"), ctrl: essayRadarCtrl },
     puzzle: { tab: document.getElementById("essay-tab-puzzle"), body: document.getElementById("essay-puzzle-body"), ctrl: essayPuzzleCtrl },
+    outline: { tab: document.getElementById("essay-tab-outline"), body: document.getElementById("essay-outline-body"), ctrl: essayOutlineCtrl },
   };
 
   const showEssayTab = (which) => {
@@ -8067,6 +8075,15 @@ setTimeout(async () => {
 
 // ===== v73: Version Info & Full-Screen Changelog Modal =====
 const APP_CHANGELOG = [
+  {
+    ver: "v80",
+    date: "2026-12-29",
+    items: [
+      "「✍️ 申論」大廳全新推出第四款全科通用二試模式：【✍️ 10 分鐘限時開標＋採分點 Checklist】（首批收錄 109 年民法第一、二大題）",
+      "支援分小題快速寫下開標、條號與核心涵攝（自動保存上次開標草稿），專注卡延長計時、靈感卡可偷看必寫條文關鍵字，超時不強制交卷僅扣 10% 評分",
+      "交卷後採左右對照自評：每個採分點支援三段評分（未寫 0 分／部分寫到半數分／完整寫到滿分），結算即時列出漏寫補強清單、標準開標範本與點擊法條展開全文",
+    ],
+  },
   {
     ver: "v79",
     date: "2026-12-29",

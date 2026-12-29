@@ -7681,3 +7681,144 @@ button,
 .puz-trash-btn:hover {
   background: #fee2e2;
 }
+
+/* ===== v80: Timed Outline & Scoring Rubric Checklist (.out-*) ===== */
+.out-sub-box {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fff;
+  border: 1.5px solid #cbd5e1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.out-sub-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.84rem;
+  font-weight: 900;
+  color: #1e293b;
+}
+.out-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1.5px solid #cbd5e1;
+  background: #f8fafc;
+  font-family: inherit;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: #0f172a;
+  resize: vertical;
+}
+.out-textarea:focus {
+  outline: none;
+  border-color: #7c3aed;
+  background: #fff;
+}
+.out-char-count {
+  text-align: right;
+  font-size: 0.72rem;
+  color: #64748b;
+  font-weight: 700;
+}
+.out-my-answer-card {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fff;
+  border: 1px solid #fde68a;
+  margin-bottom: 8px;
+}
+.out-my-answer-head {
+  font-size: 0.8rem;
+  font-weight: 900;
+  color: #92400e;
+  margin-bottom: 4px;
+}
+.out-my-answer-body {
+  font-size: 0.85rem;
+  color: #1e293b;
+  line-height: 1.6;
+}
+.out-rubric-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.out-rubric-card {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1.5px solid #cbd5e1;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.out-rubric-card.is-full {
+  border-color: #10b981;
+  background: #f0fdf4;
+}
+.out-rubric-card.is-half {
+  border-color: #f59e0b;
+  background: #fffbeb;
+}
+.out-rubric-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+.out-rubric-btns {
+  display: flex;
+  gap: 4px;
+}
+.out-mark-btn {
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1.5px solid #cbd5e1;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.out-mark-btn.is-active {
+  background: #475569;
+  color: #fff;
+  border-color: #475569;
+}
+.out-mark-btn.is-active.is-half {
+  background: #f59e0b;
+  border-color: #f59e0b;
+  color: #fff;
+}
+.out-mark-btn.is-active.is-full {
+  background: #10b981;
+  border-color: #10b981;
+  color: #fff;
+}
+.out-rubric-point {
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.5;
+}
+.out-rubric-detail {
+  font-size: 0.78rem;
+  color: #475569;
+  line-height: 1.45;
+}
+.out-sample-block {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  font-size: 0.83rem;
+  line-height: 1.65;
+  color: #1e293b;
+  margin-top: 6px;
+}
