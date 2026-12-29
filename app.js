@@ -26,7 +26,7 @@ import {
   reclaimCloudSession,
 } from "./firebase_sync.js?v=68";
 import { initCourtBattle } from "./court_battle.js?v=71";
-import { createEssayDebateController } from "./essay_debate.js?v=74";
+import { createEssayDebateController } from "./essay_debate.js?v=75";
 import {
   CHEER_STICKERS,
   GUESTBOOK_STAMPS,
@@ -6488,7 +6488,7 @@ async function init() {
     todayKey,
   });
 
-  // v70: Initialize Phase 2 Practice vs Theory Debate Game & Dual-Mode Tabs
+  // v70/v75: Initialize Phase 2 Practice vs Theory Debate Game & Dual-Mode Tabs
   const essayDebateCtrl = createEssayDebateController({
     containerEl: document.getElementById("essay-debate-body"),
     getState: () => state,
@@ -6499,6 +6499,9 @@ async function init() {
     getCardEffectiveStats,
     getQuizProps: () => (typeof QUIZ_PROPS !== "undefined" ? QUIZ_PROPS : []),
     todayKey,
+    renderStatutePillsAndDrawer,
+    handleStatuteClick,
+    linkifyStatutes: typeof linkifyStatutesInText === "function" ? linkifyStatutesInText : null,
   });
   const tabP1 = document.getElementById("cb-tab-phase1");
   const tabP2 = document.getElementById("cb-tab-phase2");
@@ -8040,6 +8043,15 @@ setTimeout(async () => {
 
 // ===== v73: Version Info & Full-Screen Changelog Modal =====
 const APP_CHANGELOG = [
+  {
+    ver: "v75",
+    date: "2026-12-29",
+    items: [
+      "二試「📜 完整大題實戰」全面改版為【4 步驟不破梗層層推演】：Step 1 結論立場 → Step 2 請求權基礎複選 → Step 3 各爭點是／否與理由涵攝 → Step 4 完整詳解整理",
+      "精細手作 109 年《民法與民事訴訟法（一）》全套 6 小題示範關卡，並同步更新 Google 試算表總表",
+      "全面接通二試詳解的「點擊法條展開全文」功能（法條標籤與推論脈絡文字中的法條皆可點擊展開）",
+    ],
+  },
   {
     ver: "v74",
     date: "2026-12-29",

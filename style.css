@@ -7368,3 +7368,14 @@ button,
     overflow-y: auto;
   }
 }
+
+/* ===== v75: Selected Claim Highlight ===== */
+.deb-conclusion-btn.is-selected {
+  border-color: #7c3aed;
+  background: #f5f3ff;
+  box-shadow: 0 0 0 2px rgba(124, 58, 237, 0.18);
+}
+.deb-conclusion-btn.is-selected .cb-bucket-idx {
+  background: #7c3aed;
+  color: #fff;
+}
