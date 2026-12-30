@@ -25,6 +25,7 @@ export function createEssayRedpenController({
   });
 
   let currentView = "lobby"; // "lobby" | "play" | "result"
+  let selectedYear = "全部";
   let session = null;
 
   function ensureState() {
@@ -36,7 +37,7 @@ export function createEssayRedpenController({
 
   async function ensureLoaded() {
     if (rpCache) return rpCache;
-    const res = await fetch("data/essay_redpen.json?v=81");
+    const res = await fetch("data/essay_redpen.json?v=82");
     if (!res.ok) throw new Error("無法載入紅筆閱卷官題庫");
     rpCache = await res.json();
     return rpCache;
@@ -84,7 +85,10 @@ export function createEssayRedpenController({
       const papers = await ensureLoaded();
       const rs = ensureState();
       const bonus = getTeamBonuses();
-      const cardsHtml = papers
+      const years = ["全部", ...Array.from(new Set(papers.map((p) => p.year).filter(Boolean)))];
+      const filtered = selectedYear === "全部" ? papers : papers.filter((p) => p.year === selectedYear);
+      const clearedCnt = papers.filter((p) => (rs.cleared[p.id]?.stars || 0) > 0).length;
+      const cardsHtml = filtered
         .map((p) => {
           const rec = rs.cleared[p.id];
           const stars = rec?.stars || 0;
@@ -109,12 +113,23 @@ export function createEssayRedpenController({
         <div class="deb-hero-bar">
           <div class="cb-team-summary">
             <span><strong>🩺 紅筆閱卷官：化身閱卷老師揪出布布考卷裡的致命錯誤！</strong></span>
-            <span class="cb-star-progress">🃏 自動套用智囊卡組：🍀 開場紅框提示 ${bonus.bugHints} 處疑似錯句 ・ 盲測交卷後展開逐句批改</span>
+            <span class="cb-star-progress">🏆 已批改：${clearedCnt} / ${papers.length} 卷 ・ 🃏 🍀 開場紅框提示 ${bonus.bugHints} 處疑似錯句</span>
           </div>
+        </div>
+        <div class="deb-sub-pills">
+          ${years
+            .map((y) => `<button type="button" class="deb-sub-pill${y === selectedYear ? " is-active" : ""}" data-rp-year="${esc(y)}">📅 ${esc(y)}</button>`)
+            .join("")}
         </div>
         <div class="deb-topic-grid">${cardsHtml}</div>
       `;
 
+      containerEl.querySelectorAll("[data-rp-year]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          selectedYear = btn.dataset.rpYear;
+          renderLobby();
+        });
+      });
       containerEl.querySelectorAll("[data-rp-id]").forEach((btn) => {
         btn.addEventListener("click", () => {
           const p = papers.find((x) => x.id === btn.dataset.rpId);

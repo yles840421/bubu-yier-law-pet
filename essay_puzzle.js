@@ -26,6 +26,7 @@ export function createEssayPuzzleController({
   });
 
   let currentView = "lobby"; // "lobby" | "play" | "result"
+  let selectedYear = "全部";
   let session = null;
 
   function ensurePuzzleState() {
@@ -39,7 +40,7 @@ export function createEssayPuzzleController({
 
   async function ensureLoaded() {
     if (puzzleCache) return puzzleCache;
-    const res = await fetch("data/essay_puzzles.json?v=79");
+    const res = await fetch("data/essay_puzzles.json?v=82");
     if (!res.ok) throw new Error("無法載入三段論法拼圖題庫");
     puzzleCache = await res.json();
     return puzzleCache;
@@ -105,8 +106,11 @@ export function createEssayPuzzleController({
       const stages = await ensureLoaded();
       const ps = ensurePuzzleState();
       const bonus = getTeamBonuses();
+      const years = ["全部", ...Array.from(new Set(stages.map((s) => s.year).filter(Boolean)))];
+      const filtered = selectedYear === "全部" ? stages : stages.filter((s) => s.year === selectedYear);
+      const clearedCnt = stages.filter((s) => (ps.cleared[s.id]?.stars || 0) > 0).length;
 
-      const cardsHtml = stages
+      const cardsHtml = filtered
         .map((st) => {
           const rec = ps.cleared[st.id];
           const stars = rec?.stars || 0;
@@ -134,14 +138,25 @@ export function createEssayPuzzleController({
         <div class="deb-hero-bar">
           <div class="cb-team-summary">
             <span><strong>🧩 三段論法拼圖：免打字 2 分鐘組裝高分擬答骨架</strong></span>
-            <span class="cb-star-progress">🃏 自動套用智囊卡組：⏱️ +${bonus.extraTimeSec}s ・ ${
-              bonus.autoLockFirst ? "💡 開場自動鎖定第 1 層開標" : "💡 帶靈感卡可自動鎖定開標"
-            } ・ 🍀 預警 ${bonus.trapHintCount} 張陷阱卡</span>
+            <span class="cb-star-progress">🏆 已通關：${clearedCnt} / ${stages.length} 小題 ・ 🃏 ⏱️ +${bonus.extraTimeSec}s ・ ${
+              bonus.autoLockFirst ? "💡 自動鎖定開標" : "💡 帶靈感卡鎖開標"
+            } ・ 🍀 預警 ${bonus.trapHintCount} 張陷阱</span>
           </div>
+        </div>
+        <div class="deb-sub-pills">
+          ${years
+            .map((y) => `<button type="button" class="deb-sub-pill${y === selectedYear ? " is-active" : ""}" data-puz-year="${esc(y)}">📅 ${esc(y)}</button>`)
+            .join("")}
         </div>
         <div class="deb-topic-grid">${cardsHtml}</div>
       `;
 
+      containerEl.querySelectorAll("[data-puz-year]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          selectedYear = btn.dataset.puzYear;
+          renderLobby();
+        });
+      });
       containerEl.querySelectorAll("[data-puz-id]").forEach((btn) => {
         btn.addEventListener("click", () => {
           const st = stages.find((x) => x.id === btn.dataset.puzId);

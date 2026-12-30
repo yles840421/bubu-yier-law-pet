@@ -25,6 +25,7 @@ export function createEssayTurnaboutController({
   });
 
   let currentView = "lobby"; // "lobby" | "play" | "result"
+  let selectedYear = "全部";
   let session = null;
 
   function ensureState() {
@@ -36,7 +37,7 @@ export function createEssayTurnaboutController({
 
   async function ensureLoaded() {
     if (taCache) return taCache;
-    const res = await fetch("data/essay_turnabout.json?v=81");
+    const res = await fetch("data/essay_turnabout.json?v=82");
     if (!res.ok) throw new Error("無法載入逆轉法庭關卡資料");
     taCache = await res.json();
     return taCache;
@@ -85,7 +86,10 @@ export function createEssayTurnaboutController({
       const cases = await ensureLoaded();
       const ts = ensureState();
       const bonus = getTeamBonuses();
-      const cardsHtml = cases
+      const years = ["全部", ...Array.from(new Set(cases.map((c) => c.year).filter(Boolean)))];
+      const filtered = selectedYear === "全部" ? cases : cases.filter((c) => c.year === selectedYear);
+      const clearedCnt = cases.filter((c) => (ts.cleared[c.id]?.stars || 0) > 0).length;
+      const cardsHtml = filtered
         .map((c) => {
           const stars = ts.cleared[c.id]?.stars || 0;
           return `
@@ -105,12 +109,23 @@ export function createEssayTurnaboutController({
         <div class="deb-hero-bar">
           <div class="cb-team-summary">
             <span><strong>🎭 逆轉法庭：主張 → 抗辯 → 再抗辯（沉浸式訴訟攻防）</strong></span>
-            <span class="cb-star-progress">🃏 自動套用智囊卡組：❤️ 法庭信賴度 ${bonus.maxHp} 格 ・ 🍀 幸運排除干擾抗辯 ${bonus.freeEliminate} 次</span>
+            <span class="cb-star-progress">🏆 已勝訴：${clearedCnt} / ${cases.length} 庭 ・ 🃏 ❤️ 法庭信賴度 ${bonus.maxHp} 格 ・ 🍀 幸運識破 ${bonus.freeEliminate} 次</span>
           </div>
+        </div>
+        <div class="deb-sub-pills">
+          ${years
+            .map((y) => `<button type="button" class="deb-sub-pill${y === selectedYear ? " is-active" : ""}" data-ta-year="${esc(y)}">📅 ${esc(y)}</button>`)
+            .join("")}
         </div>
         <div class="deb-topic-grid">${cardsHtml}</div>
       `;
 
+      containerEl.querySelectorAll("[data-ta-year]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          selectedYear = btn.dataset.taYear;
+          renderLobby();
+        });
+      });
       containerEl.querySelectorAll("[data-ta-id]").forEach((btn) => {
         btn.addEventListener("click", () => {
           const c = cases.find((x) => x.id === btn.dataset.taId);

@@ -26,6 +26,7 @@ export function createEssayRadarController({
   });
 
   let currentView = "lobby"; // "lobby" | "play" | "result"
+  let selectedYear = "全部";
   let session = null;
 
   function ensureRadarState() {
@@ -39,7 +40,7 @@ export function createEssayRadarController({
 
   async function ensureLoaded() {
     if (radarCache) return radarCache;
-    const res = await fetch("data/essay_issue_radar.json?v=78");
+    const res = await fetch("data/essay_issue_radar.json?v=82");
     if (!res.ok) throw new Error("無法載入爭點雷達題庫");
     radarCache = await res.json();
     return radarCache;
@@ -104,8 +105,11 @@ export function createEssayRadarController({
       const stages = await ensureLoaded();
       const rs = ensureRadarState();
       const bonus = getTeamBonuses();
+      const years = ["全部", ...Array.from(new Set(stages.map((s) => s.year).filter(Boolean)))];
+      const filtered = selectedYear === "全部" ? stages : stages.filter((s) => s.year === selectedYear);
+      const clearedCnt = stages.filter((s) => (rs.cleared[s.id]?.stars || 0) > 0).length;
 
-      const cardsHtml = stages
+      const cardsHtml = filtered
         .map((st) => {
           const rec = rs.cleared[st.id];
           const stars = rec?.stars || 0;
@@ -131,12 +135,23 @@ export function createEssayRadarController({
         <div class="deb-hero-bar">
           <div class="cb-team-summary">
             <span><strong>🔍 爭點雷達：考場前 5 分鐘審題開標訓練</strong></span>
-            <span class="cb-star-progress">🃏 自動套用二試智囊卡組：⏱️ +${bonus.extraTimeSec}s ・ 🍀 金框提示 ${bonus.highlightCount} 個真爭點 ・ 💡 刪去 ${bonus.eliminateCount} 個干擾項</span>
+            <span class="cb-star-progress">🏆 已通關：${clearedCnt} / ${stages.length} 大題 ・ 🃏 ⏱️ +${bonus.extraTimeSec}s ・ 🍀 金框提示 ${bonus.highlightCount} 個 ・ 💡 刪去 ${bonus.eliminateCount} 個干擾</span>
           </div>
+        </div>
+        <div class="deb-sub-pills">
+          ${years
+            .map((y) => `<button type="button" class="deb-sub-pill${y === selectedYear ? " is-active" : ""}" data-rad-year="${esc(y)}">📅 ${esc(y)}</button>`)
+            .join("")}
         </div>
         <div class="deb-topic-grid">${cardsHtml}</div>
       `;
 
+      containerEl.querySelectorAll("[data-rad-year]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          selectedYear = btn.dataset.radYear;
+          renderLobby();
+        });
+      });
       containerEl.querySelectorAll("[data-radar-id]").forEach((btn) => {
         btn.addEventListener("click", () => {
           const st = stages.find((x) => x.id === btn.dataset.radarId);

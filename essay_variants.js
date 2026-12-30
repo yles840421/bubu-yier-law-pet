@@ -25,6 +25,7 @@ export function createEssayVariantsController({
   });
 
   let currentView = "lobby"; // "lobby" | "play" | "result"
+  let selectedYear = "全部";
   let session = null;
 
   function ensureState() {
@@ -36,7 +37,7 @@ export function createEssayVariantsController({
 
   async function ensureLoaded() {
     if (varCache) return varCache;
-    const res = await fetch("data/essay_variants.json?v=81");
+    const res = await fetch("data/essay_variants.json?v=82");
     if (!res.ok) throw new Error("無法載入變體題模擬器資料");
     varCache = await res.json();
     return varCache;
@@ -67,7 +68,10 @@ export function createEssayVariantsController({
     try {
       const packs = await ensureLoaded();
       const vs = ensureState();
-      const cardsHtml = packs
+      const years = ["全部", ...Array.from(new Set(packs.map((p) => p.year).filter(Boolean)))];
+      const filtered = selectedYear === "全部" ? packs : packs.filter((p) => p.year === selectedYear);
+      const clearedCnt = packs.filter((p) => (vs.cleared[p.id]?.stars || 0) > 0).length;
+      const cardsHtml = filtered
         .map((p) => {
           const stars = vs.cleared[p.id]?.stars || 0;
           return `
@@ -87,12 +91,23 @@ export function createEssayVariantsController({
         <div class="deb-hero-bar">
           <div class="cb-team-summary">
             <span><strong>🔀 變體題模擬器：「如果題目改一個字？」</strong></span>
-            <span class="cb-star-progress">打破死背考古題！把經典真題微調 1 個條件，訓練考場真正的涵攝遷移能力（全程盲測，答完總批改）</span>
+            <span class="cb-star-progress">🏆 已通關：${clearedCnt} / ${packs.length} 組 ・ 把經典真題微調 1 個條件，訓練考場涵攝遷移力（全程盲測）</span>
           </div>
+        </div>
+        <div class="deb-sub-pills">
+          ${years
+            .map((y) => `<button type="button" class="deb-sub-pill${y === selectedYear ? " is-active" : ""}" data-var-year="${esc(y)}">📅 ${esc(y)}</button>`)
+            .join("")}
         </div>
         <div class="deb-topic-grid">${cardsHtml}</div>
       `;
 
+      containerEl.querySelectorAll("[data-var-year]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          selectedYear = btn.dataset.varYear;
+          renderLobby();
+        });
+      });
       containerEl.querySelectorAll("[data-var-id]").forEach((btn) => {
         btn.addEventListener("click", () => {
           const p = packs.find((x) => x.id === btn.dataset.varId);

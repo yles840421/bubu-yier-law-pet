@@ -26,6 +26,7 @@ export function createEssayOutlineController({
   });
 
   let currentView = "lobby"; // "lobby" | "write" | "rubric" | "result"
+  let selectedYear = "全部";
   let session = null;
 
   function ensureOutlineState() {
@@ -40,7 +41,7 @@ export function createEssayOutlineController({
 
   async function ensureLoaded() {
     if (outlineCache) return outlineCache;
-    const res = await fetch("data/essay_outline_drills.json?v=80");
+    const res = await fetch("data/essay_outline_drills.json?v=82");
     if (!res.ok) throw new Error("無法載入限時開標題庫");
     outlineCache = await res.json();
     return outlineCache;
@@ -112,8 +113,11 @@ export function createEssayOutlineController({
       const drills = await ensureLoaded();
       const os = ensureOutlineState();
       const bonus = getTeamBonuses();
+      const years = ["全部", ...Array.from(new Set(drills.map((d) => d.year).filter(Boolean)))];
+      const filtered = selectedYear === "全部" ? drills : drills.filter((d) => d.year === selectedYear);
+      const clearedCnt = drills.filter((d) => (os.cleared[d.id]?.stars || 0) > 0).length;
 
-      const cardsHtml = drills
+      const cardsHtml = filtered
         .map((d) => {
           const rec = os.cleared[d.id];
           const stars = rec?.stars || 0;
@@ -141,12 +145,23 @@ export function createEssayOutlineController({
         <div class="deb-hero-bar">
           <div class="cb-team-summary">
             <span><strong>✍️ 10 分鐘限時開標＋採分點 Checklist（全科通用二試實戰）</strong></span>
-            <span class="cb-star-progress">🃏 自動套用智囊卡組：⏱️ +${Math.round(bonus.extraTimeSec / 60)} 分鐘 ・ 💡 必寫條文提示 ${bonus.hintCharges} 次 ・ 支援語音／鍵盤簡寫開標</span>
+            <span class="cb-star-progress">🏆 已練畢：${clearedCnt} / ${drills.length} 大題 ・ 🃏 ⏱️ +${Math.round(bonus.extraTimeSec / 60)} 分鐘 ・ 💡 必寫條文提示 ${bonus.hintCharges} 次</span>
           </div>
+        </div>
+        <div class="deb-sub-pills">
+          ${years
+            .map((y) => `<button type="button" class="deb-sub-pill${y === selectedYear ? " is-active" : ""}" data-out-year="${esc(y)}">📅 ${esc(y)}</button>`)
+            .join("")}
         </div>
         <div class="deb-topic-grid">${cardsHtml}</div>
       `;
 
+      containerEl.querySelectorAll("[data-out-year]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          selectedYear = btn.dataset.outYear;
+          renderLobby();
+        });
+      });
       containerEl.querySelectorAll("[data-out-id]").forEach((btn) => {
         btn.addEventListener("click", () => {
           const drill = drills.find((x) => x.id === btn.dataset.outId);

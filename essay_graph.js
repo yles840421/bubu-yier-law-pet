@@ -25,6 +25,7 @@ export function createEssayGraphController({
   });
 
   let currentView = "lobby"; // "lobby" | "play" | "result"
+  let selectedYear = "全部";
   let session = null;
 
   function ensureState() {
@@ -36,7 +37,7 @@ export function createEssayGraphController({
 
   async function ensureLoaded() {
     if (graphCache) return graphCache;
-    const res = await fetch("data/essay_graph.json?v=81");
+    const res = await fetch("data/essay_graph.json?v=82");
     if (!res.ok) throw new Error("無法載入案情關係圖譜資料");
     graphCache = await res.json();
     return graphCache;
@@ -67,7 +68,10 @@ export function createEssayGraphController({
     try {
       const graphs = await ensureLoaded();
       const gs = ensureState();
-      const cardsHtml = graphs
+      const years = ["全部", ...Array.from(new Set(graphs.map((g) => g.year).filter(Boolean)))];
+      const filtered = selectedYear === "全部" ? graphs : graphs.filter((g) => g.year === selectedYear);
+      const clearedCnt = graphs.filter((g) => (gs.cleared[g.id]?.stars || 0) > 0).length;
+      const cardsHtml = filtered
         .map((g) => {
           const stars = gs.cleared[g.id]?.stars || 0;
           return `
@@ -87,12 +91,23 @@ export function createEssayGraphController({
         <div class="deb-hero-bar">
           <div class="cb-team-summary">
             <span><strong>🕸️ 案情關係圖譜：300 字長題一秒視覺化拆解！</strong></span>
-            <span class="cb-star-progress">依時間軸逐條點亮甲乙丙丁間的法律關係線，解完立刻收藏高清視覺化關係圖！</span>
+            <span class="cb-star-progress">🏆 已解鎖：${clearedCnt} / ${graphs.length} 圖 ・ 依時間軸點亮人物法律關係線，收藏高清關係圖！</span>
           </div>
+        </div>
+        <div class="deb-sub-pills">
+          ${years
+            .map((y) => `<button type="button" class="deb-sub-pill${y === selectedYear ? " is-active" : ""}" data-gr-year="${esc(y)}">📅 ${esc(y)}</button>`)
+            .join("")}
         </div>
         <div class="deb-topic-grid">${cardsHtml}</div>
       `;
 
+      containerEl.querySelectorAll("[data-gr-year]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          selectedYear = btn.dataset.grYear;
+          renderLobby();
+        });
+      });
       containerEl.querySelectorAll("[data-gr-id]").forEach((btn) => {
         btn.addEventListener("click", () => {
           const g = graphs.find((x) => x.id === btn.dataset.grId);
@@ -122,6 +137,9 @@ export function createEssayGraphController({
     const nodeMap = Object.fromEntries(graph.nodes.map((n) => [n.id, n]));
     const W = 520;
     const H = 300;
+    const visualWidth = (txt, cjkPx, asciiPx) =>
+      Array.from(String(txt || "")).reduce((acc, ch) => acc + (/[\u0000-\u00ff]/.test(ch) ? asciiPx : cjkPx), 0);
+
     const linesSvg = graph.edges
       .map((e, idx) => {
         const a = nodeMap[e.from];
@@ -131,8 +149,8 @@ export function createEssayGraphController({
         const y1 = (a.y / 100) * H;
         const x2 = (b.x / 100) * W;
         const y2 = (b.y / 100) * H;
-        const mx = (x1 + x2) / 2;
-        const my = (y1 + y2) / 2 - 12;
+        let mx = (x1 + x2) / 2;
+        const my = Math.max(18, Math.min(H - 18, (y1 + y2) / 2 - 12));
         const picked = picks[e.id];
         const isCurrent = !showAnswer && idx === activeEdgeIdx;
         let stroke = "#cbd5e1";
@@ -155,11 +173,14 @@ export function createEssayGraphController({
           tagBg = "#ede9fe";
           tagColor = "#5b21b6";
         }
+        const fontSize = tagText.length > 14 ? 9.5 : 10.5;
+        const pillW = Math.min(210, Math.max(114, Math.ceil(visualWidth(tagText, fontSize * 1.04, fontSize * 0.62) + 18)));
+        mx = Math.max(pillW / 2 + 6, Math.min(W - pillW / 2 - 6, mx));
         return `
           <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${stroke}" stroke-width="${isCurrent ? 4 : 3}" stroke-dasharray="${picked || showAnswer ? "" : "6 4"}" marker-end="url(#gr-arrow)" />
           <g class="gr-edge-tag" data-gr-jump="${idx}" style="cursor:pointer;">
-            <rect x="${mx - 62}" y="${my - 12}" width="124" height="22" rx="11" fill="${tagBg}" stroke="${stroke}" stroke-width="1.5" />
-            <text x="${mx}" y="${my + 3}" text-anchor="middle" font-size="10.5" font-weight="800" fill="${tagColor}">${esc(tagText)}</text>
+            <rect x="${mx - pillW / 2}" y="${my - 12}" width="${pillW}" height="22" rx="11" fill="${tagBg}" stroke="${stroke}" stroke-width="1.5" />
+            <text x="${mx}" y="${my + 3}" text-anchor="middle" font-size="${fontSize}" font-weight="800" fill="${tagColor}">${esc(tagText)}</text>
           </g>
         `;
       })
@@ -167,12 +188,14 @@ export function createEssayGraphController({
 
     const nodesSvg = graph.nodes
       .map((n) => {
-        const cx = (n.x / 100) * W;
-        const cy = (n.y / 100) * H;
+        const fontSize = String(n.label || "").length > 10 ? 10 : 11.5;
+        const boxW = Math.min(186, Math.max(112, Math.ceil(visualWidth(n.label, fontSize * 1.06, fontSize * 0.64) + 22)));
+        const cx = Math.max(boxW / 2 + 6, Math.min(W - boxW / 2 - 6, (n.x / 100) * W));
+        const cy = Math.max(22, Math.min(H - 22, (n.y / 100) * H));
         return `
           <g>
-            <rect x="${cx - 58}" y="${cy - 18}" width="116" height="36" rx="18" fill="${n.color}" stroke="#fff" stroke-width="2.5" />
-            <text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="11.5" font-weight="900" fill="#fff">${esc(n.label)}</text>
+            <rect x="${cx - boxW / 2}" y="${cy - 18}" width="${boxW}" height="36" rx="18" fill="${n.color}" stroke="#fff" stroke-width="2.5" />
+            <text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="${fontSize}" font-weight="900" fill="#fff">${esc(n.label)}</text>
           </g>
         `;
       })

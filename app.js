@@ -27,13 +27,13 @@ import {
 } from "./firebase_sync.js?v=68";
 import { initCourtBattle } from "./court_battle.js?v=71";
 import { createEssayDebateController } from "./essay_debate.js?v=77";
-import { createEssayRadarController } from "./essay_radar.js?v=78";
-import { createEssayPuzzleController } from "./essay_puzzle.js?v=79";
-import { createEssayOutlineController } from "./essay_outline.js?v=80";
-import { createEssayTurnaboutController } from "./essay_turnabout.js?v=81";
-import { createEssayRedpenController } from "./essay_redpen.js?v=81";
-import { createEssayVariantsController } from "./essay_variants.js?v=81";
-import { createEssayGraphController } from "./essay_graph.js?v=81";
+import { createEssayRadarController } from "./essay_radar.js?v=82";
+import { createEssayPuzzleController } from "./essay_puzzle.js?v=82";
+import { createEssayOutlineController } from "./essay_outline.js?v=82";
+import { createEssayTurnaboutController } from "./essay_turnabout.js?v=82";
+import { createEssayRedpenController } from "./essay_redpen.js?v=82";
+import { createEssayVariantsController } from "./essay_variants.js?v=82";
+import { createEssayGraphController } from "./essay_graph.js?v=82";
 import { createEssayFlashcardsController } from "./essay_flashcards.js?v=81";
 import {
   CHEER_STICKERS,
@@ -8099,6 +8099,18 @@ setTimeout(async () => {
 
 // ===== v73: Version Info & Full-Screen Changelog Modal =====
 const APP_CHANGELOG = [
+  {
+    ver: "v82",
+    date: "2026-12-30",
+    items: [
+      "「✍️ 申論」9 大模式全數擴充至完整 8 年（108～115 年《民法與民事訴訟法（一）》）歷屆真題詳解，零遺漏一次上線：",
+      "🎭【逆轉法庭】擴充至 24 場攻防庭審（85 回合主張→抗辯→再抗辯）；🔍【爭點雷達】擴充至 16 大題（172 個真爭點與干擾項）",
+      "🧩【三段拼圖】擴充至全套 49 小題（376 塊三段論法骨架與陷阱卡）；🩺【紅筆閱卷】擴充至 16 份擬答考卷（110 句、64 處國考地雷）",
+      "🔀【變體模擬】擴充至 16 組共 64 道事實微調變體題；🕸️【關係圖譜】擴充至 16 張互動式 SVG 關係圖（88 節點、74 條時序連線，並升級自動寬度防截斷膠囊標籤）",
+      "✍️【限時開標】擴充至 16 份 75 分大題演練（135 個細緻採分點 Checklist），加上原本全 8 年的🔥大題盲測與🧠考前閃卡，9 大模式全面齊備",
+      "七大申論大廳全面新增「📅 年份篩選（全部／108年～115年）」與通關進度統計，平板與手機切換歷屆年度更流暢",
+    ],
+  },
   {
     ver: "v81",
     date: "2026-12-29",
